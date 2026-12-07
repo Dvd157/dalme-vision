@@ -27,10 +27,17 @@ sem foto, sem moldura da Muse.
 
 ## Impressão da âncora
 
-- Imprimir com **12 cm de largura** (nesse tamanho a bolha fica com ~8 cm e os
-  movimentos dentro dela ficam proporcionais, 3–4 cm).
+- Imprimir com **3 cm de largura** e colar **vertical no copo**. A bolha
+  aparece **3 cm acima do centro da âncora** e, com escala 4x, mantém
+  **~8 cm de diâmetro** (raio 0,34 × 4 × 3 cm ≈ 4 cm).
 - Papel fosco, sem brilho/laminação (reflexo atrapalha o rastreamento).
-- Imprimir plana, sem dobrar. Colar na caneca/copo ou num cartão ao lado.
+- Imprimir plana, sem dobrar. Colar o mais plana possível no copo.
+
+⚠️ **Aviso honesto — âncora de 3 cm é bem pequena para rastreamento:**
+precisa de luz boa, papel fosco, o mais plana possível no copo (a curvatura
+do copo atrapalha — cole num trecho o mais reto possível, sem bolha de ar
+nem dobra), e o celular a **~15–20 cm da âncora** para ela encher a mira.
+Se a detecção falhar, tente mais luz, mais perto, ou uma âncora maior.
 
 ## Deploy via GitHub Pages (Dvd157/dalme-vision)
 
@@ -54,11 +61,11 @@ pasta `/ (root)`, e salve. O site final será
 `https://dvd157.github.io/dalme-vision/` (com `?tema=natal` ou
 `?tema=namorados`).
 
-**QR:** o QR atual (`qr-dalme-vision.png`) aponta para
-`https://vision.dalme.com.br/?tema=natal`. Depois que o GitHub Pages estiver
-no ar, gere um QR novo para `https://dvd157.github.io/dalme-vision/?tema=natal`
-— ou aponte o domínio `vision.dalme.com.br` para o Pages em Settings > Pages >
-Custom domain.
+**QR:** o QR em uso (`qr-github-dalme-vision.png`) aponta para
+`https://dvd157.github.io/dalme-vision/?tema=natal`. O QR antigo
+(`qr-dalme-vision.png`) apontava para `https://vision.dalme.com.br/?tema=natal`
+— só vale se o domínio `vision.dalme.com.br` for apontado para o Pages em
+Settings > Pages > Custom domain.
 
 ## Deploy em 3 passos (a página precisa de HTTPS direto, sem iframe)
 
@@ -86,8 +93,11 @@ depois do toque no botão. É a mesma regra do MyWebAR.
   mind-ar 1.2.5): msgpack válido, versão 2, 1 alvo 1024×1024, 41 pontos de
   rastreamento, 387 pontos máximos + 107 mínimos de correspondência no nível 0.
 - ✅ `index.html`: tags balanceadas, JavaScript com sintaxe válida
-  (`node --check`), referencia `./ancora-dalme-vision.mind`, sem nenhum link
-  `muse.ai` (nada de moldura).
+  (`node --check`), busca `./ancora-dalme-vision.mind.b64` e decodifica para
+  blob URL, sem nenhum link `muse.ai` (nada de moldura).
+- ✅ Ajuste 2026-12-06 (âncora de 3 cm no copo): `bubbleGroup` em
+  `position="0 1.0 0.1"` (bolha 3 cm acima do centro da âncora) e escala
+  final `4 4 4` no `targetFound`, para a bolha manter ~8 cm de diâmetro.
 - ✅ QR decodificado de volta e confere byte a byte:
   `https://vision.dalme.com.br/?tema=natal`.
 
@@ -96,6 +106,10 @@ depois do toque no botão. É a mesma regra do MyWebAR.
 - ❌ Câmera real em iPhone/Android e detecção ao vivo da âncora impressa —
   não há câmera neste ambiente. É o teste que falta: escanear o QR, abrir a
   câmera no **Safari** (iPhone) e apontar para a âncora.
+- ❌ Âncora de **3 cm colada no copo** — não testada aqui. É o ponto mais
+  arriscado: âncora pequena + superfície curva. Se não detectar, tente mais
+  luz, celular a 15–20 cm, âncora o mais plana possível — ou volte a testar
+  com uma âncora maior para confirmar que o rastreamento funciona.
 - ⚠️ Chrome no iPhone: a Apple limita a câmera ao vivo nesse navegador em
   algumas versões do iOS — se não abrir, use o Safari.
 - ⚠️ A página precisa de internet no celular (as bibliotecas MindAR/A-Frame

@@ -71,15 +71,22 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     <a-light type="directional" position="1 2 2" intensity="0.9"></a-light>
 
     <!-- Alvo 0: ancora Dalme Vision. Plano do alvo = 1 unidade de largura.
-         Imprima a ancora com 12 cm de largura -> bolha ~8 cm, movimentos ~3-4 mm
-         proporcionais dentro da bolha (escala da cena). -->
+         Imprima a ancora com 3 cm de largura, colada VERTICAL no copo
+         (1 unidade = 3 cm). A bolha fica 3 cm acima do centro da ancora
+         (posicao Y = 1.0) e com escala 4x, para manter ~8 cm de diametro
+         mesmo com a ancora pequena. -->
     <a-entity id="target" mindar-image-target="targetIndex: 0">
       <!-- Anel dourado sutil sobre a ancora quando detectada -->
       <a-ring id="halo" color="#d4af37" radius-inner="0.46" radius-outer="0.5"
         position="0 0 0.01" rotation="0 0 0" opacity="0.0"></a-ring>
 
-      <!-- ============ GRUPO DA BOLHA (comum aos temas) ============ -->
-      <a-entity id="bubbleGroup" position="0 0.10 0.34" scale="0.001 0.001 0.001">
+      <!-- ============ GRUPO DA BOLHA (comum aos temas) ============
+           Ancora de 3 cm colada vertical no copo: +Y e para cima no mundo,
+           entao Y = 1.0 poe o centro da bolha 3 cm acima do centro da ancora.
+           Z = 0.1 afasta a bolha ~0,3 cm da superficie do copo. Escala final
+           4x (ver targetFound): raio 0.34 x 4 = 1,36 unidades x 3 cm = ~4 cm
+           de raio, bolha de ~8 cm de diametro. -->
+      <a-entity id="bubbleGroup" position="0 1.0 0.1" scale="0.001 0.001 0.001">
         <!-- Bolha transparente -->
         <a-sphere radius="0.34" color="#bfe3ff" opacity="0.20" transparent="true"
           side="double" depthwrite="false" roughness="0.05" metalness="0.1"></a-sphere>
@@ -287,7 +294,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     scan.classList.add('found');
     statusEl.textContent = tema === 'namorados' ? 'Feliz Dia dos Namorados!' : 'Feliz Natal!';
     halo.setAttribute('opacity', '0.9');
-    bubble.setAttribute('animation', 'property: scale; to: 1 1 1; dur: 600; easing: easeOutBack');
+    bubble.setAttribute('animation', 'property: scale; to: 4 4 4; dur: 600; easing: easeOutBack');
   });
   target.addEventListener('targetLost', function () {
     found = false;
