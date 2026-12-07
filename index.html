@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Dalme Vision — Experiência AR</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  #ar { position: fixed; inset: 0; }
+  a-scene { position: absolute; inset: 0; }
+  /* Mira de escaneamento */
+  #scan { position: fixed; left: 50%; top: 46%; width: 62vmin; height: 62vmin;
+    transform: translate(-50%, -50%); pointer-events: none; z-index: 5; }
+  #scan .c { position: absolute; width: 44px; height: 44px; border: 4px solid #3cff8c; }
+  #scan .tl { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 6px 0 0 0; }
+  #scan .tr { top: 0; right: 0; border-left: 0; border-bottom: 0; border-radius: 0 6px 0 0; }
+  #scan .bl { bottom: 0; left: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 6px; }
+  #scan .br { bottom: 0; right: 0; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
+  #scan .line { position: absolute; left: 8%; right: 8%; height: 2px; top: 10%;
+    background: linear-gradient(90deg, transparent, #ffd76a, transparent);
+    animation: sweep 2.2s ease-in-out infinite alternate; }
+  @keyframes sweep { from { top: 10%; } to { top: 86%; } }
+  #scan.found .c { border-color: #ffd76a; }
+  #scan.found .line { display: none; }
+  /* Status */
+  #status { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
+    transform: translateX(-50%); z-index: 6; background: rgba(0,0,0,.62); color: #fff;
+    padding: 10px 18px; border-radius: 999px; font-size: 15px; white-space: nowrap;
+    border: 1px solid rgba(255,255,255,.25); }
+  /* Tela inicial: UM toque abre a camera (nunca pedir camera no load: o iOS grava a recusa) */
+  #gate { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px; background: #05070a; color: #fff;
+    text-align: center; padding: 24px; }
+  #gate .logo { font-size: 13px; letter-spacing: .35em; color: #d4af37; font-weight: 700; }
+  #gate h1 { margin: 0; font-size: 26px; font-weight: 800; }
+  #gate p { margin: 0; color: #c9c9c9; font-size: 15px; line-height: 1.5; max-width: 320px; }
+  #btnStart { background: #d4af37; color: #111; border: 0; border-radius: 999px;
+    padding: 16px 34px; font-size: 18px; font-weight: 800; cursor: pointer; }
+  #btnStart:disabled { opacity: .6; }
+  #gateErr { display: none; color: #ffb3b3; font-size: 14px; line-height: 1.5; max-width: 320px; }
+  #gateErr b { color: #fff; }
+</style>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+</head>
+<body>
+<div id="ar">
+</div>
+
+<div id="scan"><div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div><div class="line"></div></div>
+<div id="status">Aponte para a âncora Dalme Vision</div>
+
+<div id="gate">
+  <div class="logo">DALME VISION</div>
+  <h1>Realidade aumentada<br>na sua bebida</h1>
+  <p>Toque abaixo, permita a câmera e aponte para a âncora Dalme Vision. A animação aparece dentro da bolha, sozinha.</p>
+  <button id="btnStart">Abrir câmera</button>
+  <div id="gateErr"></div>
+</div>
+
+<script>
+window.DALME_SCENE_HTML = `  <a-scene id="scene"
+    mindar-image="imageTargetSrc: __MIND_URL__; autoStart: false; uiLoading: no; uiError: no; uiScanning: no; maxTrack: 1;"
+    embedded color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights: true"
+    vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+    <a-light type="ambient" intensity="0.9"></a-light>
+    <a-light type="directional" position="1 2 2" intensity="0.9"></a-light>
+
+    <!-- Alvo 0: ancora Dalme Vision. Plano do alvo = 1 unidade de largura.
+         Imprima a ancora com 12 cm de largura -> bolha ~8 cm, movimentos ~3-4 mm
+         proporcionais dentro da bolha (escala da cena). -->
+    <a-entity id="target" mindar-image-target="targetIndex: 0">
+      <!-- Anel dourado sutil sobre a ancora quando detectada -->
+      <a-ring id="halo" color="#d4af37" radius-inner="0.46" radius-outer="0.5"
+        position="0 0 0.01" rotation="0 0 0" opacity="0.0"></a-ring>
+
+      <!-- ============ GRUPO DA BOLHA (comum aos temas) ============ -->
+      <a-entity id="bubbleGroup" position="0 0.10 0.34" scale="0.001 0.001 0.001">
+        <!-- Bolha transparente -->
+        <a-sphere radius="0.34" color="#bfe3ff" opacity="0.20" transparent="true"
+          side="double" depthwrite="false" roughness="0.05" metalness="0.1"></a-sphere>
+        <a-sphere radius="0.345" color="#ffffff" opacity="0.10" transparent="true"
+          side="back" depthwrite="false"></a-sphere>
+        <!-- Base de neve dentro da bolha -->
+        <a-sphere id="snowBase" position="0 -0.26 0" radius="0.20" scale="1 0.32 1" color="#ffffff"></a-sphere>
+
+        <!-- ===== TEMA NATAL: globo de neve ===== -->
+        <a-entity id="themeNatal">
+          <!-- Papai Noel (centro, ~0.16 de altura) -->
+          <a-entity id="santa" position="0 -0.16 0.06"
+            animation="property: position; to: 0 -0.13 0.06; dur: 1600; dir: alternate; loop: true; easing: easeInOutSine">
+            <a-cone color="#c62828" radius-bottom="0.075" radius-top="0.012" height="0.13" position="0 0.02 0"></a-cone>
+            <a-sphere color="#f2c89b" radius="0.042" position="0 0.105 0"></a-sphere>
+            <a-sphere color="#ffffff" radius="0.038" position="0 0.075 0.028" scale="1 0.8 0.7"></a-sphere>
+            <a-cone color="#c62828" radius-bottom="0.035" radius-top="0.004" height="0.07" position="0.01 0.155 -0.005" rotation="0 0 -18"></a-cone>
+            <a-sphere color="#ffffff" radius="0.014" position="0.035 0.185 -0.005"></a-sphere>
+            <a-cylinder color="#c62828" radius="0.012" height="0.06" position="-0.075 0.03 0" rotation="0 0 35"></a-cylinder>
+            <a-cylinder color="#c62828" radius="0.012" height="0.06" position="0.075 0.03 0" rotation="0 0 -35"></a-cylinder>
+          </a-entity>
+          <!-- Saco de presentes -->
+          <a-sphere color="#8d6e3f" radius="0.045" position="0.13 -0.20 0.05" scale="1 0.9 1"></a-sphere>
+          <a-cone color="#8d6e3f" radius-bottom="0.03" radius-top="0.004" height="0.05" position="0.13 -0.155 0.05"></a-cone>
+          <!-- Pinheirinho (direita) -->
+          <a-entity position="-0.17 -0.20 0" rotation="0 0 0">
+            <a-cylinder color="#6d4c2f" radius="0.012" height="0.05" position="0 0.02 0"></a-cylinder>
+            <a-cone color="#1e7a34" radius-bottom="0.075" radius-top="0.01" height="0.10" position="0 0.09 0"></a-cone>
+            <a-cone color="#27a844" radius-bottom="0.06" radius-top="0.01" height="0.09" position="0 0.15 0"></a-cone>
+            <a-cone color="#2fbf4a" radius-bottom="0.042" radius-top="0.008" height="0.08" position="0 0.20 0"></a-cone>
+            <a-octahedron color="#ffd76a" radius="0.016" position="0 0.26 0"></a-octahedron>
+            <a-sphere class="xmasLight" color="#ff5252" radius="0.009" position="0.04 0.10 0.05"></a-sphere>
+            <a-sphere class="xmasLight" color="#ffd76a" radius="0.009" position="-0.035 0.16 0.045"></a-sphere>
+            <a-sphere class="xmasLight" color="#ff5252" radius="0.009" position="0.02 0.20 0.04"></a-sphere>
+          </a-entity>
+          <!-- Casinha (esquerda) -->
+          <a-entity position="0.18 -0.20 -0.04">
+            <a-box color="#7a5230" width="0.10" height="0.075" depth="0.08" position="0 0.037 0"></a-box>
+            <a-cone color="#ffffff" radius-bottom="0.085" radius-top="0.005" height="0.06" position="0 0.105 0" rotation="0 45 0" segments-radial="4"></a-cone>
+            <a-box color="#ffd76a" emissive="#ffbf00" width="0.02" height="0.025" depth="0.005" position="-0.025 0.04 0.042"></a-box>
+            <a-box color="#ffd76a" emissive="#ffbf00" width="0.02" height="0.025" depth="0.005" position="0.025 0.04 0.042"></a-box>
+            <a-box color="#4a2f18" width="0.022" height="0.04" depth="0.005" position="0 0.02 0.042"></a-box>
+          </a-entity>
+          <!-- Presentes -->
+          <a-box color="#c62828" width="0.05" height="0.04" depth="0.05" position="-0.10 -0.225 0.12"></a-box>
+          <a-box color="#ffd76a" width="0.052" height="0.008" depth="0.052" position="-0.10 -0.205 0.12"></a-box>
+          <a-box color="#1565c0" width="0.042" height="0.035" depth="0.042" position="0.06 -0.228 0.14"></a-box>
+          <a-box color="#ffd76a" width="0.044" height="0.008" depth="0.044" position="0.06 -0.21 0.14"></a-box>
+          <!-- Postes de luz quente -->
+          <a-entity position="-0.24 -0.20 -0.10">
+            <a-cylinder color="#3a3a3a" radius="0.006" height="0.16" position="0 0.08 0"></a-cylinder>
+            <a-sphere color="#ffd76a" emissive="#ffbf00" radius="0.014" position="0 0.165 0"></a-sphere>
+          </a-entity>
+          <a-entity position="0.25 -0.20 -0.08">
+            <a-cylinder color="#3a3a3a" radius="0.006" height="0.15" position="0 0.075 0"></a-cylinder>
+            <a-sphere color="#ffd76a" emissive="#ffbf00" radius="0.014" position="0 0.155 0"></a-sphere>
+          </a-entity>
+          <!-- Neve caindo SO dentro da bolha (gerada por JS) -->
+          <a-entity id="snowfall"></a-entity>
+        </a-entity>
+
+        <!-- ===== TEMA NAMORADOS: coracao pulsando ===== -->
+        <a-entity id="themeLove" visible="false">
+          <a-entity id="heart" position="0 -0.02 0.05"
+            animation="property: scale; to: 1.12 1.12 1.12; dur: 700; dir: alternate; loop: true; easing: easeInOutSine">
+            <a-sphere color="#e91e45" radius="0.085" position="-0.055 0.05 0"></a-sphere>
+            <a-sphere color="#e91e45" radius="0.085" position="0.055 0.05 0"></a-sphere>
+            <a-box color="#e91e45" width="0.155" height="0.155" depth="0.09" position="0 0.0 0" rotation="0 0 45"></a-box>
+            <a-cone color="#e91e45" radius-bottom="0.11" radius-top="0.005" height="0.13" position="0 -0.085 0" rotation="180 0 0"></a-cone>
+            <a-sphere color="#ff7a95" radius="0.03" position="-0.06 0.07 0.06" opacity="0.85"></a-sphere>
+          </a-entity>
+          <!-- Mini coracoes flutuando -->
+          <a-entity class="miniHeart" position="-0.19 0.10 0" scale="0.35 0.35 0.35"
+            animation="property: position; to: -0.19 0.16 0; dur: 1800; dir: alternate; loop: true; easing: easeInOutSine">
+            <a-sphere color="#ff5a7a" radius="0.085" position="-0.055 0.05 0"></a-sphere>
+            <a-sphere color="#ff5a7a" radius="0.085" position="0.055 0.05 0"></a-sphere>
+            <a-box color="#ff5a7a" width="0.155" height="0.155" depth="0.09" position="0 0 0" rotation="0 0 45"></a-box>
+            <a-cone color="#ff5a7a" radius-bottom="0.11" radius-top="0.005" height="0.13" position="0 -0.085 0" rotation="180 0 0"></a-cone>
+          </a-entity>
+          <a-entity class="miniHeart" position="0.20 -0.05 0" scale="0.28 0.28 0.28"
+            animation="property: position; to: 0.20 0.02 0; dur: 1500; dir: alternate; loop: true; easing: easeInOutSine">
+            <a-sphere color="#ff5a7a" radius="0.085" position="-0.055 0.05 0"></a-sphere>
+            <a-sphere color="#ff5a7a" radius="0.085" position="0.055 0.05 0"></a-sphere>
+            <a-box color="#ff5a7a" width="0.155" height="0.155" depth="0.09" position="0 0 0" rotation="0 0 45"></a-box>
+            <a-cone color="#ff5a7a" radius-bottom="0.11" radius-top="0.005" height="0.13" position="0 -0.085 0" rotation="180 0 0"></a-cone>
+          </a-entity>
+          <!-- Petalas caindo dentro da bolha -->
+          <a-entity id="petals"></a-entity>
+          <!-- Texto grande -->
+          <a-text value="Eu te amo" color="#ffffff" align="center" width="1.6"
+            position="0 -0.52 0.10" font="kelsonsans" shader="msdf"></a-text>
+        </a-entity>
+      </a-entity>
+    </a-entity>
+  </a-scene>`;
+</script>
+<script>
+(async function () {
+  // Alvo .mind via base64: o upload pelo conector GitHub nao aceita binario,
+  // entao o alvo vai como texto (.mind.b64) e e decodificado aqui para um blob URL.
+  // O MindAR le imageTargetSrc no setup() (init da cena) e faz fetch() dele no
+  // start(); por isso a cena so e criada DEPOIS de o blob URL existir.
+  var btn0 = document.querySelector('#btnStart');
+  if (btn0) { btn0.disabled = true; btn0.textContent = 'Carregando alvo…'; }
+  var mindUrl;
+  try {
+    var resp = await fetch('./ancora-dalme-vision.mind.b64');
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    var b64 = (await resp.text()).replace(/\s+/g, '');
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    mindUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+  } catch (e) {
+    var err0 = document.querySelector('#gateErr');
+    if (err0) {
+      err0.innerHTML = '<b>Não consegui carregar o alvo de rastreamento.</b> Verifique a internet e recarregue a página.';
+      err0.style.display = 'block';
+    }
+    if (btn0) { btn0.disabled = false; btn0.textContent = 'Tentar de novo'; btn0.addEventListener('click', function () { location.reload(); }, { once: true }); }
+    return;
+  }
+  document.querySelector('#ar').innerHTML = window.DALME_SCENE_HTML.replace('__MIND_URL__', mindUrl);
+  if (btn0) { btn0.disabled = false; btn0.textContent = 'Abrir câmera'; }
+
+  var params = new URLSearchParams(location.search);
+  var tema = (params.get('tema') || 'natal').toLowerCase();
+  if (tema !== 'namorados' && tema !== 'natal') tema = 'natal';
+
+  var scene = document.querySelector('#scene');
+  var target = document.querySelector('#target');
+  var bubble = document.querySelector('#bubbleGroup');
+  var halo = document.querySelector('#halo');
+  var scan = document.querySelector('#scan');
+  var statusEl = document.querySelector('#status');
+  var gate = document.querySelector('#gate');
+  var btn = document.querySelector('#btnStart');
+  var err = document.querySelector('#gateErr');
+  var found = false, started = false;
+
+  // --- tema por URL (?tema=natal | ?tema=namorados) ---
+  scene.addEventListener('loaded', function () {
+    document.querySelector('#themeNatal').setAttribute('visible', tema === 'natal');
+    document.querySelector('#themeLove').setAttribute('visible', tema === 'namorados');
+    buildParticles();
+  });
+
+  // --- neve / petalas: particulas presas dentro da esfera da bolha (raio 0.30) ---
+  function buildParticles() {
+    var R = 0.30;
+    function flake(color, r) {
+      var s = document.createElement('a-sphere');
+      s.setAttribute('color', color);
+      s.setAttribute('radius', r);
+      return s;
+    }
+    var snowParent = document.querySelector('#snowfall');
+    if (snowParent && tema === 'natal') {
+      for (var i = 0; i < 42; i++) {
+        var f = flake('#ffffff', 0.006 + Math.random() * 0.005);
+        f.setAttribute('data-fall', '1');
+        resetFlake(f, R, true);
+        snowParent.appendChild(f);
+      }
+    }
+    var petParent = document.querySelector('#petals');
+    if (petParent && tema === 'namorados') {
+      for (var j = 0; j < 22; j++) {
+        var p = flake(j % 2 ? '#ff8fab' : '#ffc2d1', 0.008 + Math.random() * 0.005);
+        p.setAttribute('data-fall', '1');
+        resetFlake(p, R, true);
+        petParent.appendChild(p);
+      }
+    }
+    // animacao de queda em loop, sempre dentro da bolha
+    setInterval(function () {
+      document.querySelectorAll('[data-fall]').forEach(function (el) {
+        var pos = el.getAttribute('position');
+        var y = pos.y - 0.0016 - Math.random() * 0.0012;
+        if (y < -0.24) { resetFlake(el, R, false); return; }
+        var maxR = Math.sqrt(Math.max(0, R * R - y * y)) * 0.92;
+        var x = Math.max(-maxR, Math.min(maxR, pos.x));
+        var z = Math.max(-maxR, Math.min(maxR, pos.z));
+        el.setAttribute('position', { x: x, y: y, z: z });
+      });
+    }, 33);
+  }
+  function resetFlake(el, R, randomY) {
+    var y = randomY ? (Math.random() * 0.5 - 0.24) : 0.26;
+    var maxR = Math.sqrt(Math.max(0, R * R - y * y)) * 0.9;
+    var a = Math.random() * Math.PI * 2, rr = Math.random() * maxR;
+    el.setAttribute('position', { x: Math.cos(a) * rr, y: y, z: Math.sin(a) * rr });
+  }
+
+  // --- luzinhas do pinheiro piscando ---
+  setInterval(function () {
+    document.querySelectorAll('.xmasLight').forEach(function (el) {
+      el.setAttribute('opacity', (0.55 + Math.random() * 0.45).toFixed(2));
+    });
+  }, 450);
+
+  // --- alvo encontrado / perdido ---
+  target.addEventListener('targetFound', function () {
+    found = true;
+    scan.classList.add('found');
+    statusEl.textContent = tema === 'namorados' ? 'Feliz Dia dos Namorados!' : 'Feliz Natal!';
+    halo.setAttribute('opacity', '0.9');
+    bubble.setAttribute('animation', 'property: scale; to: 1 1 1; dur: 600; easing: easeOutBack');
+  });
+  target.addEventListener('targetLost', function () {
+    found = false;
+    scan.classList.remove('found');
+    statusEl.textContent = 'Aponte para a âncora Dalme Vision';
+    halo.setAttribute('opacity', '0');
+    bubble.setAttribute('scale', '0.001 0.001 0.001');
+    bubble.removeAttribute('animation');
+  });
+
+  // --- UM toque abre a camera (nunca no load) ---
+  btn.addEventListener('click', async function () {
+    if (started) return;
+    btn.disabled = true;
+    btn.textContent = 'Abrindo câmera…';
+    err.style.display = 'none';
+    try {
+      var sys = scene.systems['mindar-image-system'];
+      if (!sys) throw new Error('MindAR não carregou. Verifique a internet e recarregue.');
+      await sys.start();
+      started = true;
+      gate.style.display = 'none';
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = 'Tentar abrir a câmera de novo';
+      var msg = (e && e.name) || '';
+      if (msg === 'NotAllowedError' || msg === 'SecurityError') {
+        err.innerHTML = '<b>A câmera foi bloqueada.</b> Toque no cadeado ao lado do endereço, permita a câmera e toque no botão de novo. No iPhone, abra no Safari.';
+      } else if (msg === 'NotFoundError') {
+        err.innerHTML = '<b>Nenhuma câmera encontrada</b> neste aparelho.';
+      } else {
+        err.innerHTML = '<b>Não consegui abrir a câmera.</b> Abra esta página no Safari (iPhone) ou no Chrome (Android) e permita a câmera. ' + (e && e.message ? '(' + e.message + ')' : '');
+      }
+      err.style.display = 'block';
+    }
+  });
+
+  // Se a pagina estiver dentro de um iframe sem permissao de camera, avisar na tela
+  if (window.self !== window.top) {
+    var note = document.createElement('p');
+    note.style.cssText = 'color:#ffd76a;font-size:13px;max-width:320px;margin:0;';
+    note.textContent = 'Dica: se a câmera não abrir aqui, toque em “Abrir no navegador” no menu do app e abra o link direto no Safari/Chrome.';
+    gate.appendChild(note);
+  }
+})();
+</script>
+</body>
+</html>
