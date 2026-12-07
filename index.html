@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Dalme Vision — Experiência AR</title>
 <style>
@@ -41,6 +44,7 @@
   #btnStart:disabled { opacity: .6; }
   #gateErr { display: none; color: #ffb3b3; font-size: 14px; line-height: 1.5; max-width: 320px; }
   #gateErr b { color: #fff; }
+  #gateStep { display: none; color: #ffd76a; font-size: 14px; line-height: 1.5; max-width: 320px; }
 </style>
 <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
@@ -57,6 +61,7 @@
   <h1>Realidade aumentada<br>na sua bebida</h1>
   <p>Toque abaixo, permita a câmera e aponte para a âncora Dalme Vision. A animação aparece dentro da bolha, sozinha.</p>
   <button id="btnStart">Abrir câmera</button>
+  <div id="gateStep"></div>
   <div id="gateErr"></div>
 </div>
 
@@ -71,22 +76,29 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     <a-light type="directional" position="1 2 2" intensity="0.9"></a-light>
 
     <!-- Alvo 0: ancora Dalme Vision. Plano do alvo = 1 unidade de largura.
-         Imprima a ancora com 3 cm de largura, colada VERTICAL no copo
-         (1 unidade = 3 cm). A bolha fica 3 cm acima do centro da ancora
-         (posicao Y = 1.0) e com escala 4x, para manter ~8 cm de diametro
-         mesmo com a ancora pequena. -->
+         Imprima a ancora com 3 cm de largura, colada VERTICAL no copo, na
+         boca do copo (1 unidade = 3 cm). A bolha fica ACIMA da ancora:
+         centro 6 cm acima do centro da ancora (posicao Y = 2.0), para
+         parecer dentro da bolha que o cliente fez no copo. Escala 4x, para
+         a bolha manter ~8 cm de diametro mesmo com a ancora pequena. -->
     <a-entity id="target" mindar-image-target="targetIndex: 0">
       <!-- Anel dourado sutil sobre a ancora quando detectada -->
       <a-ring id="halo" color="#d4af37" radius-inner="0.46" radius-outer="0.5"
         position="0 0 0.01" rotation="0 0 0" opacity="0.0"></a-ring>
 
       <!-- ============ GRUPO DA BOLHA (comum aos temas) ============
-           Ancora de 3 cm colada vertical no copo: +Y e para cima no mundo,
-           entao Y = 1.0 poe o centro da bolha 3 cm acima do centro da ancora.
-           Z = 0.1 afasta a bolha ~0,3 cm da superficie do copo. Escala final
-           4x (ver targetFound): raio 0.34 x 4 = 1,36 unidades x 3 cm = ~4 cm
-           de raio, bolha de ~8 cm de diametro. -->
-      <a-entity id="bubbleGroup" position="0 1.0 0.1" scale="0.001 0.001 0.001">
+           Ancora de 3 cm colada vertical no copo, na boca do copo:
+           +Y e para cima no mundo. Y = 2.0 poe o centro da bolha 6 cm
+           acima do centro da ancora. Conta com escala 4x (ver targetFound):
+           raio da bolha 0.34 x 4 = 1,36 unidades x 3 cm = ~4,1 cm de raio.
+           Base de neve (offset -0.26 x 4 = -1,04) fica a 6 - 3,1 = ~2,9 cm
+           acima do centro da ancora; Papai Noel (-0.16 x 4 = -0,64) a
+           6 - 1,9 = ~4,1 cm acima. A parte de baixo da bolha fica a
+           6 - 4,1 = ~1,9 cm acima do centro da ancora, ou seja, ~0,4 cm
+           acima da borda superior da ancora (3 cm de altura): a cena
+           inteira fica visivelmente ACIMA, sem cobrir a ancora.
+           Z = 0.05 afasta a bolha so ~0,15 cm da superficie do copo. -->
+      <a-entity id="bubbleGroup" position="0 2.0 0.05" scale="0.001 0.001 0.001">
         <!-- Bolha transparente -->
         <a-sphere radius="0.34" color="#bfe3ff" opacity="0.20" transparent="true"
           side="double" depthwrite="false" roughness="0.05" metalness="0.1"></a-sphere>
@@ -192,6 +204,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
   var btn0 = document.querySelector('#btnStart');
   if (btn0) { btn0.disabled = true; btn0.textContent = 'Carregando alvo…'; }
   var mindUrl;
+  var mindBuffer = null;
   try {
     var resp = await fetch('./ancora-dalme-vision.mind.b64');
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
@@ -199,6 +212,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     var bin = atob(b64);
     var bytes = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    mindBuffer = bytes.buffer;
     mindUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
   } catch (e) {
     var err0 = document.querySelector('#gateErr');
@@ -211,6 +225,51 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
   }
   document.querySelector('#ar').innerHTML = window.DALME_SCENE_HTML.replace('__MIND_URL__', mindUrl);
   if (btn0) { btn0.disabled = false; btn0.textContent = 'Abrir câmera'; }
+
+  // --- PRE-AQUECIMENTO (antes do toque; nao bloqueia o botao) ---
+  // Medido na fonte do MindAR 1.2.5 (src/image-target/aframe.js e
+  // controller.js): sys.start() faz, em sequencia, getUserMedia ->
+  // _startAR() -> new Controller() -> addImageTargets() [fetch do alvo +
+  // parse do msgpack + new Tracker + setup do worker/Matcher] ->
+  // dummyRun(video) [o proprio codigo comenta "warm up gpu - build
+  // kernels is slow"] -> 'arReady'. O getUserMedia SO pode acontecer
+  // depois do toque (iOS), mas o resto nao depende da camera: o .mind ja
+  // foi decodificado no load, e Controller e Compiler sao expostos em
+  // window.MINDAR.IMAGE. Entao, enquanto o usuario le a tela inicial,
+  // rodamos addImageTargetsFromBuffer + dummyRun num canvas preto
+  // 1280x720: isso compila os kernels WebGL/TF.js (backend global,
+  // compartilhado com o Controller real) e monta o Matcher no worker.
+  // No clique, o start() real refaz esses passos, mas com os kernels ja
+  // compilados. Se o usuario tocar antes do warmup terminar, o toque so e
+  // processado depois (thread unica) — o trabalho total e o mesmo, so
+  // comeca mais cedo. Qualquer falha aqui e silenciosa: a pagina segue
+  // funcionando exatamente como antes.
+  var warmup = { running: false, done: false };
+  function warmupTracker() {
+    if (warmup.running || warmup.done) return;
+    var MI = window.MINDAR && window.MINDAR.IMAGE;
+    if (!MI || !MI.Controller || !mindBuffer) return;
+    warmup.running = true;
+    var now = function () { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); };
+    var t0 = now();
+    try {
+      var canvas = document.createElement('canvas');
+      canvas.width = 1280; canvas.height = 720;
+      var cx = canvas.getContext('2d');
+      cx.fillStyle = '#000'; cx.fillRect(0, 0, 1280, 720);
+      var ctl = new MI.Controller({ inputWidth: 1280, inputHeight: 720, maxTrack: 1 });
+      ctl.addImageTargetsFromBuffer(mindBuffer.slice(0));
+      ctl.dummyRun(canvas);
+      try { ctl.dispose(); } catch (e2) {}
+      warmup.done = true;
+      if (window.console) console.log('[dalme-vision] warmup OK em ' + Math.round(now() - t0) + ' ms');
+    } catch (e) {
+      if (window.console) console.log('[dalme-vision] warmup falhou (segue normal):', e);
+    } finally {
+      warmup.running = false;
+    }
+  }
+  setTimeout(warmupTracker, 1500);
 
   var params = new URLSearchParams(location.search);
   var tema = (params.get('tema') || 'natal').toLowerCase();
@@ -225,6 +284,12 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
   var gate = document.querySelector('#gate');
   var btn = document.querySelector('#btnStart');
   var err = document.querySelector('#gateErr');
+  var stepEl = document.querySelector('#gateStep');
+  function setStep(t) {
+    if (!stepEl) return;
+    if (t) { stepEl.textContent = t; stepEl.style.display = 'block'; }
+    else { stepEl.style.display = 'none'; }
+  }
   var found = false, started = false;
 
   // --- tema por URL (?tema=natal | ?tema=namorados) ---
@@ -306,30 +371,100 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
   });
 
   // --- UM toque abre a camera (nunca no load) ---
-  btn.addEventListener('click', async function () {
+  // O sys.start() do MindAR retorna imediatamente (undefined): o trabalho
+  // real (getUserMedia -> addImageTargets -> dummyRun) roda em background.
+  // Por isso a tela inicial NAO some no clique: ela so some quando o video
+  // esta realmente tocando, e o status mostra cada etapa ate o 'arReady'
+  // (que o MindAR emite depois do dummyRun, antes de comecar a rastrear).
+  btn.addEventListener('click', function () {
     if (started) return;
+    started = true;
     btn.disabled = true;
-    btn.textContent = 'Abrindo câmera…';
+    setStep('Abrindo câmera…');
     err.style.display = 'none';
+    var sys;
     try {
-      var sys = scene.systems['mindar-image-system'];
+      sys = scene.systems['mindar-image-system'];
       if (!sys) throw new Error('MindAR não carregou. Verifique a internet e recarregue.');
-      await sys.start();
-      started = true;
-      gate.style.display = 'none';
     } catch (e) {
+      started = false;
       btn.disabled = false;
       btn.textContent = 'Tentar abrir a câmera de novo';
-      var msg = (e && e.name) || '';
-      if (msg === 'NotAllowedError' || msg === 'SecurityError') {
-        err.innerHTML = '<b>A câmera foi bloqueada.</b> Toque no cadeado ao lado do endereço, permita a câmera e toque no botão de novo. No iPhone, abra no Safari.';
-      } else if (msg === 'NotFoundError') {
-        err.innerHTML = '<b>Nenhuma câmera encontrada</b> neste aparelho.';
-      } else {
-        err.innerHTML = '<b>Não consegui abrir a câmera.</b> Abra esta página no Safari (iPhone) ou no Chrome (Android) e permita a câmera. ' + (e && e.message ? '(' + e.message + ')' : '');
-      }
+      setStep('');
+      err.innerHTML = '<b>Não consegui abrir a câmera.</b> ' + (e && e.message ? '(' + e.message + ')' : '');
       err.style.display = 'block';
+      return;
     }
+    // Camera em 720p: basta para rastrear uma ancora de 3 cm a 15-20 cm, e
+    // o dummyRun + o rastreamento ficam bem mais rapidos do que em Full HD.
+    // O MindAR pede getUserMedia sem tamanho; o wrapper abaixo injeta o
+    // ideal 1280x720 so para esta chamada (e restaura em seguida). Se o
+    // aparelho recusar o tamanho, tenta de novo sem ele.
+    var mediaDevices = navigator.mediaDevices;
+    var origGUM = (mediaDevices && mediaDevices.getUserMedia) ? mediaDevices.getUserMedia.bind(mediaDevices) : null;
+    var restoreGUM = function () {};
+    if (origGUM) {
+      mediaDevices.getUserMedia = function (c) {
+        var nc = { audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } };
+        return origGUM(nc).catch(function (e) {
+          if (e && e.name === 'OverconstrainedError') return origGUM(c);
+          throw e;
+        });
+      };
+      restoreGUM = function () { mediaDevices.getUserMedia = origGUM; };
+    }
+    var readyDone = false;
+    scene.addEventListener('arReady', function onReady() {
+      scene.removeEventListener('arReady', onReady);
+      readyDone = true;
+      setStep('');
+      statusEl.textContent = 'Aponte para a âncora Dalme Vision';
+    });
+    scene.addEventListener('arError', function onErr() {
+      scene.removeEventListener('arError', onErr);
+      started = false;
+      btn.disabled = false;
+      btn.textContent = 'Tentar abrir a câmera de novo';
+      setStep('');
+      err.innerHTML = '<b>A câmera foi bloqueada.</b> Toque no cadeado ao lado do endereço, permita a câmera e toque no botão de novo. No iPhone, abra no Safari.';
+      err.style.display = 'block';
+    });
+    try {
+      sys.start();
+    } catch (e) {
+      restoreGUM();
+      started = false;
+      btn.disabled = false;
+      btn.textContent = 'Tentar abrir a câmera de novo';
+      setStep('');
+      err.innerHTML = '<b>Não consegui abrir a câmera.</b> ' + (e && e.message ? '(' + e.message + ')' : '');
+      err.style.display = 'block';
+      return;
+    }
+    restoreGUM();
+    // Espera o video tocar de verdade e so ai mostra a camera ao vivo.
+    var t0 = Date.now();
+    var videoShown = false;
+    var iv = setInterval(function () {
+      var v = sys.video;
+      if (v && v.readyState >= 2) {
+        clearInterval(iv);
+        if (videoShown) return;
+        videoShown = true;
+        gate.style.display = 'none';
+        statusEl.textContent = readyDone ? 'Aponte para a âncora Dalme Vision' : 'Ligando rastreamento…';
+      } else if (Date.now() - t0 > 25000) {
+        clearInterval(iv);
+        if (!videoShown) {
+          started = false;
+          btn.disabled = false;
+          btn.textContent = 'Tentar abrir a câmera de novo';
+          setStep('');
+          err.innerHTML = '<b>A câmera demorou demais para abrir.</b> Feche e abra a página de novo pelo QR, no Safari, e toque no botão de novo.';
+          err.style.display = 'block';
+        }
+      }
+    }, 200);
   });
 
   // Se a pagina estiver dentro de um iframe sem permissao de camera, avisar na tela

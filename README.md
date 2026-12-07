@@ -27,9 +27,15 @@ sem foto, sem moldura da Muse.
 
 ## Impressão da âncora
 
-- Imprimir com **3 cm de largura** e colar **vertical no copo**. A bolha
-  aparece **3 cm acima do centro da âncora** e, com escala 4x, mantém
-  **~8 cm de diâmetro** (raio 0,34 × 4 × 3 cm ≈ 4 cm).
+- Imprimir com **3 cm de largura** e colar **vertical no copo, na boca do
+  copo**. A bolha aparece **ACIMA da âncora** — centro 6 cm acima do centro
+  da âncora (`bubbleGroup` em `position="0 2.0 0.05"`, escala 4x) — para
+  parecer dentro da bolha que o cliente fez no copo. Conta: raio da bolha
+  0,34 × 4 × 3 cm ≈ 4,1 cm; base de neve a ~2,9 cm acima do centro da
+  âncora, Papai Noel a ~4,1 cm acima, e a parte de baixo da bolha a ~1,9 cm
+  acima do centro da âncora, ou seja, ~0,4 cm acima da borda superior da
+  âncora (3 cm de altura): a cena inteira fica visivelmente ACIMA, sem
+  cobrir a âncora. Z = 0,05 afasta a bolha só ~0,15 cm da superfície do copo.
 - Papel fosco, sem brilho/laminação (reflexo atrapalha o rastreamento).
 - Imprimir plana, sem dobrar. Colar o mais plana possível no copo.
 
@@ -81,6 +87,18 @@ Settings > Pages > Custom domain.
    iPhone/Android → toque em **“Abrir câmera”** → permita → aponte para a
    âncora impressa. A animação aparece dentro da bolha.
 
+## ⚠️ Cache do Safari — feche a aba e abra de novo pelo QR
+
+O print do teste de 2026-12-06 23:32 foi tirado 1 minuto depois do deploy
+anterior, e mostrava a bolha NA FRENTE da âncora — ou seja, o Safari
+estava servindo a versão antiga em cache. **Sempre que o site for
+atualizado: feche a aba do Safari e escaneie o QR de novo** (ou segure o
+botão de recarregar e toque em "Solicitar site para computador" não —
+o certo é fechar a aba; recarregar simples pode manter o cache). O HTML
+agora tem meta tags `no-cache/no-store` para as próximas atualizações
+não ficarem presas no cache, mas a cópia já guardada no aparelho só sai
+fechando a aba.
+
 ## Por que UM toque (e não câmera automática)
 
 O iOS bloqueia e **grava a recusa** quando a página pede a câmera sozinha ao
@@ -98,6 +116,27 @@ depois do toque no botão. É a mesma regra do MyWebAR.
 - ✅ Ajuste 2026-12-06 (âncora de 3 cm no copo): `bubbleGroup` em
   `position="0 1.0 0.1"` (bolha 3 cm acima do centro da âncora) e escala
   final `4 4 4` no `targetFound`, para a bolha manter ~8 cm de diâmetro.
+- ✅ Correção 2026-12-07 (print do usuário: bolha na frente da âncora, e
+  ~15 s para a câmera abrir): `bubbleGroup` em `position="0 2.0 0.05"`
+  (centro 6 cm acima do centro da âncora; base de neve ~2,9 cm acima,
+  Papai Noel ~4,1 cm acima, parte de baixo da bolha ~0,4 cm acima da
+  borda superior da âncora — cena inteira ACIMA, sem cobrir a âncora).
+  A demora foi atacada em 3 frentes, medidas na fonte do MindAR 1.2.5:
+  (1) **pré-aquecimento antes do toque** — `window.MINDAR.IMAGE.Controller`
+  + `addImageTargetsFromBuffer` + `dummyRun` num canvas preto 1280x720,
+  1,5 s após o load, para compilar os kernels WebGL/TF.js e montar o
+  Matcher no worker antes do clique; (2) **câmera em 720p** — o wrapper
+  de `getUserMedia` injeta `width/height ideal 1280x720` só na chamada
+  do MindAR (com fallback sem tamanho se recusar), o que deixa o
+  `dummyRun` e o rastreamento bem mais rápidos; (3) **feedback por
+  etapas** — a tela inicial só some quando o vídeo está tocando, e o
+  status mostra "Abrindo câmera…" → "Ligando rastreamento…" →
+  "Aponte para a âncora" (evento `arReady` do MindAR). A câmera continua
+  sendo pedida só no toque, nunca no load. Meta tags `no-cache` no HTML
+  para o Safari não servir versão antiga (ver abaixo).
+- ✅ Sintaxe dos 2 scripts inline conferida (`node --check` OK); posição
+  `0 2.0 0.05`, warmup, listener de `arReady` e `ideal: 1280` conferidos
+  no HTML; posição antiga `0 1.0 0.1` removida.
 - ✅ QR decodificado de volta e confere byte a byte:
   `https://vision.dalme.com.br/?tema=natal`.
 
@@ -110,6 +149,16 @@ depois do toque no botão. É a mesma regra do MyWebAR.
   arriscado: âncora pequena + superfície curva. Se não detectar, tente mais
   luz, celular a 15–20 cm, âncora o mais plana possível — ou volte a testar
   com uma âncora maior para confirmar que o rastreamento funciona.
+- ❌ Tempo de abertura da câmera no iPhone real — **não medido aqui**
+  (não há iPhone neste ambiente). O que foi medido: download do
+  `.mind.b64` 0,73 s / 904 KB, decode base64 ~1 ms (desprezível),
+  A-Frame 1,39 MB em 1,16 s e MindAR 1,76 MB em 0,89 s — tudo isso
+  acontece no load, antes do toque. A demora de ~15 s relatada vem do
+  que acontece DEPOIS do toque: inicialização da câmera no iOS +
+  `addImageTargets` + `dummyRun` (aquecimento de GPU). O pré-aquecimento,
+  o 720p e o feedback por etapas atacam essa demora, mas **não dá para
+  prometer que ficou instantâneo**: parte do tempo é do Safari/MindAR e
+  só o teste no iPhone vai dizer quanto ficou.
 - ⚠️ Chrome no iPhone: a Apple limita a câmera ao vivo nesse navegador em
   algumas versões do iOS — se não abrir, use o Safari.
 - ⚠️ A página precisa de internet no celular (as bibliotecas MindAR/A-Frame
