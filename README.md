@@ -12,6 +12,7 @@ painel, sem foto, sem moldura da Muse.
 | Arquivo | O que é |
 |---|---|
 | `index.html` | Página WebAR standalone (MindAR 1.2.5 + A-Frame 1.5.0 via CDN). Só câmera em tela cheia + mira de escaneamento. |
+| `models/santa-claus.glb.b64` | Papai Noel 3D real em base64 (texto) — ver "Papai Noel 3D (GLB)" abaixo. |
 | `ancora-dalme-vision.mind` | Alvo MindAR compilado a partir da âncora (678 KB, 1 alvo, 1024×1024). |
 | `ancora-dalme-vision.png` | Âncora neutra do ano todo para imprimir (1024×1024, preto/dourado, sem FIFA, sem tema). |
 | `qr-dalme-vision.png` | QR Code (1024×1024) que codifica `https://vision.dalme.com.br/?tema=natal`. |
@@ -19,12 +20,13 @@ painel, sem foto, sem moldura da Muse.
 
 ## Temas (a mesma bolha real, muda só o que vai dentro)
 
-- Natal (padrão): `https://dvd157.github.io/dalme-vision/?tema=natal` — cena de
-  Natal dentro da bolha real do cliente: Papai Noel, pinheirinho com luzinhas,
-  casinha com janela acesa, presentes, postes, neve caindo **só na região da
-  bolha real**.
+- Natal (padrão): `https://dvd157.github.io/dalme-vision/?tema=natal` — Papai
+  Noel 3D real (GLB) dentro da bolha real do cliente: chaminé de tijolo com
+  neve e guirlanda, lanterna acesa, pinheirinho com luzinhas, presentes e
+  neve caindo **só na região da bolha real**. Sequência com fim definido
+  (ver "Papai Noel 3D (GLB)").
 - Dia dos Namorados: `https://dvd157.github.io/dalme-vision/?tema=namorados` —
-  coração vermelho pulsando dentro da bolha real + texto grande **“Eu te amo”**.
+  coração vermelho pulsando dentro da bolha real + texto grande **"I love you"**.
 - Para trocar o tema do QR, basta trocar o parâmetro `?tema=` no link e gerar
   o QR de novo. A âncora impressa é a mesma o ano todo.
 
@@ -54,6 +56,7 @@ Se a detecção falhar, tente mais luz, mais perto, ou uma âncora maior.
 O repositório `Dvd157/dalme-vision` (branch `main`, público) contém:
 - `index.html` — página WebAR adaptada (veja abaixo)
 - `ancora-dalme-vision.mind.b64` — alvo MindAR em base64 (texto)
+- `models/santa-claus.glb.b64` — Papai Noel 3D em base64 (texto)
 - `README.md`
 
 **Por que base64:** o upload pelo conector GitHub só aceita conteúdo UTF-8,
@@ -154,11 +157,42 @@ depois do toque no botão. É a mesma regra do MyWebAR.
   tela inicial ("Augmented reality on your drink", botão "Open camera"),
   status ("Point at the Dalme Vision anchor", "Merry Christmas!"), erros e
   avisos; tema Namorados com "I love you" e "Happy Valentine's Day!".
-  **Texto final 3D "Merry Christmas"** dentro da cena de Natal (logo abaixo
-  da base de neve), sempre visível para o cliente tirar print. A animação
-  nunca termina no escuro: Papai Noel, neve e luzinhas são loops infinitos
-  e o texto não some — a cena só desaparece por perda prolongada da âncora
-  (histerese de 1 s), nunca por fim de animação.
+  **Texto final 3D "MERRY CHRISTMAS"** dourado dentro da cena de Natal,
+  acima do Papai Noel, para o cliente tirar print.
+
+## Papai Noel 3D (GLB) — sequência com fim definido, congela no quadro final
+
+- Modelo: **Grab3D "Santa Claus" (CC0 1.0, domínio público, uso comercial
+  liberado, sem atribuição)** — Papai Noel realista de corpo inteiro, terno
+  de veludo vermelho com textura, pele branca, barba longa, cinto dourado,
+  luvas brancas, botas pretas. Versão "light" original: 12,1 MB, 396.055
+  triângulos, 1 mesh, texturas 4K. Otimizado com `gltf-transform optimize`
+  (simplify 15% + texturas WebP 1024px + quantização): **1,4 MB**,
+  ~59.000 triângulos, texturas embutidas, sem dependências externas.
+  Arquivo: `models/santa-claus.glb` (local) e `models/santa-claus.glb.b64`
+  (no repo, base64 — o conector GitHub não aceita binário; o `index.html`
+  decodifica para blob URL, igual ao `.mind`). Renderizado e conferido em
+  three.js headless: veludo vermelho com brilho, pele, barba e cinto
+  dourado preservados após a otimização. Modelos avaliados e descartados:
+  Mint "Santa Claus Figure" (CC0, 1,6 MB, estilizado, estático, mãos na
+  cintura — bom, mas cara de boneco); Polyfork "santa-base" (1,8 MB,
+  rigado com Idle/Walk/Run, mas low-poly flat sem texturas); Grab3D
+  versão completa (26,7 MB, 792.112 triângulos — pesado demais).
+- Cena de Natal (inspirada no vídeo de referência, sem replicar os
+  defeitos): chaminé de tijolo com neve e guirlanda, lanterna acesa com
+  luz quente, pinheirinho com luzinhas, presentes, saco de presentes,
+  neve caindo na região da bolha real. Sem bolha virtual.
+- **Sequência (roda 1 vez por sessão, ~4,3 s):** (1) Papai Noel sobe da
+  neve; (2) pequeno aceno; (3) o presente na frente dele abre (tampa gira),
+  brilho dourado acende e partículas douradas explodem; (4) texto dourado
+  "MERRY CHRISTMAS" aparece acima dele; (5) **CONGELA no quadro final**:
+  neve e luzinhas param, Papai Noel para — a cena fica parada no quadro
+  final para o cliente tirar print. Não volta ao começo, não escurece, não
+  some. Se o alvo for perdido e reencontrado depois, a cena já aparece
+  direto no quadro final. (O tema Namorados continua com o coração
+  pulsando em loop — o congelamento vale para o Natal.)
+- Se o GLB falhar ao carregar, a página mostra o Papai Noel procedural
+  antigo (fallback) e segue funcionando.
 - ✅ QR decodificado de volta e confere byte a byte:
   `https://vision.dalme.com.br/?tema=natal`.
 
