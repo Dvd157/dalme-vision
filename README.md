@@ -150,6 +150,15 @@ depois do toque no botão. É a mesma regra do MyWebAR.
   timer é cancelado e a cena fica visível sem piscar. `filterMinCF` /
   `filterBeta` do MindAR foram mantidos nos padrões (valores maiores
   deixariam a cena lenta/atrasada).
+- ✅ Correção 2026-12-07 (23:48, junto com a anterior): **tudo em inglês** —
+  tela inicial ("Augmented reality on your drink", botão "Open camera"),
+  status ("Point at the Dalme Vision anchor", "Merry Christmas!"), erros e
+  avisos; tema Namorados com "I love you" e "Happy Valentine's Day!".
+  **Texto final 3D "Merry Christmas"** dentro da cena de Natal (logo abaixo
+  da base de neve), sempre visível para o cliente tirar print. A animação
+  nunca termina no escuro: Papai Noel, neve e luzinhas são loops infinitos
+  e o texto não some — a cena só desaparece por perda prolongada da âncora
+  (histerese de 1 s), nunca por fim de animação.
 - ✅ QR decodificado de volta e confere byte a byte:
   `https://vision.dalme.com.br/?tema=natal`.
 

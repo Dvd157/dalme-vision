@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Dalme Vision — Experiência AR</title>
+<title>Dalme Vision — AR Experience</title>
 <style>
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
@@ -54,13 +54,13 @@
 </div>
 
 <div id="scan"><div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div><div class="line"></div></div>
-<div id="status">Aponte para a âncora Dalme Vision</div>
+<div id="status">Point at the Dalme Vision anchor</div>
 
 <div id="gate">
   <div class="logo">DALME VISION</div>
-  <h1>Realidade aumentada<br>na sua bebida</h1>
-  <p>Toque abaixo, permita a câmera e aponte para a âncora Dalme Vision. A animação aparece dentro da bolha, sozinha.</p>
-  <button id="btnStart">Abrir câmera</button>
+  <h1>Augmented reality<br>on your drink</h1>
+  <p>Tap below, allow the camera and point at the Dalme Vision anchor. The animation appears inside the bubble, on its own.</p>
+  <button id="btnStart">Open camera</button>
   <div id="gateStep"></div>
   <div id="gateErr"></div>
 </div>
@@ -158,6 +158,12 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
             <a-cylinder color="#3a3a3a" radius="0.006" height="0.15" position="0 0.075 0"></a-cylinder>
             <a-sphere color="#ffd76a" emissive="#ffbf00" radius="0.014" position="0 0.155 0"></a-sphere>
           </a-entity>
+          <!-- Texto final: fica sempre visivel, para o cliente tirar print.
+               A animacao nunca "termina no escuro": tudo aqui e loop infinito
+               (Papai Noel, neve, luzinhas) e o texto nao some — a cena so
+               some por perda prolongada da ancora (histerese de 1 s). -->
+          <a-text value="Merry Christmas" color="#ffffff" align="center" width="1.4"
+            position="0 -0.40 0.10" font="kelsonsans" shader="msdf"></a-text>
           <!-- Neve caindo SO na regiao da bolha real (gerada por JS) -->
           <a-entity id="snowfall"></a-entity>
         </a-entity>
@@ -190,8 +196,8 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
           <!-- Petalas caindo na regiao da bolha real -->
           <a-entity id="petals"></a-entity>
           <!-- Texto grande -->
-          <a-text value="Eu te amo" color="#ffffff" align="center" width="1.6"
-            position="0 -0.52 0.10" font="kelsonsans" shader="msdf"></a-text>
+          <a-text value="I love you" color="#ffffff" align="center" width="1.4"
+            position="0 -0.40 0.10" font="kelsonsans" shader="msdf"></a-text>
         </a-entity>
       </a-entity>
     </a-entity>
@@ -204,7 +210,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
   // O MindAR le imageTargetSrc no setup() (init da cena) e faz fetch() dele no
   // start(); por isso a cena so e criada DEPOIS de o blob URL existir.
   var btn0 = document.querySelector('#btnStart');
-  if (btn0) { btn0.disabled = true; btn0.textContent = 'Carregando alvo…'; }
+  if (btn0) { btn0.disabled = true; btn0.textContent = 'Loading target…'; }
   var mindUrl;
   var mindBuffer = null;
   try {
@@ -219,14 +225,14 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
   } catch (e) {
     var err0 = document.querySelector('#gateErr');
     if (err0) {
-      err0.innerHTML = '<b>Não consegui carregar o alvo de rastreamento.</b> Verifique a internet e recarregue a página.';
+      err0.innerHTML = '<b>Could not load the tracking target.</b> Check your connection and reload the page.';
       err0.style.display = 'block';
     }
-    if (btn0) { btn0.disabled = false; btn0.textContent = 'Tentar de novo'; btn0.addEventListener('click', function () { location.reload(); }, { once: true }); }
+    if (btn0) { btn0.disabled = false; btn0.textContent = 'Try again'; btn0.addEventListener('click', function () { location.reload(); }, { once: true }); }
     return;
   }
   document.querySelector('#ar').innerHTML = window.DALME_SCENE_HTML.replace('__MIND_URL__', mindUrl);
-  if (btn0) { btn0.disabled = false; btn0.textContent = 'Abrir câmera'; }
+  if (btn0) { btn0.disabled = false; btn0.textContent = 'Open camera'; }
 
   // --- PRE-AQUECIMENTO (antes do toque; nao bloqueia o botao) ---
   // Medido na fonte do MindAR 1.2.5 (src/image-target/aframe.js e
@@ -367,7 +373,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     lostTimer = null;
     found = false;
     scan.classList.remove('found');
-    statusEl.textContent = 'Aponte para a âncora Dalme Vision';
+    statusEl.textContent = 'Point at the Dalme Vision anchor';
     halo.setAttribute('opacity', '0');
     bubble.setAttribute('scale', '0.001 0.001 0.001');
     bubble.removeAttribute('animation');
@@ -376,7 +382,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     if (lostTimer) { clearTimeout(lostTimer); lostTimer = null; }
     found = true;
     scan.classList.add('found');
-    statusEl.textContent = tema === 'namorados' ? 'Feliz Dia dos Namorados!' : 'Feliz Natal!';
+    statusEl.textContent = tema === 'namorados' ? "Happy Valentine's Day!" : 'Merry Christmas!';
     halo.setAttribute('opacity', '0.9');
     bubble.setAttribute('animation', 'property: scale; to: 4 4 4; dur: 600; easing: easeOutBack');
   });
@@ -395,18 +401,18 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     if (started) return;
     started = true;
     btn.disabled = true;
-    setStep('Abrindo câmera…');
+    setStep('Opening camera…');
     err.style.display = 'none';
     var sys;
     try {
       sys = scene.systems['mindar-image-system'];
-      if (!sys) throw new Error('MindAR não carregou. Verifique a internet e recarregue.');
+      if (!sys) throw new Error('MindAR did not load. Check your connection and reload.');
     } catch (e) {
       started = false;
       btn.disabled = false;
-      btn.textContent = 'Tentar abrir a câmera de novo';
+      btn.textContent = 'Try opening the camera again';
       setStep('');
-      err.innerHTML = '<b>Não consegui abrir a câmera.</b> ' + (e && e.message ? '(' + e.message + ')' : '');
+      err.innerHTML = '<b>Could not open the camera.</b> ' + (e && e.message ? '(' + e.message + ')' : '');
       err.style.display = 'block';
       return;
     }
@@ -433,15 +439,15 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
       scene.removeEventListener('arReady', onReady);
       readyDone = true;
       setStep('');
-      statusEl.textContent = 'Aponte para a âncora Dalme Vision';
+      statusEl.textContent = 'Point at the Dalme Vision anchor';
     });
     scene.addEventListener('arError', function onErr() {
       scene.removeEventListener('arError', onErr);
       started = false;
       btn.disabled = false;
-      btn.textContent = 'Tentar abrir a câmera de novo';
+      btn.textContent = 'Try opening the camera again';
       setStep('');
-      err.innerHTML = '<b>A câmera foi bloqueada.</b> Toque no cadeado ao lado do endereço, permita a câmera e toque no botão de novo. No iPhone, abra no Safari.';
+      err.innerHTML = '<b>The camera was blocked.</b> Tap the lock next to the address, allow the camera and tap the button again. On iPhone, open in Safari.';
       err.style.display = 'block';
     });
     try {
@@ -450,9 +456,9 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
       restoreGUM();
       started = false;
       btn.disabled = false;
-      btn.textContent = 'Tentar abrir a câmera de novo';
+      btn.textContent = 'Try opening the camera again';
       setStep('');
-      err.innerHTML = '<b>Não consegui abrir a câmera.</b> ' + (e && e.message ? '(' + e.message + ')' : '');
+      err.innerHTML = '<b>Could not open the camera.</b> ' + (e && e.message ? '(' + e.message + ')' : '');
       err.style.display = 'block';
       return;
     }
@@ -467,15 +473,15 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
         if (videoShown) return;
         videoShown = true;
         gate.style.display = 'none';
-        statusEl.textContent = readyDone ? 'Aponte para a âncora Dalme Vision' : 'Ligando rastreamento…';
+        statusEl.textContent = readyDone ? 'Point at the Dalme Vision anchor' : 'Starting tracking…';
       } else if (Date.now() - t0 > 25000) {
         clearInterval(iv);
         if (!videoShown) {
           started = false;
           btn.disabled = false;
-          btn.textContent = 'Tentar abrir a câmera de novo';
+          btn.textContent = 'Try opening the camera again';
           setStep('');
-          err.innerHTML = '<b>A câmera demorou demais para abrir.</b> Feche e abra a página de novo pelo QR, no Safari, e toque no botão de novo.';
+          err.innerHTML = '<b>The camera took too long to open.</b> Close and reopen the page from the QR, in Safari, and tap the button again.';
           err.style.display = 'block';
         }
       }
@@ -486,7 +492,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
   if (window.self !== window.top) {
     var note = document.createElement('p');
     note.style.cssText = 'color:#ffd76a;font-size:13px;max-width:320px;margin:0;';
-    note.textContent = 'Dica: se a câmera não abrir aqui, toque em “Abrir no navegador” no menu do app e abra o link direto no Safari/Chrome.';
+    note.textContent = 'Tip: if the camera does not open here, tap “Open in browser” in the app menu and open the link directly in Safari/Chrome.';
     gate.appendChild(note);
   }
 })();
