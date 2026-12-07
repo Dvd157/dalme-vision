@@ -77,34 +77,36 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
 
     <!-- Alvo 0: ancora Dalme Vision. Plano do alvo = 1 unidade de largura.
          Imprima a ancora com 3 cm de largura, colada VERTICAL no copo, na
-         boca do copo (1 unidade = 3 cm). A bolha fica ACIMA da ancora:
+         boca do copo (1 unidade = 3 cm). A cena fica ACIMA da ancora:
          centro 6 cm acima do centro da ancora (posicao Y = 2.0), para
-         parecer dentro da bolha que o cliente fez no copo. Escala 4x, para
-         a bolha manter ~8 cm de diametro mesmo com a ancora pequena. -->
+         parecer dentro da bolha REAL que o cliente fez no copo (sem
+         bolha virtual). Escala 4x, para a cena manter ~8 cm de largura
+         mesmo com a ancora pequena. -->
     <a-entity id="target" mindar-image-target="targetIndex: 0">
       <!-- Anel dourado sutil sobre a ancora quando detectada -->
       <a-ring id="halo" color="#d4af37" radius-inner="0.46" radius-outer="0.5"
         position="0 0 0.01" rotation="0 0 0" opacity="0.0"></a-ring>
 
-      <!-- ============ GRUPO DA BOLHA (comum aos temas) ============
+      <!-- ============ GRUPO DA CENA (comum aos temas) ============
+           SEM BOLHA VIRTUAL: a bolha e a bolha REAL que o cliente faz no
+           copo. Aqui aparece so a cena (Papai Noel, arvore, casinha etc.)
+           flutuando acima da ancora, dentro da bolha real do cliente.
            Ancora de 3 cm colada vertical no copo, na boca do copo:
-           +Y e para cima no mundo. Y = 2.0 poe o centro da bolha 6 cm
+           +Y e para cima no mundo. Y = 2.0 poe o centro da cena 6 cm
            acima do centro da ancora. Conta com escala 4x (ver targetFound):
-           raio da bolha 0.34 x 4 = 1,36 unidades x 3 cm = ~4,1 cm de raio.
-           Base de neve (offset -0.26 x 4 = -1,04) fica a 6 - 3,1 = ~2,9 cm
-           acima do centro da ancora; Papai Noel (-0.16 x 4 = -0,64) a
-           6 - 1,9 = ~4,1 cm acima. A parte de baixo da bolha fica a
-           6 - 4,1 = ~1,9 cm acima do centro da ancora, ou seja, ~0,4 cm
-           acima da borda superior da ancora (3 cm de altura): a cena
-           inteira fica visivelmente ACIMA, sem cobrir a ancora.
-           Z = 0.05 afasta a bolha so ~0,15 cm da superficie do copo. -->
+           a cena ocupa ~8 cm de largura. Base de neve (offset -0.26 x 4
+           = -1,04) fica a 6 - 3,1 = ~2,9 cm acima do centro da ancora;
+           Papai Noel (-0.16 x 4 = -0,64) a 6 - 1,9 = ~4,1 cm acima. A
+           parte de baixo da cena fica a ~1,9 cm acima do centro da
+           ancora, ou seja, ~0,4 cm acima da borda superior da ancora
+           (3 cm de altura): a cena inteira fica visivelmente ACIMA,
+           sem cobrir a ancora.
+           Z = 0.05 afasta a cena so ~0,15 cm da superficie do copo. -->
       <a-entity id="bubbleGroup" position="0 2.0 0.05" scale="0.001 0.001 0.001">
-        <!-- Bolha transparente -->
-        <a-sphere radius="0.34" color="#bfe3ff" opacity="0.20" transparent="true"
-          side="double" depthwrite="false" roughness="0.05" metalness="0.1"></a-sphere>
-        <a-sphere radius="0.345" color="#ffffff" opacity="0.10" transparent="true"
-          side="back" depthwrite="false"></a-sphere>
-        <!-- Base de neve dentro da bolha -->
+        <!-- SEM bolha virtual: a bolha e a bolha REAL que o cliente faz no
+             copo. Aqui aparece so a cena (Papai Noel, arvore, casinha etc.)
+             flutuando acima da ancora, dentro da bolha real. -->
+        <!-- Base de neve da cena (chao de neve, nao e a bolha) -->
         <a-sphere id="snowBase" position="0 -0.26 0" radius="0.20" scale="1 0.32 1" color="#ffffff"></a-sphere>
 
         <!-- ===== TEMA NATAL: globo de neve ===== -->
@@ -156,7 +158,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
             <a-cylinder color="#3a3a3a" radius="0.006" height="0.15" position="0 0.075 0"></a-cylinder>
             <a-sphere color="#ffd76a" emissive="#ffbf00" radius="0.014" position="0 0.155 0"></a-sphere>
           </a-entity>
-          <!-- Neve caindo SO dentro da bolha (gerada por JS) -->
+          <!-- Neve caindo SO na regiao da bolha real (gerada por JS) -->
           <a-entity id="snowfall"></a-entity>
         </a-entity>
 
@@ -185,7 +187,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
             <a-box color="#ff5a7a" width="0.155" height="0.155" depth="0.09" position="0 0 0" rotation="0 0 45"></a-box>
             <a-cone color="#ff5a7a" radius-bottom="0.11" radius-top="0.005" height="0.13" position="0 -0.085 0" rotation="180 0 0"></a-cone>
           </a-entity>
-          <!-- Petalas caindo dentro da bolha -->
+          <!-- Petalas caindo na regiao da bolha real -->
           <a-entity id="petals"></a-entity>
           <!-- Texto grande -->
           <a-text value="Eu te amo" color="#ffffff" align="center" width="1.6"
@@ -299,7 +301,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     buildParticles();
   });
 
-  // --- neve / petalas: particulas presas dentro da esfera da bolha (raio 0.30) ---
+  // --- neve / petalas: particulas presas na regiao da bolha real (raio 0.30) ---
   function buildParticles() {
     var R = 0.30;
     function flake(color, r) {
@@ -326,7 +328,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
         petParent.appendChild(p);
       }
     }
-    // animacao de queda em loop, sempre dentro da bolha
+    // animacao de queda em loop, sempre na regiao da bolha real
     setInterval(function () {
       document.querySelectorAll('[data-fall]').forEach(function (el) {
         var pos = el.getAttribute('position');
@@ -354,7 +356,24 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
   }, 450);
 
   // --- alvo encontrado / perdido ---
+  // Histerese: mexer o celular rapido faz o MindAR perder o alvo por
+  // instantes. Nao esconder a cena na hora: esperar 1 s; se o alvo
+  // voltar nesse intervalo, a cena fica visivel sem piscar. So esconder
+  // se passar 1 s sem re-detectar. (Nao mexemos em filterMinCF/filterBeta
+  // do MindAR: os padroes ja suavizam o suficiente e valores maiores
+  // deixariam a cena lenta/atrasada.)
+  var lostTimer = null;
+  function hideScene() {
+    lostTimer = null;
+    found = false;
+    scan.classList.remove('found');
+    statusEl.textContent = 'Aponte para a âncora Dalme Vision';
+    halo.setAttribute('opacity', '0');
+    bubble.setAttribute('scale', '0.001 0.001 0.001');
+    bubble.removeAttribute('animation');
+  }
   target.addEventListener('targetFound', function () {
+    if (lostTimer) { clearTimeout(lostTimer); lostTimer = null; }
     found = true;
     scan.classList.add('found');
     statusEl.textContent = tema === 'namorados' ? 'Feliz Dia dos Namorados!' : 'Feliz Natal!';
@@ -362,12 +381,8 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     bubble.setAttribute('animation', 'property: scale; to: 4 4 4; dur: 600; easing: easeOutBack');
   });
   target.addEventListener('targetLost', function () {
-    found = false;
-    scan.classList.remove('found');
-    statusEl.textContent = 'Aponte para a âncora Dalme Vision';
-    halo.setAttribute('opacity', '0');
-    bubble.setAttribute('scale', '0.001 0.001 0.001');
-    bubble.removeAttribute('animation');
+    if (lostTimer) return;
+    lostTimer = setTimeout(hideScene, 1000);
   });
 
   // --- UM toque abre a camera (nunca no load) ---

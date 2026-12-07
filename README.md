@@ -2,8 +2,10 @@
 
 Fluxo exato do vídeo de referência: cliente escaneia o QR → abre o site direto →
 toca uma vez em **“Abrir câmera”** → aponta para a âncora impressa → a animação
-aparece **DENTRO da bolha transparente**, automaticamente. Sem app, sem painel,
-sem foto, sem moldura da Muse.
+aparece **DENTRO da bolha REAL que o cliente fez no copo**, automaticamente.
+**Sem bolha virtual**: a casca transparente foi removida — só aparece a cena
+(Papai Noel, árvore, casinha etc.) dentro da bolha de verdade. Sem app, sem
+painel, sem foto, sem moldura da Muse.
 
 ## Arquivos
 
@@ -15,27 +17,29 @@ sem foto, sem moldura da Muse.
 | `qr-dalme-vision.png` | QR Code (1024×1024) que codifica `https://vision.dalme.com.br/?tema=natal`. |
 | `make_anchor.py` | Script que gera a âncora (para recriar/ajustar). |
 
-## Temas (a mesma bolha, muda só o que vai dentro)
+## Temas (a mesma bolha real, muda só o que vai dentro)
 
-- Natal (padrão): `https://vision.dalme.com.br/?tema=natal` — globo de neve dentro
-  da bolha: Papai Noel, pinheirinho com luzinhas, casinha com janela acesa,
-  presentes, postes, neve caindo **só dentro da bolha**.
-- Dia dos Namorados: `https://vision.dalme.com.br/?tema=namorados` — coração
-  vermelho pulsando dentro da bolha + texto grande **“Eu te amo”**.
+- Natal (padrão): `https://dvd157.github.io/dalme-vision/?tema=natal` — cena de
+  Natal dentro da bolha real do cliente: Papai Noel, pinheirinho com luzinhas,
+  casinha com janela acesa, presentes, postes, neve caindo **só na região da
+  bolha real**.
+- Dia dos Namorados: `https://dvd157.github.io/dalme-vision/?tema=namorados` —
+  coração vermelho pulsando dentro da bolha real + texto grande **“Eu te amo”**.
 - Para trocar o tema do QR, basta trocar o parâmetro `?tema=` no link e gerar
   o QR de novo. A âncora impressa é a mesma o ano todo.
 
 ## Impressão da âncora
 
 - Imprimir com **3 cm de largura** e colar **vertical no copo, na boca do
-  copo**. A bolha aparece **ACIMA da âncora** — centro 6 cm acima do centro
-  da âncora (`bubbleGroup` em `position="0 2.0 0.05"`, escala 4x) — para
-  parecer dentro da bolha que o cliente fez no copo. Conta: raio da bolha
-  0,34 × 4 × 3 cm ≈ 4,1 cm; base de neve a ~2,9 cm acima do centro da
-  âncora, Papai Noel a ~4,1 cm acima, e a parte de baixo da bolha a ~1,9 cm
+  copo**. A cena aparece **ACIMA da âncora** — centro 6 cm acima do centro
+  da âncora (`bubbleGroup` em `position="0 2.0 0.05"`, escala 4x, cena com
+  ~8 cm de largura) — para parecer dentro da bolha REAL que o cliente fez
+  no copo. **Não há bolha virtual**: a casca transparente foi removida, só
+  a cena aparece. Conta: base de neve a ~2,9 cm acima do centro da
+  âncora, Papai Noel a ~4,1 cm acima, e a parte de baixo da cena a ~1,9 cm
   acima do centro da âncora, ou seja, ~0,4 cm acima da borda superior da
   âncora (3 cm de altura): a cena inteira fica visivelmente ACIMA, sem
-  cobrir a âncora. Z = 0,05 afasta a bolha só ~0,15 cm da superfície do copo.
+  cobrir a âncora. Z = 0,05 afasta a cena só ~0,15 cm da superfície do copo.
 - Papel fosco, sem brilho/laminação (reflexo atrapalha o rastreamento).
 - Imprimir plana, sem dobrar. Colar o mais plana possível no copo.
 
@@ -137,6 +141,15 @@ depois do toque no botão. É a mesma regra do MyWebAR.
 - ✅ Sintaxe dos 2 scripts inline conferida (`node --check` OK); posição
   `0 2.0 0.05`, warmup, listener de `arReady` e `ideal: 1280` conferidos
   no HTML; posição antiga `0 1.0 0.1` removida.
+- ✅ Correção 2026-12-07 (pedido do usuário após o teste com vídeo): **sem
+  bolha virtual** — as 2 esferas da casca transparente foram removidas do
+  `bubbleGroup`; só a cena aparece, dentro da bolha REAL do cliente. Base
+  de neve, Papai Noel, árvore, casinha, presentes, postes, neve, coração e
+  textos foram mantidos. **Histerese no `targetLost`**: a cena só some 1 s
+  depois de perder o alvo; se o `targetFound` voltar nesse intervalo, o
+  timer é cancelado e a cena fica visível sem piscar. `filterMinCF` /
+  `filterBeta` do MindAR foram mantidos nos padrões (valores maiores
+  deixariam a cena lenta/atrasada).
 - ✅ QR decodificado de volta e confere byte a byte:
   `https://vision.dalme.com.br/?tema=natal`.
 
