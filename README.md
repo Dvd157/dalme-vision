@@ -15,10 +15,10 @@ painel, sem foto, sem moldura da Muse.
 | `christmas-video.mp4.b64` | Vídeo de Natal em base64 (texto) — ver "Cena de Natal em VÍDEO" abaixo. |
 | `christmas-video.mp4` | Vídeo de Natal H.264 720x1280, 10 s, 2,3 MB, sem áudio (original local, não vai ao repo — vai o .b64). |
 | `models/santa-claus.glb.b64` | Papai Noel 3D em base64 — NÃO é mais usado na cena (substituído pelo vídeo); arquivo mantido no repo. |
-| `ancora-dalme-vision.mind` | Alvo MindAR compilado a partir da âncora (678 KB, 1 alvo, 1024×1024). |
-| `ancora-dalme-vision.png` | Âncora neutra do ano todo para imprimir (1024×1024, preto/dourado, sem FIFA, sem tema). |
+| `ancora-dalme-vision.mind` | Alvo MindAR compilado a partir da âncora PREMIUM (597.599 bytes, 1 alvo, 1024×1024). |
+| `ancora-dalme-vision.png` | Âncora PREMIUM do ano todo para imprimir (1024×1024): preto fosco, dourado champagne, serifada elegante, monograma "D" + taça em traço fino, faixas gregas, selos dourados. Tudo em inglês. Backup da antiga em `ancora-dalme-vision_old.png`. |
 | `qr-dalme-vision.png` | QR Code (1024×1024) que codifica `https://vision.dalme.com.br/?tema=natal`. |
-| `make_anchor.py` | Script que gera a âncora (para recriar/ajustar). |
+| `make_anchor_premium.py` | Script que gera a âncora premium (para recriar/ajustar). A antiga está em `make_anchor.py`. |
 
 ## Temas (a mesma bolha real, muda só o que vai dentro)
 
@@ -60,6 +60,34 @@ do copo atrapalha — cole num trecho o mais reto possível, sem bolha de ar
 nem dobra), e o celular a **~15–20 cm da âncora** para ela encher a mira.
 Se a detecção falhar, tente mais luz, mais perto, ou uma âncora maior.
 
+## Âncora PREMIUM (2026-12-08)
+
+A âncora antiga parecia infantil (estrelas, coração, triângulo, copo,
+cantos verde neon, texto gigante em português) — o público são donos de
+restaurantes, bares e marcas. A nova âncora (`make_anchor_premium.py`) é
+um cartão de luxo: preto fosco profundo, dourado champagne fosco (nada de
+amarelo vivo ou neon), tipografia serifada elegante (Noto Serif Display),
+"D" em monograma dentro de medalhão duplo com sunburst e guilloché, taça
+de coquetel em traço fino dourado, faixas gregas (meandro), fileira
+harlequin de losangos, selos dourados nas diagonais e pontilhado fino
+com densidade diferente por quadrante. Textos curtos, tudo em inglês:
+"DALME VISION", "AUGMENTED REALITY", "SCAN TO EXPERIENCE". Sem estrelas,
+coração, triângulo, ícone de copo, verde neon ou emojis.
+
+**Rastreamento:** 41 pontos (24 no nível 0 + 17 no nível 1), 278 máximas +
+118 mínimas no nível 0 — igual à âncora antiga em pontos totais. A
+assimetria (cantos diferentes, bandas laterais diferentes, densidades
+diferentes de pontilhado, sunburst irregular) existe para o rastreador
+não confundir a orientação. O backup da âncora antiga está em
+`ancora-dalme-vision_old.png` / `ancora-dalme-vision_old.mind`.
+
+**Compilação:** o `node-canvas` não compila no Node 24 deste ambiente, então
+`compiler/node_modules/canvas` é um shim que delega `createCanvas` para o
+`@napi-rs/canvas` (a única função que o `OfflineCompiler` usa dele). Para
+recompilar: `cd compiler && npm install --ignore-scripts && node
+compile.mjs` (o shim já está no lugar; `node count_points.mjs
+../ancora-dalme-vision.mind` mostra os pontos por nível).
+
 ## Deploy via GitHub Pages (Dvd157/dalme-vision)
 
 O repositório `Dvd157/dalme-vision` (branch `main`, público) contém:
@@ -70,9 +98,9 @@ O repositório `Dvd157/dalme-vision` (branch `main`, público) contém:
 - `README.md`
 
 **Por que base64:** o upload pelo conector GitHub só aceita conteúdo UTF-8,
-não binário. O `.mind` original (binário, 678 KB, SHA256
-`bd92dc873c858768e82275c361149c31206d0362471e9b4eadf33e5a80fd8d54`) foi
-codificado em base64 (904.660 caracteres) e o `index.html` busca o arquivo
+não binário. O `.mind` (binário, 597.599 bytes, SHA256
+`0b9b37e16de55a4b94a0642d7b60ac1ac58553a35522d022889c7539d053f22d`) foi
+codificado em base64 (796.800 caracteres) e o `index.html` busca o arquivo
 `.mind.b64`, decodifica para `Blob` e cria um blob URL. O MindAR (A-Frame)
 lê o `imageTargetSrc` no `setup()` — na inicialização da cena — e faz
 `fetch()` dele no `start()`; por isso a `<a-scene>` só é criada **depois**
@@ -125,8 +153,16 @@ depois do toque no botão. É a mesma regra do MyWebAR.
 ## O que foi verificado aqui (neste computador)
 
 - ✅ `.mind` compilado com o compilador oficial do MindAR (`OfflineCompiler`,
-  mind-ar 1.2.5): msgpack válido, versão 2, 1 alvo 1024×1024, 41 pontos de
-  rastreamento, 387 pontos máximos + 107 mínimos de correspondência no nível 0.
+  mind-ar 1.2.5): msgpack válido, versão 2, 1 alvo 1024×1024. Âncora antiga:
+  41 pontos de rastreamento, 387 pontos máximos + 107 mínimos de
+  correspondência no nível 0. **Âncora PREMIUM (2026-12-08): 41 pontos de
+  rastreamento (24 no nível 0 + 17 no nível 1), 278 máximas + 118 mínimas
+  no nível 0** — igual à antiga em pontos totais. A primeira versão premium
+  (só linhas finas) deu só 15 pontos: o extrator do MindAR analisa janelas
+  de 13 px em 256 px (~52 px na imagem original), então traços de 1–2 px
+  somem no downscale; a versão final engrossou os elementos (faixas gregas,
+  fileira harlequin, selos dourados, monograma em SemiBold) sem perder o
+  visual de luxo.
 - ✅ `index.html`: tags balanceadas, JavaScript com sintaxe válida
   (`node --check`), busca `./ancora-dalme-vision.mind.b64` e decodifica para
   blob URL, sem nenhum link `muse.ai` (nada de moldura).
