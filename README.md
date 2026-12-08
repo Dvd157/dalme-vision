@@ -28,7 +28,9 @@ painel, sem foto, sem moldura da Muse.
   caligrafia dourada, com o fundo preto removido por luma-key — só a cena
   aparece, flutuando dentro da bolha real do cliente. **Sem bolha virtual,
   sem GLB, sem cena procedural.** O vídeo toca 1 vez e congela no quadro
-  final ("Merry Christmas") para o cliente tirar print.
+  final ("Merry Christmas") para o cliente tirar print. Plano de vídeo
+  3,4 × 6,0 cm, com estrelinhas douradas cintilando ao redor e uma estrela
+  cadente a cada ~6 s (brilho natalino em AR, fora do vídeo).
 - Dia dos Namorados: `https://dvd157.github.io/dalme-vision/?tema=namorados` —
   coração vermelho pulsando dentro da bolha real + texto grande **"I love you"**.
 - Para trocar o tema do QR, basta trocar o parâmetro `?tema=` no link e gerar
@@ -37,15 +39,18 @@ painel, sem foto, sem moldura da Muse.
 ## Impressão da âncora
 
 - Imprimir com **3 cm de largura** e colar **vertical no copo, na boca do
-  copo**. A cena aparece **ACIMA da âncora** — centro 6 cm acima do centro
-  da âncora (`bubbleGroup` em `position="0 2.0 0.05"`, escala 4x, cena com
-  ~8 cm de largura) — para parecer dentro da bolha REAL que o cliente fez
+  copo**. A cena aparece **ACIMA da âncora** — centro 4,8 cm acima do centro
+  da âncora (`bubbleGroup` em `position="0 1.6 0.05"`, escala 4x, plano de
+  vídeo 3,4 × 6,0 cm) — para parecer dentro da bolha REAL que o cliente fez
   no copo. **Não há bolha virtual**: a casca transparente foi removida, só
-  a cena aparece. Conta: base de neve a ~2,9 cm acima do centro da
-  âncora, Papai Noel a ~4,1 cm acima, e a parte de baixo da cena a ~1,9 cm
-  acima do centro da âncora, ou seja, ~0,4 cm acima da borda superior da
-  âncora (3 cm de altura): a cena inteira fica visivelmente ACIMA, sem
-  cobrir a âncora. Z = 0,05 afasta a cena só ~0,15 cm da superfície do copo.
+  a cena aparece. Conta: quando a âncora de 3 cm enche a mira de 62vmin, a
+  largura visível na profundidade da âncora é 3/0,62 = 4,84 cm; o plano de
+  3,4 cm ocupa 70% dessa largura (15% de margem de cada lado), por isso o
+  "Merry Christmas" — que no vídeo original encosta nas bordas do quadro —
+  não corta mais as laterais. Topo do plano a 7,8 cm e base a 1,8 cm acima
+  do centro da âncora. Z = 0,05 afasta a cena só ~0,15 cm da superfície do copo.
+  Dica: segure o celular a ~25–30 cm e com a âncora na metade inferior da
+  tela, para o plano inteiro caber na tela.
 - Papel fosco, sem brilho/laminação (reflexo atrapalha o rastreamento).
 - Imprimir plana, sem dobrar. Colar o mais plana possível no copo.
 
@@ -194,12 +199,37 @@ porque o vídeo É a referência.
   caindo, levantando, abrindo o presente com brilho dourado, texto
   "Merry Christmas" em caligrafia dourada, fundo preto. Quadro 1 é
   quase todo preto (fade-in); quadro final é o "Merry Christmas".
-- Integração: plano vertical de frente para a câmera, 0,375 x 0,667
-  local → ~4,5 x 8 cm no mundo real (escala 4x, âncora de 3 cm), na
-  mesma posição da cena anterior (6 cm acima da âncora). O Papai Noel
-  GLB, a chaminé, a lanterna, os presentes e o texto procedurais foram
-  **removidos** da cena de Natal. O tema Namorados continua 3D
-  (coração pulsando) — não é vídeo.
+- Integração: plano vertical de frente para a câmera, 0,28125 x 0,5
+  local → ~3,4 x 6,0 cm no mundo real (escala 4x, âncora de 3 cm),
+  centro 4,8 cm acima da âncora (antes 4,5 x 8 cm a 6 cm — o plano
+  grande cortava as laterais do "Merry Christmas" quando a âncora
+  enchia a mira). O Papai Noel GLB, a chaminé, a lanterna, os presentes
+  e o texto procedurais foram **removidos** da cena de Natal. O tema
+  Namorados continua 3D (coração pulsando) — não é vídeo.
+- **Margem dentro do quadro:** o shader aplica inset de UV (`uv * 0.90
+  + 0.05`), encolhendo o conteúdo do vídeo para 90% do plano — o texto
+  "Merry Christmas", que no vídeo original encosta nas bordas do quadro,
+  ganha 5% de margem de cada lado e não toca mais a borda do plano.
+- **Tremor — suavização em 2 camadas (correção 2026-12-07):** (1) filtro
+  OneEuro do MindAR `filterMinCF: 0.5; filterBeta: 0.1; missTolerance: 10`
+  no `mindar-image` — o padrão do MindAR (minCF 0.001, beta 1000)
+  praticamente desliga a suavização, porque qualquer movimento eleva o
+  cutoff para ~1000 Hz; com beta 0.1 o cutoff fica em ~0,5–1 Hz, o que
+  corta o jitter de alta frequência e segue movimentos intencionais com
+  ~0,3 s de atraso. (2) componente `dalme-smoother` em `#smoothAnchor`:
+  a cena não é mais filha do alvo — a pose do alvo é lida da matriz
+  (`matrix.decompose()`, o MindAR escreve a pose direto na matriz com
+  `matrixAutoUpdate=false`) e interpolada (lerp 0,18 na posição, slerp
+  0,18 na rotação, por quadro) antes de aplicar na âncora suavizada;
+  no primeiro encontro a pose é copiada sem interpolar. Simulação em
+  Node: lerp 0,18 reduz o jitter de alta frequência ~3x. A histerese de
+  1 s no `targetLost` continua valendo.
+- **Brilho natalino em AR (fora do vídeo):** 10 estrelinhas douradas
+  pequenas (octaedros, blending aditivo) cintilando ao redor do plano
+  (opacidade aleatória 0,35–1,0 a cada 450 ms) + uma estrela cadente que
+  cruza o topo do plano da esquerda para a direita em ~1,2 s, a cada
+  ~6 s. Pequeno, lento e dourado, sem cobrir o Papai Noel nem o texto.
+  Sem bolha virtual, sem bolas amarelas grandes.
 - **Fundo preto removido por luma-key** (shader customizado em
   `THREE.ShaderMaterial` sobre `VideoTexture`): `alpha =
   smoothstep(0.035, 0.13, luma)`. Preto some, Papai Noel/presentes/

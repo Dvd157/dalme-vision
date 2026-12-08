@@ -70,7 +70,7 @@
 
 <script>
 window.DALME_SCENE_HTML = `  <a-scene id="scene"
-    mindar-image="imageTargetSrc: __MIND_URL__; autoStart: false; uiLoading: no; uiError: no; uiScanning: no; maxTrack: 1;"
+    mindar-image="imageTargetSrc: __MIND_URL__; autoStart: false; uiLoading: no; uiError: no; uiScanning: no; maxTrack: 1; filterMinCF: 0.5; filterBeta: 0.1; missTolerance: 10;"
     embedded color-space="sRGB"
     renderer="colorManagement: true, physicallyCorrectLights: true"
     vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
@@ -89,15 +89,28 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
          parecer dentro da bolha REAL que o cliente fez no copo (sem
          bolha virtual). Escala 4x, para a cena manter ~8 cm de largura
          mesmo com a ancora pequena. -->
-    <a-entity id="target" mindar-image-target="targetIndex: 0">
+    <!-- Alvo vazio: so dispara targetFound/targetLost. A cena NAO e filha
+         dele, para o tremor do rastreamento nao passar direto para o
+         video: a pose do alvo e lida, suavizada (componente
+         dalme-smoother) e aplicada em #smoothAnchor, irmao do alvo. -->
+    <a-entity id="target" mindar-image-target="targetIndex: 0"></a-entity>
+    <a-entity id="smoothAnchor" dalme-smoother="target: #target" visible="false">
       <!-- ============ GRUPO DA CENA (comum aos temas) ============
            SEM BOLHA VIRTUAL: a bolha e a bolha REAL que o cliente faz no
            copo. Aqui aparece so a cena, flutuando acima da ancora,
            dentro da bolha real do cliente. SEM anel/halo (distraia),
            SEM pinheirinho cartoon, SEM disco de neve gigante.
            Tudo em unidades locais; escala final 4x (ver targetFound).
-           Chao de neve em y = -0.22. Papai Noel de pe: origem nos pes. -->
-      <a-entity id="bubbleGroup" position="0 2.0 0.05" scale="0.001 0.001 0.001">
+           TAMANHO (correcao 2026-12-07): plano de video 0.28125 x 0.5
+           local = 3,4 x 6,0 cm no mundo real (antes 4,5 x 8 cm). Conta:
+           quando a ancora de 3 cm enche a mira de 62vmin, a largura
+           visivel na profundidade da ancora e 3/0,62 = 4,84 cm; o plano
+           de 3,4 cm ocupa 70% dessa largura (15% de margem de cada
+           lado), por isso o "Merry Christmas" (que no video original
+           encosta nas bordas do quadro) nao corta mais as laterais.
+           Centro a 4,8 cm acima da ancora (Y=1.6, antes 2.0): topo a
+           7,8 cm, base a 1,8 cm acima do centro da ancora. -->
+      <a-entity id="bubbleGroup" position="0 1.6 0.05" scale="0.001 0.001 0.001">
         <!-- Luz de preenchimento frontal, so para a cena (nao ilumina o
              quarto do cliente): deixa o Papai Noel claro de frente. -->
         <a-light type="point" color="#fff5e0" intensity="0.9" distance="1.0" position="0 0.05 0.45"></a-light>
@@ -114,8 +127,29 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
              virtual, SEM GLB, SEM cena procedural. A neve e as
              faíscas estao DENTRO do video. -->
         <a-entity id="themeNatal">
-          <a-plane id="xmasVideoPlane" width="0.375" height="0.667" position="0 0 0.10"
+          <a-plane id="xmasVideoPlane" width="0.28125" height="0.5" position="0 0 0.10"
             material="transparent: true; opacity: 1; side: double"></a-plane>
+          <!-- Brilho natalino em AR (fora do video): estrelinhas douradas
+               pequenas cintilando ao redor do plano + uma estrela cadente
+               que cruza o topo a cada ~6 s. Tudo pequeno, lento e dourado,
+               sem cobrir o Papai Noel nem o texto. SEM bolha virtual,
+               SEM bolas amarelas grandes. -->
+          <a-entity id="sparkles">
+            <a-octahedron class="sparkle" color="#ffd76a" radius="0.009" position="-0.17 0.28 0.14" material="color: #ffd76a; transparent: true; opacity: 0.9; blending: additive; depthWrite: false"></a-octahedron>
+            <a-octahedron class="sparkle" color="#ffe9a8" radius="0.007" position="0.18 0.24 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.7; blending: additive; depthWrite: false"></a-octahedron>
+            <a-octahedron class="sparkle" color="#ffd76a" radius="0.008" position="-0.19 -0.10 0.14" material="color: #ffd76a; transparent: true; opacity: 0.8; blending: additive; depthWrite: false"></a-octahedron>
+            <a-octahedron class="sparkle" color="#ffe9a8" radius="0.007" position="0.19 -0.18 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.6; blending: additive; depthWrite: false"></a-octahedron>
+            <a-octahedron class="sparkle" color="#ffd76a" radius="0.010" position="0.0 0.31 0.14" material="color: #ffd76a; transparent: true; opacity: 0.9; blending: additive; depthWrite: false"></a-octahedron>
+            <a-octahedron class="sparkle" color="#ffe9a8" radius="0.006" position="-0.10 -0.28 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.7; blending: additive; depthWrite: false"></a-octahedron>
+            <a-octahedron class="sparkle" color="#ffd76a" radius="0.007" position="0.12 0.30 0.14" material="color: #ffd76a; transparent: true; opacity: 0.8; blending: additive; depthWrite: false"></a-octahedron>
+            <a-octahedron class="sparkle" color="#ffe9a8" radius="0.008" position="0.16 0.05 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.6; blending: additive; depthWrite: false"></a-octahedron>
+            <a-octahedron class="sparkle" color="#ffd76a" radius="0.006" position="-0.16 0.12 0.14" material="color: #ffd76a; transparent: true; opacity: 0.7; blending: additive; depthWrite: false"></a-octahedron>
+            <a-octahedron class="sparkle" color="#ffe9a8" radius="0.007" position="0.08 -0.30 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.8; blending: additive; depthWrite: false"></a-octahedron>
+          </a-entity>
+          <a-entity id="shootingStar" position="-0.28 0.34 0.16" visible="false">
+            <a-sphere color="#fff3c4" radius="0.008" material="color: #fff3c4; transparent: true; opacity: 0.95; blending: additive; depthWrite: false"></a-sphere>
+            <a-plane width="0.09" height="0.0035" position="-0.045 0.012 0" rotation="0 0 24" material="color: #ffd76a; transparent: true; opacity: 0.7; blending: additive; depthWrite: false; side: double"></a-plane>
+          </a-entity>
         </a-entity>
 
         <!-- ===== TEMA NAMORADOS: coracao pulsando ===== -->
@@ -242,7 +276,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
       mesh.material = new window.THREE.ShaderMaterial({
         uniforms: { map: { value: tex } },
         vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec4 c = texture2D(map, vUv); float l = dot(c.rgb, vec3(0.299, 0.587, 0.114)); float a = smoothstep(0.035, 0.13, l); gl_FragColor = vec4(c.rgb, a); }',
+        fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec2 uv = vUv * 0.90 + 0.05; vec4 c = texture2D(map, uv); float l = dot(c.rgb, vec3(0.299, 0.587, 0.114)); float a = smoothstep(0.035, 0.13, l); gl_FragColor = vec4(c.rgb, a); }',
         transparent: true,
         side: window.THREE.DoubleSide,
         depthWrite: false
@@ -251,6 +285,50 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     } catch (e) {
       if (window.console) console.log('[dalme-vision] attachVideoTexture failed:', e);
     }
+  }
+  // --- Suavizador de pose (correcao do tremor, 2026-12-07) ---
+  // O MindAR escreve a pose do alvo direto na matriz do objeto (matrixAutoUpdate=false),
+  // entao a pose e lida com matrix.decompose(). O componente abaixo, em #smoothAnchor,
+  // interpola (lerp posicao 0.18 / slerp rotacao 0.18 por quadro) a pose do alvo e
+  // aplica na ancora suavizada; a cena e filha dela, nao do alvo. No primeiro
+  // encontro a pose e copiada sem interpolar (sem voar da origem). Quando o alvo
+  // some, o componente segura a ultima pose boa (a histerese de 1 s esconde a cena).
+  // Isso se soma ao filtro OneEuro do MindAR (filterMinCF 0.5 / filterBeta 0.1):
+  // o padrao do MindAR (minCF 0.001, beta 1000) praticamente desliga a suavizacao,
+  // porque qualquer movimento eleva o cutoff para ~1000 Hz.
+  if (window.AFRAME && !window.AFRAME.components['dalme-smoother']) {
+    window.AFRAME.registerComponent('dalme-smoother', {
+      schema: { target: { type: 'selector' } },
+      init: function () {
+        this.smoothPos = new window.THREE.Vector3();
+        this.smoothQuat = new window.THREE.Quaternion();
+        this.tmpPos = new window.THREE.Vector3();
+        this.tmpQuat = new window.THREE.Quaternion();
+        this.tmpScale = new window.THREE.Vector3();
+        this.ready = false;
+      },
+      reset: function () { this.ready = false; this.el.object3D.visible = false; },
+      tick: function () {
+        var t = this.data.target;
+        if (!t || !t.object3D || !t.object3D.visible) return;
+        var m = t.object3D.matrix;
+        if (!m || (m.elements[0] === 0 && m.elements[5] === 0 && m.elements[10] === 0)) return;
+        m.decompose(this.tmpPos, this.tmpQuat, this.tmpScale);
+        if (!isFinite(this.tmpPos.x + this.tmpPos.y + this.tmpPos.z)) return;
+        if (!this.ready) {
+          this.smoothPos.copy(this.tmpPos);
+          this.smoothQuat.copy(this.tmpQuat);
+          this.ready = true;
+          this.el.object3D.visible = true;
+        } else {
+          this.smoothPos.lerp(this.tmpPos, 0.18);
+          this.smoothQuat.slerp(this.tmpQuat, 0.18);
+        }
+        this.el.object3D.position.copy(this.smoothPos);
+        this.el.object3D.quaternion.copy(this.smoothQuat);
+        this.el.object3D.scale.set(1, 1, 1);
+      }
+    });
   }
   document.querySelector('#ar').innerHTML = window.DALME_SCENE_HTML.replace('__MIND_URL__', mindUrl);
   if (btn0) { btn0.disabled = false; btn0.textContent = 'Open camera'; }
@@ -352,6 +430,35 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     el.setAttribute('position', { x: Math.cos(a) * rr, y: y, z: 0.02 + Math.sin(a) * rr });
   }
 
+  // --- brilho natalino (tema Natal): estrelinhas cintilando + estrela cadente ---
+  // Tudo pequeno, lento e dourado, ao redor do plano do video, sem cobrir o
+  // Papai Noel nem o texto. Cintilacao: opacidade aleatoria 0.35-1.0 a cada
+  // 450 ms. Estrela cadente: cruza o topo do plano da esquerda para a
+  // direita em ~1,2 s, a cada ~6 s, com fade de entrada/saida.
+  var sparkleTimer = null, shootTimer = null;
+  function startSparkles() {
+    if (tema !== 'natal' || sparkleTimer) return;
+    var stars = document.querySelectorAll('#sparkles .sparkle');
+    if (!stars.length) return;
+    sparkleTimer = setInterval(function () {
+      stars.forEach(function (el) {
+        el.setAttribute('material', 'opacity', (0.35 + Math.random() * 0.65).toFixed(2));
+      });
+    }, 450);
+    var shoot = document.querySelector('#shootingStar');
+    if (!shoot) return;
+    var runShoot = function () {
+      if (!found) return;
+      shoot.setAttribute('visible', true);
+      shoot.setAttribute('position', '-0.28 0.34 0.16');
+      shoot.setAttribute('animation', 'property: position; to: 0.28 0.16 0.16; dur: 1200; easing: easeOutQuad');
+      setTimeout(function () { shoot.setAttribute('visible', false); shoot.removeAttribute('animation'); }, 1300);
+    };
+    shootTimer = setInterval(runShoot, 6000);
+    setTimeout(runShoot, 2500);
+  }
+  scene.addEventListener('loaded', function () { startSparkles(); });
+
   // --- alvo encontrado / perdido ---
   // Histerese: mexer o celular rapido faz o MindAR perder o alvo por
   // instantes. Nao esconder a cena na hora: esperar 1 s; se o alvo
@@ -365,10 +472,18 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     statusEl.textContent = 'Point at the Dalme Vision anchor';
     bubble.setAttribute('scale', '0.001 0.001 0.001');
     bubble.removeAttribute('animation');
+    var sa = document.querySelector('#smoothAnchor');
+    if (sa) {
+      sa.setAttribute('visible', false);
+      var comp = sa.components && sa.components['dalme-smoother'];
+      if (comp && comp.reset) comp.reset();
+    }
   }
   target.addEventListener('targetFound', function () {
     if (lostTimer) { clearTimeout(lostTimer); lostTimer = null; }
     found = true;
+    var sa0 = document.querySelector('#smoothAnchor');
+    if (sa0) sa0.setAttribute('visible', true);
     scan.classList.add('found');
     statusEl.textContent = tema === 'namorados' ? "Happy Valentine's Day!" : 'Merry Christmas!';
     bubble.setAttribute('animation', 'property: scale; to: 4 4 4; dur: 600; easing: easeOutBack');
