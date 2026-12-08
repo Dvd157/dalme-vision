@@ -22,9 +22,10 @@ painel, sem foto, sem moldura da Muse.
 
 - Natal (padrão): `https://dvd157.github.io/dalme-vision/?tema=natal` — Papai
   Noel 3D real (GLB) dentro da bolha real do cliente: chaminé de tijolo com
-  neve e guirlanda, lanterna acesa, pinheirinho com luzinhas, presentes e
-  neve caindo **só na região da bolha real**. Sequência com fim definido
-  (ver "Papai Noel 3D (GLB)").
+  neve e guirlanda, lanterna quente, presentes, faíscas douradas pequenas e
+  neve caindo em flocos pequenos **só na região da bolha real**. **Sem
+  pinheirinho, sem anel/halo, sem disco de neve gigante, sem bolha
+  virtual.** Sequência com fim definido (ver "Papai Noel 3D (GLB)").
 - Dia dos Namorados: `https://dvd157.github.io/dalme-vision/?tema=namorados` —
   coração vermelho pulsando dentro da bolha real + texto grande **"I love you"**.
 - Para trocar o tema do QR, basta trocar o parâmetro `?tema=` no link e gerar
@@ -179,18 +180,46 @@ depois do toque no botão. É a mesma regra do MyWebAR.
   rigado com Idle/Walk/Run, mas low-poly flat sem texturas); Grab3D
   versão completa (26,7 MB, 792.112 triângulos — pesado demais).
 - Cena de Natal (inspirada no vídeo de referência, sem replicar os
-  defeitos): chaminé de tijolo com neve e guirlanda, lanterna acesa com
-  luz quente, pinheirinho com luzinhas, presentes, saco de presentes,
-  neve caindo na região da bolha real. Sem bolha virtual.
-- **Sequência (roda 1 vez por sessão, ~4,3 s):** (1) Papai Noel sobe da
-  neve; (2) pequeno aceno; (3) o presente na frente dele abre (tampa gira),
-  brilho dourado acende e partículas douradas explodem; (4) texto dourado
-  "MERRY CHRISTMAS" aparece acima dele; (5) **CONGELA no quadro final**:
-  neve e luzinhas param, Papai Noel para — a cena fica parada no quadro
-  final para o cliente tirar print. Não volta ao começo, não escurece, não
-  some. Se o alvo for perdido e reencontrado depois, a cena já aparece
-  direto no quadro final. (O tema Namorados continua com o coração
-  pulsando em loop — o congelamento vale para o Natal.)
+  defeitos): chaminé de tijolo (tijolos individuais com argamassa, neve
+  grossa e guirlanda com frutinhas), lanterna quente com vidro visível,
+  presentes, faíscas douradas pequenas em espiral, flocos de neve pequenos
+  e "Merry Christmas" em caligrafia dourada (fonte Great Vibes, textura de
+  canvas) que cabe inteiro na tela. Sem bolha virtual, sem pinheirinho,
+  sem anel/halo, sem disco de neve gigante.
+- **Sequência (roda 1 vez por sessão, ~6,5 s):** (1) Papai Noel emerge da
+  chaminé e desce até o centro da cena; (2) ele "cai"/senta e levanta;
+  (3) ele se apruma, balança de leve e o presente sobe do chão até o peito
+  dele; (4) o presente abre (tampa vira para trás), brilho dourado acende
+  e a espiral de faíscas gira; (5) "Merry Christmas" em caligrafia dourada
+  aparece na frente dele, com o rosto livre; (6) **CONGELA no quadro
+  final**: neve e faíscas param, Papai Noel para — a cena fica parada no
+  quadro final para o cliente tirar print. Não volta ao começo, não
+  escurece, não some. Se o alvo for perdido e reencontrado depois, a cena
+  já aparece direto no quadro final. (O tema Namorados continua com o
+  coração pulsando em loop — o congelamento vale para o Natal.)
+- Luz cinematográfica quente: ambiente quente, chave vinda da câmera,
+  preenchimento frontal e rim dourado por trás, mais um leve emissivo
+  quente no GLB — o Papai Noel fica bem iluminado de frente, mesmo no
+  quarto escuro.
+- **Reconstrução 2026-12-08 (print do usuário 2026-12-07 23:12):** a
+  versão anterior ficou ruim e foi reconstruída — texto "MERRY CHRISTMAS"
+  gigante e cortado (fonte sans, width 1.4) trocado por caligrafia dourada
+  em canvas (plano 0.52 x 0.26, ~6,2 cm no mundo real, cabe inteiro);
+  pinheirinho cartoon removido (não existe no vídeo de referência);
+  anel/halo dourado removido; disco de neve gigante e branco chapado
+  trocado por laje baixa texturizada com montinhos de neve; bolas amarelas
+  grandes trocadas por estrelinhas douradas pequenas em espiral; neve com
+  bolas grandes trocada por flocos pequenos; chaminé de caixa vermelha
+  plana trocada por tijolos individuais com fundo de argamassa; lanterna
+  escura (vidro escondido numa caixa) refeita com armação em postes e
+  vidro quente visível; Papai Noel maior (escala 0.22, ~4,8 cm) e mais
+  iluminado. Validado em render headless (Chromium + A-Frame local, com
+  a fonte Great Vibes local): quadro final conferido de perto (câmera a
+  ~10 cm) e de longe (~18 cm) — Papai Noel central e legível, rosto livre
+  do texto, texto inteiro, nada cortado, estilos consistentes. O vídeo de
+  referência é um render de estúdio com um Papai Noel de ator real — o AR
+  ao vivo usa o GLB gratuito mais próximo disso; não é idêntico, e sim o
+  melhor que dá para chegar com um modelo CC0 leve para celular.
 - Se o GLB falhar ao carregar, a página mostra o Papai Noel procedural
   antigo (fallback) e segue funcionando.
 - ✅ QR decodificado de volta e confere byte a byte:
