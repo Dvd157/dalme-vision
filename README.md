@@ -12,7 +12,9 @@ painel, sem foto, sem moldura da Muse.
 | Arquivo | O que é |
 |---|---|
 | `index.html` | Página WebAR standalone (MindAR 1.2.5 + A-Frame 1.5.0 via CDN). Só câmera em tela cheia + mira de escaneamento. |
-| `models/santa-claus.glb.b64` | Papai Noel 3D real em base64 (texto) — ver "Papai Noel 3D (GLB)" abaixo. |
+| `christmas-video.mp4.b64` | Vídeo de Natal em base64 (texto) — ver "Cena de Natal em VÍDEO" abaixo. |
+| `christmas-video.mp4` | Vídeo de Natal H.264 720x1280, 10 s, 2,3 MB, sem áudio (original local, não vai ao repo — vai o .b64). |
+| `models/santa-claus.glb.b64` | Papai Noel 3D em base64 — NÃO é mais usado na cena (substituído pelo vídeo); arquivo mantido no repo. |
 | `ancora-dalme-vision.mind` | Alvo MindAR compilado a partir da âncora (678 KB, 1 alvo, 1024×1024). |
 | `ancora-dalme-vision.png` | Âncora neutra do ano todo para imprimir (1024×1024, preto/dourado, sem FIFA, sem tema). |
 | `qr-dalme-vision.png` | QR Code (1024×1024) que codifica `https://vision.dalme.com.br/?tema=natal`. |
@@ -20,12 +22,13 @@ painel, sem foto, sem moldura da Muse.
 
 ## Temas (a mesma bolha real, muda só o que vai dentro)
 
-- Natal (padrão): `https://dvd157.github.io/dalme-vision/?tema=natal` — Papai
-  Noel 3D real (GLB) dentro da bolha real do cliente: chaminé de tijolo com
-  neve e guirlanda, lanterna quente, presentes, faíscas douradas pequenas e
-  neve caindo em flocos pequenos **só na região da bolha real**. **Sem
-  pinheirinho, sem anel/halo, sem disco de neve gigante, sem bolha
-  virtual.** Sequência com fim definido (ver "Papai Noel 3D (GLB)").
+- Natal (padrão): `https://dvd157.github.io/dalme-vision/?tema=natal` — o
+  **vídeo de referência em VÍDEO** (ver "Cena de Natal em VÍDEO"): Papai Noel
+  realista saindo da chaminé, abrindo o presente, "Merry Christmas" em
+  caligrafia dourada, com o fundo preto removido por luma-key — só a cena
+  aparece, flutuando dentro da bolha real do cliente. **Sem bolha virtual,
+  sem GLB, sem cena procedural.** O vídeo toca 1 vez e congela no quadro
+  final ("Merry Christmas") para o cliente tirar print.
 - Dia dos Namorados: `https://dvd157.github.io/dalme-vision/?tema=namorados` —
   coração vermelho pulsando dentro da bolha real + texto grande **"I love you"**.
 - Para trocar o tema do QR, basta trocar o parâmetro `?tema=` no link e gerar
@@ -57,7 +60,8 @@ Se a detecção falhar, tente mais luz, mais perto, ou uma âncora maior.
 O repositório `Dvd157/dalme-vision` (branch `main`, público) contém:
 - `index.html` — página WebAR adaptada (veja abaixo)
 - `ancora-dalme-vision.mind.b64` — alvo MindAR em base64 (texto)
-- `models/santa-claus.glb.b64` — Papai Noel 3D em base64 (texto)
+- `christmas-video.mp4.b64` — vídeo de Natal em base64 (texto)
+- `models/santa-claus.glb.b64` — mantido no repo, mas NÃO é mais carregado na cena
 - `README.md`
 
 **Por que base64:** o upload pelo conector GitHub só aceita conteúdo UTF-8,
@@ -160,70 +164,71 @@ depois do toque no botão. É a mesma regra do MyWebAR.
   avisos; tema Namorados com "I love you" e "Happy Valentine's Day!".
   **Texto final 3D "MERRY CHRISTMAS"** dourado dentro da cena de Natal,
   acima do Papai Noel, para o cliente tirar print.
+- ✅ Cena de Natal em VÍDEO 2026-12-08: vídeo convertido HEVC → H.264
+  720x1280, 10 s, 2,3 MB, sem áudio (SHA256 `0142f1c1…`), base64 com
+  roundtrip conferido; GLB e cena procedural removidos da cena de Natal;
+  luma-key (`smoothstep(0.035, 0.13, luma)`) validado em Python e no
+  navegador (Chromium headless, quadro a 9,5 s sobre fundo claro):
+  preto some, Papai Noel sólido, texto inteiro — additive descartado
+  (fantasma sobre fundo claro). Página real carregada sem erros de JS
+  (botão "Open camera", cena e plano presentes). Sintaxe dos 2 scripts
+  inline conferida (`node --check` OK).
 
-## Papai Noel 3D (GLB) — sequência com fim definido, congela no quadro final
+## Cena de Natal em VÍDEO (a partir de 2026-12-08)
 
-- Modelo: **Grab3D "Santa Claus" (CC0 1.0, domínio público, uso comercial
-  liberado, sem atribuição)** — Papai Noel realista de corpo inteiro, terno
-  de veludo vermelho com textura, pele branca, barba longa, cinto dourado,
-  luvas brancas, botas pretas. Versão "light" original: 12,1 MB, 396.055
-  triângulos, 1 mesh, texturas 4K. Otimizado com `gltf-transform optimize`
-  (simplify 15% + texturas WebP 1024px + quantização): **1,4 MB**,
-  ~59.000 triângulos, texturas embutidas, sem dependências externas.
-  Arquivo: `models/santa-claus.glb` (local) e `models/santa-claus.glb.b64`
-  (no repo, base64 — o conector GitHub não aceita binário; o `index.html`
-  decodifica para blob URL, igual ao `.mind`). Renderizado e conferido em
-  three.js headless: veludo vermelho com brilho, pele, barba e cinto
-  dourado preservados após a otimização. Modelos avaliados e descartados:
-  Mint "Santa Claus Figure" (CC0, 1,6 MB, estilizado, estático, mãos na
-  cintura — bom, mas cara de boneco); Polyfork "santa-base" (1,8 MB,
-  rigado com Idle/Walk/Run, mas low-poly flat sem texturas); Grab3D
-  versão completa (26,7 MB, 792.112 triângulos — pesado demais).
-- Cena de Natal (inspirada no vídeo de referência, sem replicar os
-  defeitos): chaminé de tijolo (tijolos individuais com argamassa, neve
-  grossa e guirlanda com frutinhas), lanterna quente com vidro visível,
-  presentes, faíscas douradas pequenas em espiral, flocos de neve pequenos
-  e "Merry Christmas" em caligrafia dourada (fonte Great Vibes, textura de
-  canvas) que cabe inteiro na tela. Sem bolha virtual, sem pinheirinho,
-  sem anel/halo, sem disco de neve gigante.
-- **Sequência (roda 1 vez por sessão, ~6,5 s):** (1) Papai Noel emerge da
-  chaminé e desce até o centro da cena; (2) ele "cai"/senta e levanta;
-  (3) ele se apruma, balança de leve e o presente sobe do chão até o peito
-  dele; (4) o presente abre (tampa vira para trás), brilho dourado acende
-  e a espiral de faíscas gira; (5) "Merry Christmas" em caligrafia dourada
-  aparece na frente dele, com o rosto livre; (6) **CONGELA no quadro
-  final**: neve e faíscas param, Papai Noel para — a cena fica parada no
-  quadro final para o cliente tirar print. Não volta ao começo, não
-  escurece, não some. Se o alvo for perdido e reencontrado depois, a cena
-  já aparece direto no quadro final. (O tema Namorados continua com o
-  coração pulsando em loop — o congelamento vale para o Natal.)
-- Luz cinematográfica quente: ambiente quente, chave vinda da câmera,
-  preenchimento frontal e rim dourado por trás, mais um leve emissivo
-  quente no GLB — o Papai Noel fica bem iluminado de frente, mesmo no
-  quarto escuro.
-- **Reconstrução 2026-12-08 (print do usuário 2026-12-07 23:12):** a
-  versão anterior ficou ruim e foi reconstruída — texto "MERRY CHRISTMAS"
-  gigante e cortado (fonte sans, width 1.4) trocado por caligrafia dourada
-  em canvas (plano 0.52 x 0.26, ~6,2 cm no mundo real, cabe inteiro);
-  pinheirinho cartoon removido (não existe no vídeo de referência);
-  anel/halo dourado removido; disco de neve gigante e branco chapado
-  trocado por laje baixa texturizada com montinhos de neve; bolas amarelas
-  grandes trocadas por estrelinhas douradas pequenas em espiral; neve com
-  bolas grandes trocada por flocos pequenos; chaminé de caixa vermelha
-  plana trocada por tijolos individuais com fundo de argamassa; lanterna
-  escura (vidro escondido numa caixa) refeita com armação em postes e
-  vidro quente visível; Papai Noel maior (escala 0.22, ~4,8 cm) e mais
-  iluminado. Validado em render headless (Chromium + A-Frame local, com
-  a fonte Great Vibes local): quadro final conferido de perto (câmera a
-  ~10 cm) e de longe (~18 cm) — Papai Noel central e legível, rosto livre
-  do texto, texto inteiro, nada cortado, estilos consistentes. O vídeo de
-  referência é um render de estúdio com um Papai Noel de ator real — o AR
-  ao vivo usa o GLB gratuito mais próximo disso; não é idêntico, e sim o
-  melhor que dá para chegar com um modelo CC0 leve para celular.
-- Se o GLB falhar ao carregar, a página mostra o Papai Noel procedural
-  antigo (fallback) e segue funcionando.
-- ✅ QR decodificado de volta e confere byte a byte:
-  `https://vision.dalme.com.br/?tema=natal`.
+O usuário pediu explicitamente: a cena de Natal agora é o **vídeo de
+referência**, não um GLB. É a forma certa de chegar na qualidade do vídeo,
+porque o vídeo É a referência.
+
+- Fonte: vídeo enviado pelo usuário (`workspace/user/media_library/video/
+  9d/9db4c77e...mp4`, MOV HEVC 720x1280, 10 s, 2,6 MB, com trilha AAC
+  estéreo de música natalina — sem fala). Convertido para **H.264
+  720x1280, 10 s, 2,3 MB, CRF 23, `yuv420p`, `faststart`, SEM áudio**:
+  o AR fica **mudo** (a trilha é só música; o iOS bloqueia som sem gesto
+  e o som não é essencial). Arquivo: `christmas-video.mp4` (local) e
+  `christmas-video.mp4.b64` (no repo, base64 — o conector GitHub não
+  aceita binário; o `index.html` decodifica para blob URL, igual ao
+  `.mind`). SHA256 do MP4: `0142f1c132c7520f274368a6d6ff979ae596be89f
+  297c37559c1b371586cf7f5`.
+- Conteúdo do vídeo: Papai Noel realista (ator real) saindo da chaminé,
+  caindo, levantando, abrindo o presente com brilho dourado, texto
+  "Merry Christmas" em caligrafia dourada, fundo preto. Quadro 1 é
+  quase todo preto (fade-in); quadro final é o "Merry Christmas".
+- Integração: plano vertical de frente para a câmera, 0,375 x 0,667
+  local → ~4,5 x 8 cm no mundo real (escala 4x, âncora de 3 cm), na
+  mesma posição da cena anterior (6 cm acima da âncora). O Papai Noel
+  GLB, a chaminé, a lanterna, os presentes e o texto procedurais foram
+  **removidos** da cena de Natal. O tema Namorados continua 3D
+  (coração pulsando) — não é vídeo.
+- **Fundo preto removido por luma-key** (shader customizado em
+  `THREE.ShaderMaterial` sobre `VideoTexture`): `alpha =
+  smoothstep(0.035, 0.13, luma)`. Preto some, Papai Noel/presentes/
+  texto ficam opacos. Validado em Python e no navegador (Chromium
+  headless, quadro a 9,5 s composto sobre fundo claro `#d9d9d9`): o
+  Papai Noel fica sólido, o preto some, o texto fica inteiro e legível.
+  **AdditiveBlending foi testado e descartado**: sobre fundo claro ele
+  deixa o Papai Noel fantasma (soma ~0 sobre branco) — verificado na
+  comparação lado a lado. Ressalvas honestas: (1) o vídeo tem um halo
+  cinza suave ao redor do Papai Noel (luz do estúdio, não preto puro),
+  que aparece levemente sobre fundos muito claros; (2) o chão de neve
+  branco do vídeo (trapézio na base do quadro) faz parte do vídeo e
+  aparece como uma base branca — é o chão da cena do vídeo, não um
+  disco adicionado; (3) botas e sombras muito escuras do Papai Noel
+  ficam levemente translúcidas no limite do keying.
+- **Reprodução:** o vídeo toca **1 vez** quando a âncora é encontrada
+  (`targetFound`); ao terminar, o evento `ended` pausa no **último
+  quadro ("Merry Christmas")** e fica congelado para o cliente tirar
+  print — não volta ao começo, não some, não fica tela preta. Se a
+  âncora for perdida no meio, o vídeo pausa e retoma ao reencontrar;
+  se reencontrar depois do fim, já fica direto no quadro final. O
+  vídeo é pré-carregado por blob URL no load (em paralelo com o alvo),
+  para não atrasar a abertura da câmera. Se o vídeo falhar ao carregar,
+  a página segue (o tema Natal fica sem imagem, mas a câmera e o tema
+  Namorados funcionam).
+- O GLB do Papai Noel (Grab3D, CC0, 1,4 MB) **não é mais carregado**:
+  o arquivo `models/santa-claus.glb.b64` continua no repo, mas o
+  `index.html` não o busca mais — isso também economiza ~1,9 MB de
+  download no load.
 
 ## O que NÃO foi testado aqui (precisa do celular do Dalme, após o deploy)
 

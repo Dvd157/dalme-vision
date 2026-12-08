@@ -102,93 +102,20 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
              quarto do cliente): deixa o Papai Noel claro de frente. -->
         <a-light type="point" color="#fff5e0" intensity="0.9" distance="1.0" position="0 0.05 0.45"></a-light>
 
-        <!-- ===== TEMA NATAL: Papai Noel 3D real (GLB) =====
-             Santa GLB (Grab3D, CC0, otimizado 12,1 MB -> 1,4 MB):
-             corpo inteiro, terno de veludo vermelho com textura, pele
-             branca, barba longa, cinto dourado. Altura 1,80 m, origem
-             nos pes. Escala 0.22 -> ~0,40 de altura na cena (~4,8 cm no
-             mundo real): ele e o protagonista, central, de frente para
-             a camera. Cena igual ao video de referencia (direcao, nao
-             replica): chamine de tijolo com neve e guirlanda, lanterna
-             quente, presentes, faíscas douradas e "Merry Christmas" em
-             caligrafia dourada no final. SEM bolha virtual. -->
+        <!-- ===== TEMA NATAL: VIDEO DE REFERENCIA =====
+             O video E a referencia: Papai Noel realista saindo da
+             chamine, abrindo o presente, "Merry Christmas" em
+             caligrafia dourada. Plano vertical de frente para a
+             camera, 0.375 x 0.667 local -> ~4,5 x 8 cm no mundo real
+             (escala 4x, ancora de 3 cm). O fundo preto do video some
+             por luma-key (shader aplicado por JS): so o Papai Noel,
+             a chamine, a lanterna, os presentes e o texto aparecem,
+             flutuando dentro da bolha REAL do cliente. SEM bolha
+             virtual, SEM GLB, SEM cena procedural. A neve e as
+             faíscas estao DENTRO do video. -->
         <a-entity id="themeNatal">
-          <!-- Chao de neve: laje baixa e texturizada (nao um disco
-               branco chapado). Topo em y = -0.22. -->
-          <a-box color="#ece5d3" width="0.48" height="0.025" depth="0.34" position="0 -0.2325 0"></a-box>
-          <a-box color="#d8cdb4" width="0.50" height="0.012" depth="0.36" position="0 -0.25 0"></a-box>
-          <a-entity id="snowMounds"></a-entity>
-
-          <!-- Chamine de tijolo (tijolos gerados por JS, atras, esquerda).
-               Base no chao, topo com neve e guirlanda. -->
-          <a-entity id="chimney" position="-0.14 -0.22 -0.09"></a-entity>
-
-          <!-- Lanterna quente (esquerda, na frente): armação em postes
-               para o vidro quente ficar visivel (antes o vidro ficava
-               escondido dentro de uma caixa escura). -->
-          <a-entity position="-0.225 -0.22 0.06">
-            <a-box color="#26221e" width="0.04" height="0.006" depth="0.04" position="0 0.003 0"></a-box>
-            <a-box color="#26221e" width="0.04" height="0.006" depth="0.04" position="0 0.057 0"></a-box>
-            <a-box color="#26221e" width="0.006" height="0.054" depth="0.006" position="-0.017 0.03 -0.017"></a-box>
-            <a-box color="#26221e" width="0.006" height="0.054" depth="0.006" position="0.017 0.03 -0.017"></a-box>
-            <a-box color="#26221e" width="0.006" height="0.054" depth="0.006" position="-0.017 0.03 0.017"></a-box>
-            <a-box color="#26221e" width="0.006" height="0.054" depth="0.006" position="0.017 0.03 0.017"></a-box>
-            <a-box color="#ffb347" emissive="#ff9d2e" width="0.028" height="0.046" depth="0.028" position="0 0.03 0"></a-box>
-            <a-torus color="#26221e" radius="0.01" radius-tubular="0.0025" position="0 0.068 0"></a-torus>
-            <a-light type="point" color="#ffb347" intensity="0.9" distance="0.6" position="0 0.035 0.03"></a-light>
-          </a-entity>
-
-          <!-- Papai Noel GLB: comeca sobre a chamine e desce na sequencia.
-               Posicao inicial = sobre a chamine (-0.14, -0.04, -0.05);
-               posicao final = centro da cena, de pe no chao. -->
-          <a-entity id="santaSeq" position="-0.14 -0.04 -0.05" rotation="0 -25 0">
-            <a-entity id="santaGLB" scale="0.22 0.22 0.22"></a-entity>
-          </a-entity>
-          <!-- Fallback: Papai Noel procedural, so aparece se o GLB falhar -->
-          <a-entity id="santaFallback" visible="false" position="0.03 -0.22 0.05">
-            <a-cone color="#c62828" radius-bottom="0.075" radius-top="0.012" height="0.13" position="0 0.18 0"></a-cone>
-            <a-sphere color="#f2c89b" radius="0.042" position="0 0.265 0"></a-sphere>
-            <a-sphere color="#ffffff" radius="0.038" position="0 0.235 0.028" scale="1 0.8 0.7"></a-sphere>
-            <a-cone color="#c62828" radius-bottom="0.035" radius-top="0.004" height="0.07" position="0.01 0.315 -0.005" rotation="0 0 -18"></a-cone>
-            <a-sphere color="#ffffff" radius="0.014" position="0.035 0.345 -0.005"></a-sphere>
-            <a-cylinder color="#c62828" radius="0.012" height="0.06" position="-0.075 0.19 0" rotation="0 0 35"></a-cylinder>
-            <a-cylinder color="#c62828" radius="0.012" height="0.06" position="0.075 0.19 0" rotation="0 0 -35"></a-cylinder>
-          </a-entity>
-
-          <!-- Presentes no chao, aos pes do Papai Noel -->
-          <a-entity position="-0.07 -0.22 0.11">
-            <a-box color="#c62828" width="0.045" height="0.038" depth="0.045" position="0 0.019 0"></a-box>
-            <a-box color="#ffd76a" width="0.047" height="0.039" depth="0.009" position="0 0.019 0"></a-box>
-            <a-box color="#ffd76a" width="0.009" height="0.039" depth="0.047" position="0 0.019 0"></a-box>
-            <a-box color="#ffd76a" width="0.02" height="0.008" depth="0.02" position="0 0.042 0" rotation="0 45 0"></a-box>
-          </a-entity>
-          <a-entity position="0.15 -0.22 0.07">
-            <a-box color="#d4af37" width="0.035" height="0.03" depth="0.035" position="0 0.015 0"></a-box>
-            <a-box color="#c62828" width="0.037" height="0.031" depth="0.008" position="0 0.015 0"></a-box>
-            <a-box color="#c62828" width="0.008" height="0.031" depth="0.037" position="0 0.015 0"></a-box>
-          </a-entity>
-          <!-- Presente que o Papai Noel pega e abre no final da sequencia.
-               Comeca no chao, sobe ate o peito dele, tampa abre. -->
-          <a-entity id="giftOpen" position="0.12 -0.22 0.13">
-            <a-box color="#c62828" width="0.055" height="0.045" depth="0.055" position="0 0.022 0"></a-box>
-            <a-box color="#ffd76a" width="0.058" height="0.046" depth="0.01" position="0 0.022 0"></a-box>
-            <a-box color="#ffd76a" width="0.01" height="0.046" depth="0.058" position="0 0.022 0"></a-box>
-            <a-entity id="giftLidPivot" position="0.028 0.048 0">
-              <a-box color="#c62828" width="0.058" height="0.008" depth="0.058" position="-0.029 0 0"></a-box>
-              <a-box color="#ffd76a" width="0.06" height="0.009" depth="0.012" position="-0.029 0 0"></a-box>
-            </a-entity>
-          </a-entity>
-          <!-- Brilho dourado do presente aberto + espiral de faíscas -->
-          <a-light id="goldGlow" type="point" color="#ffbf50" intensity="0" distance="0.9" position="0.03 -0.06 0.20"></a-light>
-          <a-entity id="goldBurst" visible="false" position="0.03 -0.06 0.15" scale="0.001 0.001 0.001"></a-entity>
-          <!-- Texto final: caligrafia dourada (textura de canvas, fonte
-               Great Vibes). Plano 0.52 x 0.26 local -> ~6,2 cm no mundo
-               real, cabe inteiro na tela do celular a 12-30 cm. Aparece
-               no fim da sequencia e FICA (para o cliente tirar print). -->
-          <a-plane id="xmasText" width="0.52" height="0.26" position="0 -0.02 0.16"
-            scale="0.001 0.001 0.001" material="transparent: true; opacity: 1; side: double"></a-plane>
-          <!-- Neve caindo: flocos PEQUENOS (gerada por JS) -->
-          <a-entity id="snowfall"></a-entity>
+          <a-plane id="xmasVideoPlane" width="0.375" height="0.667" position="0 0 0.10"
+            material="transparent: true; opacity: 1; side: double"></a-plane>
         </a-entity>
 
         <!-- ===== TEMA NAMORADOS: coracao pulsando ===== -->
@@ -254,96 +181,79 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     if (btn0) { btn0.disabled = false; btn0.textContent = 'Try again'; btn0.addEventListener('click', function () { location.reload(); }, { once: true }); }
     return;
   }
-  // Santa GLB via base64 (mesmo motivo do .mind: o upload pelo conector
-  // GitHub nao aceita binario). Se falhar, a pagina segue com o Papai
-  // Noel procedural de fallback — nunca quebra a experiencia.
-  var santaUrl = null;
-  try {
-    var sresp = await fetch('./models/santa-claus.glb.b64');
-    if (!sresp.ok) throw new Error('HTTP ' + sresp.status);
-    var sb64 = (await sresp.text()).replace(/\s+/g, '');
-    var sbin = atob(sb64);
-    var sbytes = new Uint8Array(sbin.length);
-    for (var si = 0; si < sbin.length; si++) sbytes[si] = sbin.charCodeAt(si);
-    santaUrl = URL.createObjectURL(new Blob([sbytes], { type: 'model/gltf-binary' }));
-  } catch (e) {
-    if (window.console) console.log('[dalme-vision] Santa GLB nao carregou, usando fallback:', e);
+  // Video de Natal via base64 (mesmo motivo do .mind: o upload pelo
+  // conector GitHub nao aceita binario). Video H.264 720x1280, 10 s,
+  // 2,3 MB, SEM audio (o video original tem trilha AAC de musica
+  // natalina, mas o AR fica MUDO: o iOS bloqueia som sem gesto e o som
+  // nao e essencial). Carregado em paralelo com o alvo, por blob URL,
+  // antes de criar a cena; se falhar, a pagina segue (o tema Natal
+  // fica sem imagem, mas a camera e o tema Namorados funcionam).
+  var xmasVideoUrl = null, xmasVideoEl = null, xmasVideoReady = false;
+  var sceneLoaded = false;
+  function createXmasVideo(blobUrl) {
+    var v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.loop = false;
+    v.setAttribute('muted', '');
+    v.setAttribute('playsinline', '');
+    v.src = blobUrl;
+    v.load();
+    v.addEventListener('ended', function () { try { v.pause(); } catch (e) {} });
+    return v;
+  }
+  var videoPromise = (async function () {
+    try {
+      var vresp = await fetch('./christmas-video.mp4.b64');
+      if (!vresp.ok) throw new Error('HTTP ' + vresp.status);
+      var vb64 = (await vresp.text()).replace(/\s+/g, '');
+      var vbin = atob(vb64);
+      var vbytes = new Uint8Array(vbin.length);
+      for (var vi = 0; vi < vbin.length; vi++) vbytes[vi] = vbin.charCodeAt(vi);
+      xmasVideoUrl = URL.createObjectURL(new Blob([vbytes], { type: 'video/mp4' }));
+      xmasVideoEl = createXmasVideo(xmasVideoUrl);
+      await new Promise(function (res) {
+        var done = false;
+        var finish = function () { if (!done) { done = true; res(); } };
+        xmasVideoEl.addEventListener('canplay', finish, { once: true });
+        xmasVideoEl.addEventListener('error', finish, { once: true });
+        setTimeout(finish, 8000);
+      });
+      xmasVideoReady = true;
+      if (sceneLoaded) attachVideoTexture();
+    } catch (e) {
+      if (window.console) console.log('[dalme-vision] Christmas video did not load, Natal theme will be empty:', e);
+    }
+  })();
+  // Aplica o video como textura com luma-key no plano de Natal.
+  // Luma-key validado em Python sobre o quadro final: fundo preto
+  // (luma < 0.035) some; Papai Noel/presentes/texto (luma > 0.13)
+  // ficam opacos. AdditiveBlending foi DESCARTADO: testado sobre
+  // fundo claro, ele deixa o Papai Noel fantasma (soma ~0 sobre
+  // branco). O luma-key funciona sobre fundo claro E escuro.
+  function attachVideoTexture() {
+    var plane = document.querySelector('#xmasVideoPlane');
+    if (!plane || !xmasVideoEl || !window.THREE) return;
+    var mesh = plane.getObject3D('mesh');
+    if (!mesh) return;
+    try {
+      var tex = new window.THREE.VideoTexture(xmasVideoEl);
+      tex.colorSpace = window.THREE.SRGBColorSpace;
+      tex.minFilter = window.THREE.LinearFilter;
+      tex.magFilter = window.THREE.LinearFilter;
+      mesh.material = new window.THREE.ShaderMaterial({
+        uniforms: { map: { value: tex } },
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec4 c = texture2D(map, vUv); float l = dot(c.rgb, vec3(0.299, 0.587, 0.114)); float a = smoothstep(0.035, 0.13, l); gl_FragColor = vec4(c.rgb, a); }',
+        transparent: true,
+        side: window.THREE.DoubleSide,
+        depthWrite: false
+      });
+      mesh.material.needsUpdate = true;
+    } catch (e) {
+      if (window.console) console.log('[dalme-vision] attachVideoTexture failed:', e);
+    }
   }
   document.querySelector('#ar').innerHTML = window.DALME_SCENE_HTML.replace('__MIND_URL__', mindUrl);
   if (btn0) { btn0.disabled = false; btn0.textContent = 'Open camera'; }
-  // Liga o GLB ao Papai Noel (ou mostra o fallback se o GLB falhou).
-  var santaGLBEl = document.querySelector('#santaGLB');
-  var santaFallbackEl = document.querySelector('#santaFallback');
-  var santaSeqEl = document.querySelector('#santaSeq');
-  if (santaUrl && santaGLBEl) {
-    santaGLBEl.setAttribute('gltf-model', santaUrl);
-    // Clareia o veludo: o GLB e escuro no quarto escuro. Um emissivo
-    // quente bem leve levanta as sombras sem lavar as cores.
-    santaGLBEl.addEventListener('model-loaded', function () {
-      try {
-        var mesh = santaGLBEl.getObject3D('mesh');
-        if (mesh) mesh.traverse(function (o) {
-          if (o.isMesh && o.material && o.material.emissive && window.THREE) {
-            o.material.emissive = new window.THREE.Color(0x2a1a12);
-            o.material.emissiveIntensity = 1;
-          }
-        });
-      } catch (e2) {}
-    });
-  } else if (santaFallbackEl && santaSeqEl) {
-    santaSeqEl.setAttribute('visible', 'false');
-    santaFallbackEl.setAttribute('visible', 'true');
-  }
-
-  // --- TEXTO "Merry Christmas": caligrafia dourada em canvas ---
-  // a-text do A-Frame so tem fonte sans (KelsonSans) — foi ela que deixou
-  // o texto gigante, cortado e sem elegancia no print do usuario. Aqui o
-  // texto e desenhado num canvas 1024x512 com a fonte Great Vibes
-  // (script elegante, igual ao video de referencia) e vira textura de
-  // um plano de 0.52 x 0.26 local (~6,2 cm no mundo real): cabe inteiro
-  // na tela do celular a 12-30 cm, com gradiente dourado e brilho.
-  function makeMerryText() {
-    var cv = document.createElement('canvas');
-    cv.width = 1024; cv.height = 512;
-    var cx = cv.getContext('2d');
-    cx.clearRect(0, 0, 1024, 512);
-    cx.textAlign = 'center';
-    cx.textBaseline = 'middle';
-    var grad = cx.createLinearGradient(0, 60, 0, 460);
-    grad.addColorStop(0, '#fff6cf');
-    grad.addColorStop(0.45, '#ffd76a');
-    grad.addColorStop(1, '#c9962e');
-    cx.fillStyle = grad;
-    cx.strokeStyle = 'rgba(138, 100, 20, 0.9)';
-    cx.lineWidth = 4;
-    cx.shadowColor = '#ffbf00';
-    cx.shadowBlur = 28;
-    cx.font = '400 185px "Great Vibes", "Snell Roundhand", cursive';
-    cx.strokeText('Merry', 512, 155);
-    cx.fillText('Merry', 512, 155);
-    cx.font = '400 165px "Great Vibes", "Snell Roundhand", cursive';
-    cx.strokeText('Christmas', 512, 360);
-    cx.fillText('Christmas', 512, 360);
-    return cv.toDataURL('image/png');
-  }
-  function applyMerryText() {
-    var txt = document.querySelector('#xmasText');
-    if (!txt) return;
-    try { txt.setAttribute('material', 'src', makeMerryText()); } catch (e) {}
-  }
-  if (document.fonts && document.fonts.load) {
-    try {
-      var fontRace = Promise.race([
-        Promise.all([
-          document.fonts.load('185px "Great Vibes"'),
-          document.fonts.load('165px "Great Vibes"')
-        ]),
-        new Promise(function (res) { setTimeout(res, 1200); })
-      ]);
-      fontRace.then(applyMerryText).catch(applyMerryText);
-    } catch (e) { applyMerryText(); }
-  } else { applyMerryText(); }
-
   // --- PRE-AQUECIMENTO (antes do toque; nao bloqueia o botao) ---
   // Medido na fonte do MindAR 1.2.5: sys.start() faz, em sequencia,
   // getUserMedia -> new Controller() -> addImageTargets() -> dummyRun
@@ -399,176 +309,12 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
   var found = false, started = false;
   var snowTimer = null, sparkleSpin = null;
 
-  // --- CONSTANTES DA CENA DE NATAL (unidades locais, escala final 4x) ---
-  var GROUND = -0.22;                 // topo do chao de neve
-  var SANTA_FINAL = '0.03 -0.22 0.05'; // Papai Noel de pe, centro da cena
-  var SANTA_START = '-0.14 -0.04 -0.05'; // sobre a chamine
-  var GIFT_GROUND = '0.12 -0.22 0.13';
-  var GIFT_CHEST = '0.03 -0.06 0.15';
-
-  // --- CONSTRUCAO DA CENA DE NATAL (tijolos, neve, faíscas) ---
-  function el(tag, attrs, parent) {
-    var e = document.createElement(tag);
-    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
-    if (parent) parent.appendChild(e);
-    return e;
-  }
-  function buildChristmasScene() {
-    // Chamine de tijolo: 5 fileiras x 3 tijolos, tons variados de
-    // vermelho (nao uma caixa plana vermelha). Fileiras alternadas.
-    var ch = document.querySelector('#chimney');
-    if (ch) {
-      // Fundo de argamassa: os vãos entre os tijolos leem como
-      // argamassa clara, e nao como buracos pretos.
-      el('a-box', { color: '#d8c8b8', width: '0.12', height: '0.17', depth: '0.085', position: '0 0.085 0' }, ch);
-      var reds = ['#8e3b2e', '#a04a38', '#7c3226', '#b0523c', '#96422f'];
-      for (var r = 0; r < 5; r++) {
-        var off = (r % 2 === 0) ? 0 : 0.022; // junta desencontrada (meio tijolo)
-        for (var c = 0; c < 3; c++) {
-          el('a-box', {
-            color: reds[(r * 3 + c) % reds.length],
-            width: '0.044', height: '0.034', depth: '0.092',
-            position: ((c - 1) * 0.044 + off - 0.011) + ' ' + (r * 0.034 + 0.017) + ' 0'
-          }, ch);
-        }
-      }
-      // Juncao de argamassa no topo + neve grossa sobre a chamine
-      el('a-box', { color: '#e8dcc8', width: '0.13', height: '0.012', depth: '0.10', position: '0 0.172 0' }, ch);
-      el('a-sphere', { color: '#ffffff', radius: '0.065', scale: '1.05 0.32 0.85', position: '0 0.179 0' }, ch);
-      el('a-sphere', { color: '#ffffff', radius: '0.02', scale: '1 0.5 1', position: '-0.05 0.182 0.03' }, ch);
-      el('a-sphere', { color: '#ffffff', radius: '0.016', scale: '1 0.5 1', position: '0.05 0.182 0.035' }, ch);
-      // Guirlanda verde na frente do topo + frutinhas vermelhas
-      el('a-box', { color: '#1e6b34', width: '0.125', height: '0.01', depth: '0.012', position: '0 0.148 0.048' }, ch);
-      for (var b = 0; b < 5; b++) {
-        el('a-sphere', { color: '#c62828', radius: '0.004', position: (-0.05 + b * 0.025) + ' 0.142 0.055' }, ch);
-      }
-      el('a-sphere', { color: '#ffd76a', radius: '0.004', position: '-0.025 0.148 0.055' }, ch);
-      el('a-sphere', { color: '#ffd76a', radius: '0.004', position: '0.025 0.148 0.055' }, ch);
-    }
-    // Montinhos de neve sobre a laje (textura, nao branco chapado)
-    var mounds = document.querySelector('#snowMounds');
-    if (mounds) {
-      var spots = [[-0.20, 0.10, 0.028], [-0.08, -0.12, 0.022], [0.08, 0.13, 0.026], [0.18, -0.08, 0.02], [0.22, 0.05, 0.024], [-0.16, -0.05, 0.018], [0.02, -0.14, 0.02]];
-      spots.forEach(function (s) {
-        el('a-sphere', { color: '#ffffff', radius: String(s[2]), scale: '1 0.38 1', position: s[0] + ' -0.218 ' + s[1] }, mounds);
-      });
-    }
-    // Faíscas douradas: estrelinhas PEQUENAS em espiral ao redor do
-    // presente (nada de bolas amarelas grandes). 36 octaedros r 0.003-0.0055.
-    var burst = document.querySelector('#goldBurst');
-    if (burst) {
-      for (var i = 0; i < 36; i++) {
-        var a = i * 2.39996; // angulo dourado
-        var rr = 0.03 + 0.11 * (i / 36);
-        var yy = -0.08 + 0.22 * (i / 36);
-        var gold = (i % 3 !== 0);
-        el('a-octahedron', {
-          color: gold ? '#ffd76a' : '#ffffff',
-          emissive: gold ? '#ffbf00' : '#ffffff',
-          radius: String(0.003 + (i % 4) * 0.0007),
-          position: (Math.cos(a) * rr) + ' ' + yy + ' ' + (Math.sin(a) * rr * 0.6)
-        }, burst);
-      }
-    }
-  }
-
-  // --- SEQUENCIA DE NATAL (fim definido, congela no quadro final) ---
-  // O cliente vai tirar um print: a animacao NAO pode acabar no escuro
-  // nem voltar ao comeco. Ela roda UMA vez por sessao (~6,5 s):
-  // 1) Papai Noel emerge da chamine e desce ate o centro da cena
-  // 2) Ele "cai"/senta e levanta (inclinacao para frente e volta)
-  // 3) Ele se apruma, balanca, e o presente sobe do chao ate o peito dele
-  // 4) O presente abre, brilho dourado e espiral de faíscas giram
-  // 5) "Merry Christmas" em caligrafia dourada aparece na frente dele
-  // 6) CONGELA: tudo para no quadro final (neve e faíscas param tambem).
-  // Se o alvo for perdido e reencontrado depois, a cena ja aparece no
-  // quadro final.
-  var seqStarted = false, seqDone = false;
-  function seqTarget() {
-    return (santaUrl && santaSeqEl) ? santaSeqEl : santaFallbackEl;
-  }
-  function applyFinalState() {
-    var t = seqTarget();
-    if (t) {
-      t.removeAttribute('animation');
-      t.setAttribute('position', SANTA_FINAL);
-      t.setAttribute('rotation', '0 0 0');
-    }
-    var gift = document.querySelector('#giftOpen');
-    if (gift) { gift.removeAttribute('animation'); gift.setAttribute('position', GIFT_CHEST); }
-    var lid = document.querySelector('#giftLidPivot');
-    if (lid) { lid.removeAttribute('animation'); lid.setAttribute('rotation', '-70 0 0'); }
-    var glow = document.querySelector('#goldGlow');
-    if (glow) glow.setAttribute('intensity', '1.6');
-    var burst = document.querySelector('#goldBurst');
-    if (burst) { burst.setAttribute('visible', 'true'); burst.setAttribute('scale', '1 1 1'); }
-    var txt = document.querySelector('#xmasText');
-    if (txt) { txt.removeAttribute('animation'); txt.setAttribute('scale', '1 1 1'); }
-    if (snowTimer) { clearInterval(snowTimer); snowTimer = null; }
-    if (sparkleSpin) { clearInterval(sparkleSpin); sparkleSpin = null; }
-    seqDone = true;
-  }
-  function runSantaSequence() {
-    seqStarted = true;
-    var t = seqTarget();
-    if (!t) { seqDone = true; return; }
-    // 1) Emerge da chamine e desce ate o centro (1,5 s)
-    t.setAttribute('animation', 'property: position; to: ' + SANTA_FINAL + '; dur: 1500; easing: easeOutBack');
-    setTimeout(function () {
-      if (!t) return;
-      t.setAttribute('animation', 'property: rotation; to: 0 0 0; dur: 1200; easing: easeOutQuad');
-    }, 100);
-    // 2) "Cai"/senta: inclina para frente e volta (1,6-2,6 s)
-    setTimeout(function () {
-      if (!t) return;
-      t.setAttribute('animation', 'property: rotation; to: 14 0 0; dur: 400; dir: alternate; loop: 2; easing: easeInOutSine');
-    }, 1600);
-    // 3) Apruma, balanca de leve e o presente sobe ate o peito (2,7-3,8 s)
-    setTimeout(function () {
-      if (!t) return;
-      t.setAttribute('animation', 'property: rotation; to: 0 0 -4; dur: 500; dir: alternate; loop: 2; easing: easeInOutSine');
-      var gift = document.querySelector('#giftOpen');
-      if (gift) gift.setAttribute('animation', 'property: position; to: ' + GIFT_CHEST + '; dur: 900; easing: easeOutQuad');
-    }, 2700);
-    // 4) Presente abre + brilho dourado + espiral de faíscas (3,8-5,0 s)
-    setTimeout(function () {
-      var lid = document.querySelector('#giftLidPivot');
-      if (lid) lid.setAttribute('animation', 'property: rotation; to: -70 0 0; dur: 700; easing: easeOutQuad');
-      var burst = document.querySelector('#goldBurst');
-      if (burst) {
-        burst.setAttribute('visible', 'true');
-        burst.setAttribute('animation', 'property: scale; to: 1 1 1; dur: 600; easing: easeOutBack');
-        var rot = 0;
-        sparkleSpin = setInterval(function () {
-          rot += 14;
-          burst.setAttribute('rotation', '0 ' + rot + ' 0');
-          if (rot >= 720) { clearInterval(sparkleSpin); sparkleSpin = null; }
-        }, 60);
-      }
-      var glow = document.querySelector('#goldGlow');
-      if (glow) {
-        var step = 0;
-        var gi = setInterval(function () {
-          step++;
-          glow.setAttribute('intensity', (step * 0.23).toFixed(2));
-          if (step >= 7) { clearInterval(gi); glow.setAttribute('intensity', '1.6'); }
-        }, 100);
-      }
-    }, 3800);
-    // 5) Texto dourado aparece na frente dele (5,0-5,8 s)
-    setTimeout(function () {
-      var txt = document.querySelector('#xmasText');
-      if (txt) txt.setAttribute('animation', 'property: scale; to: 1 1 1; dur: 700; easing: easeOutBack');
-    }, 5000);
-    // 6) CONGELA no quadro final
-    setTimeout(applyFinalState, 6400);
-  }
-
   // --- tema por URL (?tema=natal | ?tema=namorados) ---
   scene.addEventListener('loaded', function () {
     document.querySelector('#themeNatal').setAttribute('visible', tema === 'natal');
     document.querySelector('#themeLove').setAttribute('visible', tema === 'namorados');
-    buildChristmasScene();
+    sceneLoaded = true;
+    if (xmasVideoReady) attachVideoTexture();
     buildParticles();
   });
 
@@ -580,16 +326,6 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
       s.setAttribute('radius', r);
       return s;
     }
-    var snowParent = document.querySelector('#snowfall');
-    if (snowParent && tema === 'natal') {
-      // Flocos pequenos (r 0.0025-0.0045): antes eram bolas brancas grandes.
-      for (var i = 0; i < 55; i++) {
-        var f = flake('#ffffff', 0.0025 + Math.random() * 0.002);
-        f.setAttribute('data-fall', '1');
-        resetFlake(f, true);
-        snowParent.appendChild(f);
-      }
-    }
     var petParent = document.querySelector('#petals');
     if (petParent && tema === 'namorados') {
       for (var j = 0; j < 22; j++) {
@@ -599,12 +335,12 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
         petParent.appendChild(p);
       }
     }
-    // Queda lenta, sempre na regiao da bolha real; para no quadro final.
+    // Queda lenta das petalas (tema Namorados).
     snowTimer = setInterval(function () {
       document.querySelectorAll('[data-fall]').forEach(function (el) {
         var pos = el.getAttribute('position');
         var y = pos.y - 0.0011 - Math.random() * 0.0008;
-        if (y < GROUND) { resetFlake(el, false); return; }
+        if (y < -0.22) { resetFlake(el, false); return; }
         el.setAttribute('position', { x: pos.x, y: y, z: pos.z });
       });
     }, 33);
@@ -636,12 +372,18 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     scan.classList.add('found');
     statusEl.textContent = tema === 'namorados' ? "Happy Valentine's Day!" : 'Merry Christmas!';
     bubble.setAttribute('animation', 'property: scale; to: 4 4 4; dur: 600; easing: easeOutBack');
-    if (tema === 'natal') {
-      if (seqDone) applyFinalState();
-      else if (!seqStarted) runSantaSequence();
+    if (tema === 'natal' && xmasVideoEl) {
+      // O video toca 1 vez; ao terminar, 'ended' pausa no ultimo
+      // quadro ("Merry Christmas") e fica congelado para o print.
+      // Se reencontrar a ancora depois do fim, ja fica no quadro final.
+      if (!xmasVideoEl.ended) {
+        var pr = xmasVideoEl.play();
+        if (pr && pr.catch) pr.catch(function () {});
+      }
     }
   });
   target.addEventListener('targetLost', function () {
+    if (xmasVideoEl && !xmasVideoEl.ended) { try { xmasVideoEl.pause(); } catch (e) {} }
     if (lostTimer) return;
     lostTimer = setTimeout(hideScene, 1000);
   });
