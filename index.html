@@ -253,32 +253,93 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     return;
   }
 
-  // 2) Christmas video, packed RGB+alpha (H.264 1440x1280: left half
-  // RGB, right half alpha mask; 10 s, muted in AR). Loaded in
-  // parallel; if it fails the camera and Valentine's theme still work,
-  // and the status will say so instead of pretending the video is there.
+  // 2) Christmas video, packed RGB+alpha (H.264 810x960: left 540px
+  // RGB, right 270px alpha mask; 10 s, muted in AR). Loaded in
+  // parallel with the target.
+  //
+  // ROOT CAUSE OF THE 2026-12-08 v5 FAILURE (proven headless with a
+  // 6 s-delayed video file, exactly like a slow mobile connection):
+  // the "Open camera" button was enabled as soon as the .mind target
+  // loaded, BEFORE the video existed. If the anchor was found before
+  // the 2.9 MB base64 video finished downloading, onFound ran with
+  // xmasVideoEl === null, so play() was never attempted, nothing ever
+  // retried it, and the world lock still fired after 1 s — leaving
+  // the page stuck on "Loading animation…" forever, with the lock
+  // button visible and no video. The fix:
+  //  (a) the camera button stays disabled until the video is READY
+  //      (alpha, or the v4 fallback below) — the user can never tap
+  //      "Open camera" before the video exists;
+  //  (b) if the alpha video fails to reach canplay in 15 s, fall back
+  //      to the v4 video (christmas-video.mp4 — it PLAYED in the real
+  //      iPhone test of 2026-12-08 22:12) as a plain texture, so the
+  //      animation is always visible instead of stuck loading;
+  //  (c) play() is retried while the target is found (see
+  //      attemptPlay / checkVideoVisible), never attempted once.
+  var fallbackMode = false, videoSettled = false;
+  function makeVideoEl(url) {
+    var el = document.createElement('video');
+    el.muted = true; el.playsInline = true; el.preload = 'auto'; el.loop = false;
+    el.setAttribute('muted', '');
+    el.setAttribute('playsinline', '');
+    el.src = url;
+    el.addEventListener('ended', function () { try { el.pause(); } catch (e) {} });
+    el.load();
+    return el;
+  }
+  function waitCanplay(el, ms) {
+    return new Promise(function (res) {
+      var done = false;
+      var finish = function (ok) { if (!done) { done = true; res(ok); } };
+      el.addEventListener('canplay', function () { finish(true); }, { once: true });
+      el.addEventListener('error', function () { finish(false); }, { once: true });
+      setTimeout(function () { finish(el.readyState >= 2); }, ms);
+    });
+  }
+  function finishVideoLoad() {
+    if (videoSettled) return;
+    videoSettled = true;
+    if (sceneLoaded) attachVideoTexture();
+    if (found) { attemptPlay(); checkVideoVisible(); }
+    var b = document.querySelector('#btnStart');
+    if (b) {
+      b.disabled = false;
+      b.textContent = videoReady ? 'Open camera' : 'Open camera';
+    }
+    if (!videoReady) {
+      var e0 = document.querySelector('#gateErr');
+      if (e0) {
+        e0.innerHTML = '<b>The animation video did not load.</b> Check your connection and reload the page — the camera will open, but the Christmas animation may not appear.';
+        e0.style.display = 'block';
+      }
+    }
+  }
   var videoPromise = (async function () {
     try {
       xmasVideoUrl = b64ToBlobUrl(await fetchText('./christmas-video-alpha.mp4.b64'), 'video/mp4');
-      xmasVideoEl = document.createElement('video');
-      xmasVideoEl.muted = true; xmasVideoEl.playsInline = true; xmasVideoEl.preload = 'auto'; xmasVideoEl.loop = false;
-      xmasVideoEl.setAttribute('muted', '');
-      xmasVideoEl.setAttribute('playsinline', '');
-      xmasVideoEl.src = xmasVideoUrl;
-      xmasVideoEl.load();
-      xmasVideoEl.addEventListener('ended', function () { try { xmasVideoEl.pause(); } catch (e) {} });
-      await new Promise(function (res) {
-        var done = false;
-        var finish = function () { if (!done) { done = true; res(); } };
-        xmasVideoEl.addEventListener('canplay', finish, { once: true });
-        xmasVideoEl.addEventListener('error', finish, { once: true });
-        setTimeout(finish, 8000);
-      });
-      videoReady = xmasVideoEl.readyState >= 2;
-      if (sceneLoaded) attachVideoTexture();
+      xmasVideoEl = makeVideoEl(xmasVideoUrl);
+      var okAlpha = await waitCanplay(xmasVideoEl, 15000);
+      videoReady = okAlpha && xmasVideoEl.readyState >= 2;
+      if (!videoReady) throw new Error('alpha video did not reach canplay');
     } catch (e) {
-      if (window.console) console.log('[dalme-vision] Christmas video did not load:', e);
+      if (window.console) console.log('[dalme-vision] Alpha video failed, trying v4 fallback:', e);
+      // FALLBACK: v4 video (proved to play on the real iPhone).
+      // Plain texture, no alpha shader: the black background shows
+      // as a dark rectangle, but Santa, the text and the black boots
+      // are all fully solid and visible — infinitely better than a
+      // page stuck on "Loading animation…".
+      try {
+        fallbackMode = true;
+        xmasVideoUrl = b64ToBlobUrl(await fetchText('./christmas-video.mp4.b64'), 'video/mp4');
+        xmasVideoEl = makeVideoEl(xmasVideoUrl);
+        var okV4 = await waitCanplay(xmasVideoEl, 15000);
+        videoReady = okV4 && xmasVideoEl.readyState >= 2;
+        if (!videoReady) fallbackMode = false;
+      } catch (e2) {
+        if (window.console) console.log('[dalme-vision] v4 fallback also failed:', e2);
+        videoReady = false;
+      }
     }
+    finishVideoLoad();
   })();
 
   // Video texture with a REAL alpha channel (packed side-by-side).
@@ -304,6 +365,15 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
       tex.colorSpace = window.THREE.SRGBColorSpace;
       tex.minFilter = window.THREE.LinearFilter;
       tex.magFilter = window.THREE.LinearFilter;
+      if (fallbackMode) {
+        // v4 fallback: plain video texture, no shader. Black
+        // background visible as a rectangle, but everything in the
+        // scene is solid and the video plays.
+        mesh.material = new window.THREE.MeshBasicMaterial({ map: tex, transparent: false, side: window.THREE.DoubleSide });
+        mesh.material.needsUpdate = true;
+        videoAttached = true;
+        return;
+      }
       mesh.material = new window.THREE.ShaderMaterial({
         uniforms: { map: { value: tex } },
         vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -321,8 +391,12 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
   }
 
   // 3) Create the scene only after the target blob exists.
+  // The button stays disabled ("Loading animation…") until the video
+  // is ready or has failed over to the fallback — see finishVideoLoad.
+  // Enabling it on the target alone was the v5 bug: the user could
+  // tap "Open camera" and find the anchor before the video existed.
   document.querySelector('#ar').innerHTML = window.DALME_SCENE_HTML.replace('__MIND_URL__', mindUrl);
-  if (btn0) { btn0.disabled = false; btn0.textContent = 'Open camera'; }
+  if (btn0) { btn0.disabled = true; btn0.textContent = 'Loading animation…'; }
 
   var params = new URLSearchParams(location.search);
   var tema = (params.get('tema') || 'natal').toLowerCase();
@@ -409,19 +483,40 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
 
   // Honest status: "Merry Christmas!" only when the video is REALLY
   // visible — playing (currentTime advancing) or frozen on the final
-  // frame (ended). Until then it stays "Loading animation…".
+  // frame (ended). Until then it stays "Loading animation…", and
+  // after ~10 s of trying it says so honestly and offers a retry
+  // instead of spinning forever (the v5 failure mode).
+  function videoVisible() {
+    return !!(xmasVideoEl && (xmasVideoEl.ended || (xmasVideoEl.currentTime > 0.05 && !xmasVideoEl.paused)));
+  }
+  // Retry play() while the target is found. Safari blocks play()
+  // outside a user gesture, but a muted video that is fully loaded
+  // may play; if a play() is ever rejected or skipped (e.g. the
+  // video element did not exist yet when the anchor was found), this
+  // is what recovers it — the old code attempted play() exactly once.
+  function attemptPlay() {
+    if (!xmasVideoEl || xmasVideoEl.ended) return;
+    try {
+      var pr = xmasVideoEl.play();
+      if (pr && pr.catch) pr.catch(function () {});
+    } catch (e) {}
+  }
   function checkVideoVisible() {
     if (videoStatusTimer) clearInterval(videoStatusTimer);
     var tries = 0;
     videoStatusTimer = setInterval(function () {
       tries++;
-      var visible = xmasVideoEl && (xmasVideoEl.ended || (xmasVideoEl.currentTime > 0.05 && !xmasVideoEl.paused));
-      if (visible) {
+      if (!videoAttached) attachVideoTexture();
+      if (found && tema === 'natal') attemptPlay();
+      if (videoVisible()) {
         clearInterval(videoStatusTimer); videoStatusTimer = null;
         if (found && tema === 'natal') statusEl.textContent = 'Merry Christmas!';
-      } else if (tries > 25) {
+      } else if (tries > 50) { // ~10 s: stop spinning, say so honestly
         clearInterval(videoStatusTimer); videoStatusTimer = null;
-        attachVideoTexture();
+        if (found && tema === 'natal') {
+          statusEl.textContent = 'Animation did not load — tap to retry';
+          if (btnRescan) { btnRescan.textContent = 'Try again'; btnRescan.style.display = 'block'; }
+        }
       }
     }, 200);
   }
@@ -465,7 +560,17 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     if (scan) { scan.style.display = 'block'; scan.classList.remove('found'); }
     statusEl.textContent = 'Point at the Dalme Vision anchor';
   }
-  if (btnRescan) btnRescan.addEventListener('click', doUnlock);
+  if (btnRescan) btnRescan.addEventListener('click', function () {
+    if (locked) { btnRescan.textContent = 'Scan again'; doUnlock(); return; }
+    // Not locked: this button is the "Try again" retry after a
+    // failed video load (see checkVideoVisible). Re-attach and
+    // retry playing; the status loop reports the outcome honestly.
+    attachVideoTexture();
+    attemptPlay();
+    if (found) checkVideoVisible();
+    else statusEl.textContent = 'Point at the Dalme Vision anchor';
+    btnRescan.style.display = 'none';
+  });
 
   function onFound() {
     if (lostTimer) { clearTimeout(lostTimer); lostTimer = null; }
@@ -479,16 +584,36 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
       checkVideoVisible();
     }
     bubble.setAttribute('animation', 'property: scale; to: 4 4 4; dur: 600; easing: easeOutBack');
-    if (tema === 'natal' && xmasVideoEl) {
+    if (tema === 'natal') {
       // Plays once; on 'ended' it pauses on the last frame
       // ("Merry Christmas") and stays frozen for the photo.
-      if (!xmasVideoEl.ended) {
-        var pr = xmasVideoEl.play();
-        if (pr && pr.catch) pr.catch(function () {});
-      }
+      // attemptPlay() is retried by checkVideoVisible while found —
+      // a single play() here was the v5 bug when the video element
+      // did not exist yet at detection time.
+      attemptPlay();
     }
-    // Arm the world lock: 1 s of continuous detection, then freeze.
-    if (!lockTimer) lockTimer = setTimeout(function () { lockTimer = null; doLock(); }, 1000);
+    // Arm the world lock: 1 s of continuous detection, then freeze —
+    // BUT only once the video is actually playing (Christmas theme).
+    // In v5 the lock fired 1 s after detection even when the video
+    // had never loaded, freezing a blank scene and showing
+    // "Scan again" with nothing to see. If the video is not visible
+    // yet, re-check every 500 ms for up to 10 s; after that, do not
+    // lock a blank scene — checkVideoVisible already shows the
+    // honest "tap to retry" status.
+    if (!lockTimer) {
+      var lockTries = 0;
+      var tryLock = function () {
+        lockTimer = null;
+        if (!found || locked) return;
+        if (tema === 'natal' && !videoVisible()) {
+          lockTries++;
+          if (lockTries < 20) { lockTimer = setTimeout(tryLock, 500); return; }
+          return; // never lock a blank Christmas scene
+        }
+        doLock();
+      };
+      lockTimer = setTimeout(tryLock, 1000);
+    }
   }
   function onLost() {
     if (locked) return; // locked scene stays visible without the target
@@ -518,6 +643,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     state: function () {
       return {
         mindReady: mindReady, videoReady: videoReady, videoAttached: videoAttached,
+        videoSettled: videoSettled, fallbackMode: fallbackMode,
         sceneLoaded: sceneLoaded, started: started, found: found, locked: locked,
         videoTime: xmasVideoEl ? xmasVideoEl.currentTime : null,
         videoPaused: xmasVideoEl ? xmasVideoEl.paused : null,

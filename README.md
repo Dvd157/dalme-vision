@@ -143,6 +143,45 @@ Como foi feita (6 vídeos gerados no total, limite por mensagem):
   botas ficaram transparentes também no uso real — ver "VÍDEO
   TRANSPARENTE + WORLD LOCK (v5)" abaixo. O luma-key foi removido.)
 
+## CORREÇÃO v5.1 (2026-12-08 23:00) — v5 NÃO CARREGAVA no iPhone real
+
+Teste real do usuário (2026-12-08 22:58, foto): câmera aberta, âncora
+detectada, estrelinhas visíveis, botão "Scan again" visível — e o
+status travado em "Loading animation…" para sempre. O vídeo nunca
+apareceu. **Causa raiz (provada em headless, não palpite):** o botão
+"Open camera" era habilitado assim que o alvo `.mind` carregava, ANTES
+do vídeo existir. Com o arquivo base64 do vídeo alpha (2,9 MB) lento
+numa conexão de celular, a âncora podia ser encontrada antes de o
+elemento `<video>` existir — aí o `onFound` rodava com
+`xmasVideoEl === null`, o `play()` nunca era tentado, nada nunca o
+tentava de novo, e o world lock disparava mesmo assim após 1 s,
+congelando uma cena vazia. Reproduzido com o arquivo alpha servido
+com 6 s de atraso: botão habilitado com o vídeo ainda baixando;
+`found=true, locked=true, videoTime=null, status="Loading animation…"`
+para sempre, mesmo depois de o vídeo finalmente chegar (`videoReady`
+e `videoAttached` verdadeiros, `videoPaused=true`, `currentTime=0`).
+Os arquivos live estavam corretos (SHA256 idênticos aos locais) —
+o bug era de código, não de deploy ou cache.
+**Correção:** (a) o botão fica desabilitado ("Loading animation…")
+até o vídeo estar pronto — nunca mais se abre a câmera antes de o
+vídeo existir; (b) `play()` é tentado de novo enquanto o alvo está
+encontrado (loop de `checkVideoVisible`), nunca uma única vez;
+(c) o world lock só dispara depois que o vídeo está realmente
+tocando/congelado no final — nunca trava uma cena vazia;
+(d) se o vídeo alpha não chegar a `canplay` em 15 s, fallback
+automático para o vídeo v4 (`christmas-video.mp4`, que TOCOU no
+teste real de 22:12) como textura simples — fundo preto visível
+como retângulo, mas Papai Noel, textos e botas sólidos e visíveis;
+(e) após ~10 s sem o vídeo aparecer, o status diz honestamente
+"Animation did not load — tap to retry" e o botão vira "Try again".
+**Prova:** mesmo teste de corrida com o código corrigido — botão
+desabilitado com o vídeo baixando; após a chegada do vídeo, o vídeo
+toca (`t=3,88 s`, `paused=false`), status "Merry Christmas!",
+lock engatado; teste de fallback (alpha ausente) — `fallbackMode=true`,
+v4 toca, congela no quadro final (`t=10`, `ended`), status
+"Merry Christmas!"; teste completo de fluxo (CDP) — ALL TESTS PASSED,
+zero erros de JS. iPhone real com câmera ao vivo continua pendente.
+
 ## VÍDEO TRANSPARENTE + WORLD LOCK (v5, 2026-12-08) — botas sólidas e fim do tremor
 
 Teste real do usuário (2026-12-08 22:12, foto): o vídeo v4 NÃO cortou
