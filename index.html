@@ -112,7 +112,7 @@
  * forever — as in v4, the version that worked (test 2026-12-08
  * 22:12: no cropping, video playing).
  * What is left for the tremor: MindAR's own OneEuro filter,
- * tightened to filterMinCF: 0.35; filterBeta: 0.05 (from 0.5/0.1)
+ * tightened to filterMinCF: 0.25; filterBeta: 0.03 (v6, from 0.35/0.05)
  * — more smoothing, still inside MindAR, no new layer. A local
  * counter-offset damper was evaluated and NOT shipped: any damper
  * that reads the target matrix every frame to cancel jitter is
@@ -132,10 +132,10 @@
  *      a 3 cm print. Diagnostic only, not a code fix.
  *  (d) Switching tracker (AR.js etc.): worse tracking than
  *      MindAR, no benefit. Discarded.
- * Cropping is bounded by the SMALL video plane (3.4 x 6.0 cm —
+ * Cropping is bounded by the SMALL video plane (v6: 2.4 x 4.2 cm —
  * when the 3 cm anchor fills the 62vmin scan frame, the visible
  * width at the anchor depth is 3/0.62 = 4.84 cm, so the plane
- * takes 70% with margin on both sides) and the printed anchor,
+ * takes 50% with margin on both sides) and the printed anchor,
  * good light, phone still at 25-30 cm. At 10 cm ANY plane grows
  * and crops — that is perspective, not a bug.
  * Depth ("not flat 2D"): the plane is tilted slightly (-4 deg), the
@@ -143,7 +143,7 @@
  * sparkles float IN FRONT of the plane in 3D.
  */
 window.DALME_SCENE_HTML = `  <a-scene id="scene"
-    mindar-image="imageTargetSrc: __MIND_URL__; autoStart: false; uiLoading: no; uiError: no; uiScanning: no; maxTrack: 1; filterMinCF: 0.35; filterBeta: 0.05; missTolerance: 10;"
+    mindar-image="imageTargetSrc: __MIND_URL__; autoStart: false; uiLoading: no; uiError: no; uiScanning: no; maxTrack: 1; filterMinCF: 0.25; filterBeta: 0.03; missTolerance: 20;"
     embedded color-space="sRGB"
     renderer="colorManagement: true, physicallyCorrectLights: true"
     vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
@@ -158,8 +158,11 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     <a-entity id="target" mindar-image-target="targetIndex: 0">
       <!-- Scene group. Position 0 1.6 0.05, scale animated to 4 on
            targetFound: centre 4.8 cm above the anchor centre, top at
-           7.8 cm, base 1.8 cm above the anchor centre. Plane 0.28125
-           x 0.5 local = 3.4 x 6.0 cm in the real world. -->
+           6.9 cm, base 2.7 cm above the anchor centre. Plane 0.2
+           x 0.35 local = 2.4 x 4.2 cm in the real world (v6: shrunk
+           from 3.4 x 6.0 — at ~15 cm the old plane overflowed the
+           screen top and bottom and the text/boots, which touched
+           the video edges, got cropped). -->
       <a-entity id="bubbleGroup" position="0 1.6 0.05" scale="0.001 0.001 0.001">
         <a-light type="point" color="#fff5e0" intensity="0.9" distance="1.0" position="0 0.05 0.45"></a-light>
 
@@ -171,22 +174,22 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
              is transparent via the alpha mask (see attachVideoTexture).
              The video already has sparkles and shine inside it. -->
         <a-entity id="themeNatal">
-          <a-plane id="xmasVideoPlane" width="0.28125" height="0.5" position="0 0 0.10" rotation="-4 0 0"
+          <a-plane id="xmasVideoPlane" width="0.2" height="0.35" position="0 0 0.10" rotation="-4 0 0"
             material="transparent: true; opacity: 1; side: double"></a-plane>
           <!-- Golden sparkles in 3D, IN FRONT of the video plane:
                small, slow, golden. They give depth and Christmas shine
                without covering Santa or the text. -->
           <a-entity id="sparkles">
-            <a-octahedron class="sparkle" color="#ffd76a" radius="0.009" position="-0.17 0.28 0.14" material="color: #ffd76a; transparent: true; opacity: 0.9; blending: additive; depthWrite: false"></a-octahedron>
-            <a-octahedron class="sparkle" color="#ffe9a8" radius="0.007" position="0.18 0.24 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.7; blending: additive; depthWrite: false"></a-octahedron>
-            <a-octahedron class="sparkle" color="#ffd76a" radius="0.008" position="-0.19 -0.10 0.14" material="color: #ffd76a; transparent: true; opacity: 0.8; blending: additive; depthWrite: false"></a-octahedron>
-            <a-octahedron class="sparkle" color="#ffe9a8" radius="0.007" position="0.19 -0.18 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.6; blending: additive; depthWrite: false"></a-octahedron>
-            <a-octahedron class="sparkle" color="#ffd76a" radius="0.010" position="0.0 0.31 0.14" material="color: #ffd76a; transparent: true; opacity: 0.9; blending: additive; depthWrite: false"></a-octahedron>
-            <a-octahedron class="sparkle" color="#ffe9a8" radius="0.006" position="-0.10 -0.28 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.7; blending: additive; depthWrite: false"></a-octahedron>
-            <a-octahedron class="sparkle" color="#ffd76a" radius="0.007" position="0.12 0.30 0.14" material="color: #ffd76a; transparent: true; opacity: 0.8; blending: additive; depthWrite: false"></a-octahedron>
-            <a-octahedron class="sparkle" color="#ffe9a8" radius="0.008" position="0.16 0.05 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.6; blending: additive; depthWrite: false"></a-octahedron>
+            <a-octahedron class="sparkle" color="#ffd76a" radius="0.009" position="-0.12 0.20 0.14" material="color: #ffd76a; transparent: true; opacity: 0.9; blending: additive; depthWrite: false"></a-octahedron>
+            <a-octahedron class="sparkle" color="#ffe9a8" radius="0.007" position="0.13 0.17 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.7; blending: additive; depthWrite: false"></a-octahedron>
+            <a-octahedron class="sparkle" color="#ffd76a" radius="0.008" position="-0.13 -0.07 0.14" material="color: #ffd76a; transparent: true; opacity: 0.8; blending: additive; depthWrite: false"></a-octahedron>
+            <a-octahedron class="sparkle" color="#ffe9a8" radius="0.007" position="0.13 -0.13 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.6; blending: additive; depthWrite: false"></a-octahedron>
+            <a-octahedron class="sparkle" color="#ffd76a" radius="0.010" position="0.0 0.22 0.14" material="color: #ffd76a; transparent: true; opacity: 0.9; blending: additive; depthWrite: false"></a-octahedron>
+            <a-octahedron class="sparkle" color="#ffe9a8" radius="0.006" position="-0.07 -0.20 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.7; blending: additive; depthWrite: false"></a-octahedron>
+            <a-octahedron class="sparkle" color="#ffd76a" radius="0.007" position="0.09 0.21 0.14" material="color: #ffd76a; transparent: true; opacity: 0.8; blending: additive; depthWrite: false"></a-octahedron>
+            <a-octahedron class="sparkle" color="#ffe9a8" radius="0.008" position="0.11 0.04 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.6; blending: additive; depthWrite: false"></a-octahedron>
           </a-entity>
-          <a-entity id="shootingStar" position="-0.28 0.34 0.16" visible="false">
+          <a-entity id="shootingStar" position="-0.20 0.24 0.16" visible="false">
             <a-sphere color="#fff3c4" radius="0.008" material="color: #fff3c4; transparent: true; opacity: 0.95; blending: additive; depthWrite: false"></a-sphere>
             <a-plane width="0.09" height="0.0035" position="-0.045 0.012 0" rotation="0 0 24" material="color: #ffd76a; transparent: true; opacity: 0.7; blending: additive; depthWrite: false; side: double"></a-plane>
           </a-entity>
@@ -479,16 +482,16 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     if (!stars.length) return;
     sparkleTimer = setInterval(function () {
       stars.forEach(function (el) {
-        el.setAttribute('material', 'opacity', (0.35 + Math.random() * 0.65).toFixed(2));
+        el.setAttribute('material', 'opacity', (0.55 + Math.random() * 0.45).toFixed(2));
       });
-    }, 450);
+    }, 900);
     var shoot = document.querySelector('#shootingStar');
     if (!shoot) return;
     var runShoot = function () {
       if (!found) return;
       shoot.setAttribute('visible', true);
-      shoot.setAttribute('position', '-0.28 0.34 0.16');
-      shoot.setAttribute('animation', 'property: position; to: 0.28 0.16 0.16; dur: 1200; easing: easeOutQuad');
+      shoot.setAttribute('position', '-0.20 0.24 0.16');
+      shoot.setAttribute('animation', 'property: position; to: 0.20 0.11 0.16; dur: 1200; easing: easeOutQuad');
       setTimeout(function () { shoot.setAttribute('visible', false); shoot.removeAttribute('animation'); }, 1300);
     };
     shootTimer = setInterval(runShoot, 6000);
@@ -560,7 +563,8 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
       statusEl.textContent = 'Loading animation…';
       checkVideoVisible();
     }
-    bubble.setAttribute('animation', 'property: scale; to: 4 4 4; dur: 600; easing: easeOutBack');
+    var _sc = bubble.getAttribute('scale');
+    if (!_sc || _sc.x < 0.5) bubble.setAttribute('animation', 'property: scale; to: 4 4 4; dur: 600; easing: easeOutBack');
     if (tema === 'natal') {
       // Plays once; on 'ended' it pauses on the last frame
       // ("Merry Christmas") and stays frozen for the photo.
@@ -571,19 +575,21 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     }
   }
   function onLost() {
-    if (xmasVideoEl && !xmasVideoEl.ended) { try { xmasVideoEl.pause(); } catch (e) {} }
     if (lostTimer) return;
-    // Hysteresis: hold the scene 1 s. If the target comes back in
-    // that time, the scene stays visible without flickering.
+    // Hysteresis: hold the scene 2 s (v6: was 1 s). If the target
+    // comes back in that time, the scene stays visible without
+    // flickering. The video is NOT paused here — pausing on every
+    // brief loss froze/resumed the video and looked like blinking.
     lostTimer = setTimeout(function () {
       lostTimer = null;
       found = false;
+      if (xmasVideoEl && !xmasVideoEl.ended) { try { xmasVideoEl.pause(); } catch (e) {} }
       scan.classList.remove('found');
       statusEl.textContent = 'Point at the Dalme Vision anchor';
       bubble.setAttribute('scale', '0.001 0.001 0.001');
       bubble.removeAttribute('animation');
       if (videoStatusTimer) { clearInterval(videoStatusTimer); videoStatusTimer = null; }
-    }, 1000);
+    }, 2000);
   }
   target.addEventListener('targetFound', onFound);
   target.addEventListener('targetLost', onLost);

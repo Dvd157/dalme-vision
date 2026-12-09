@@ -12,7 +12,7 @@ painel, sem foto, sem moldura da Muse.
 | Arquivo | O que é |
 |---|---|
 | `index.html` | Página WebAR standalone (MindAR 1.2.5 + A-Frame 1.5.0 via CDN). Só câmera em tela cheia + mira de escaneamento. |
-| `christmas-video-alpha.mp4.b64` | Vídeo de Natal v5 em base64 (texto) — v4 com alpha de verdade, empacotado RGB+alpha (ver "VÍDEO TRANSPARENTE + WORLD LOCK (v5)" abaixo). SHA256 do MP4 v5: `f314b80d66b709ca98a6a0ddf81b0a6929063e90adaa05082e8c68f612e9728b`. O `christmas-video.mp4.b64` (v4, luma-key) não é mais carregado. |
+| `christmas-video-alpha.mp4.b64` | Vídeo de Natal v5 em base64 (texto) — v4 com alpha de verdade, empacotado RGB+alpha (ver "VÍDEO TRANSPARENTE + WORLD LOCK (v5)" abaixo). SHA256 do MP4 v5: `f314b80d66b709ca98a6a0ddf81b0a6929063e90adaa05082e8c68f612e9728b`. Em v6 o mesmo vídeo foi reenquadrado a 75% (ver abaixo); SHA256 do MP4 v6: `75eaeae0bb1c542d304837a5f71d673ae4c6da31953e5d8e84b3964efb100b5a`. O `christmas-video.mp4.b64` (v4, luma-key) não é mais carregado. |
 | `christmas-video.mp4` | Vídeo de Natal v4 (2026-12-08): arte nova do zero, feita com o prompt exato do usuário — Papai Noel sai da chaminé, cai, levanta, abre o presente com partículas douradas, textos "MERRY CHRISTMAS" (topo) e "FELIZ NATAL" (embaixo) compostos em pós-produção. H.264 720x1280, 10 s, 2,4 MB, sem áudio. Versões anteriores em `christmas-video-v3.mp4` (v3) e `christmas-video-v1-original.mp4` (vídeo original do usuário, só local). Vai ao repo o .b64. |
 | `models/santa-claus.glb.b64` | Papai Noel 3D em base64 — NÃO é mais usado na cena (substituído pelo vídeo); arquivo mantido no repo. |
 | `ancora-dalme-vision.mind` | Alvo MindAR compilado a partir da âncora PREMIUM (597.599 bytes, 1 alvo, 1024×1024). |
@@ -32,13 +32,73 @@ painel, sem foto, sem moldura da Muse.
   no quadro final ("Merry Christmas") para o cliente tirar print. A cena
   é filha direta da âncora e fica 3 cm acima dela, seguindo a âncora
   (o world lock foi REMOVIDO em v5.2 — ver abaixo). Plano de vídeo
-  3,4 × 6,0 cm, com estrelinhas douradas cintilando
+  2,4 × 4,2 cm (v6), com estrelinhas douradas cintilando
   ao redor e uma estrela cadente a cada ~6 s (brilho natalino em AR, fora
   do vídeo).
 - Dia dos Namorados: `https://dvd157.github.io/dalme-vision/?tema=namorados` —
   coração vermelho pulsando dentro da bolha real + texto grande **"I love you"**.
 - Para trocar o tema do QR, basta trocar o parâmetro `?tema=` no link e gerar
   o QR de novo. A âncora impressa é a mesma o ano todo.
+
+## v6 — PLANO MENOR + MARGEM NO VÍDEO + FIM DO PISCAR (2026-12-09)
+
+O usuário testou a v5.2 e disse (2026-12-09 00:25): "Agora está normal,
+apenas o vídeo que continua cortando isso estraga a arte, e ainda
+treme." E reforçou (00:27): "E o vídeo ainda fica tremendo (piscado)
+muito" — tremendo E piscando.
+
+**1. Corte — plano menor + margem dentro do vídeo (duas camadas de
+proteção):** no vídeo dele o plano de 3,4 × 6,0 cm estourava a tela em
+cima e embaixo a ~15 cm, e o conteúdo do vídeo alpha encostava nas
+bordas do próprio vídeo (medido: no quadro final a máscara de alpha
+tocava as 4 bordas, x 0–269 e y 25–959). Correção: (a) plano reduzido
+para **2,4 × 4,2 cm** (local 0,2 × 0,35, escala 4×, centro continua
+4,8 cm acima da âncora, topo 6,9 cm, base 2,7 cm — sem cobrir a
+âncora; a 3 cm de âncora enchendo a mira de 62vmin a largura visível é
+4,84 cm, então o plano ocupa 50% com margem); estrelinhas e estrela
+cadente reescaladas ×0,71 para acompanhar o plano menor; (b) conteúdo
+do vídeo alpha reenquadrado a **75%**, centralizado, com padding
+transparente em volta (RGB 405×720 em 540×960, máscara 202×720 em
+270×960) — medido no quadro final novo: máscara x 34–235, y 138–839,
+ou seja ~13% de margem em todos os lados. Quadro final conferido em
+render (`dalme-vision-render-v6-final-grey.png`): "MERRY CHRISTMAS"
+e "FELIZ NATAL" inteiros com margem, Papai Noel inteiro, botas pretas
+sólidas, nada encostando na borda. SHA256 do MP4 v6:
+`75eaeae0bb1c542d304837a5f71d673ae4c6da31953e5d8e84b3964efb100b5a`
+(1,4 MB; original v5 preservado localmente em
+`christmas-video-alpha-v5.mp4`).
+
+**2. Tremor — só o filtro OneEuro, mais apertado:** `filterMinCF:
+0.25; filterBeta: 0.03` (era 0.35/0.05), sem camada nova, sem lock,
+sem smoother, sem overlay. Limite honesto: com âncora de 3 cm em luz
+baixa um tremor leve pode restar.
+
+**3. Piscar — três causas encontradas no código e corrigidas:**
+(a) cada `targetFound` reiniciava a animação de escala do zero
+(`easeOutBack` para 4×4×4); com o alvo oscilando em luz baixa, a cena
+pulsava/encolhia a cada reencontro. Agora a animação só roda se a
+escala estiver pequena (< 0,5). (b) o `onLost` pausava o vídeo NA
+HORA, mesmo dentro da histerese — o vídeo congelava e retomava a cada
+perda breve. Agora o vídeo só pausa quando a cena realmente some
+(ao fim da histerese). (c) as estrelinhas pulavam de opacidade
+0,35–1,0 a cada 450 ms; agora 0,55–1,0 a cada 900 ms. Histerese
+aumentada de 1 s para **2 s** e `missTolerance` de 10 para **20**, para
+o alvo não ser dado como perdido a cada quadro.
+
+**Prova headless (bibliotecas reais, teste v6):** ALL TESTS PASSED,
+zero erros de JS — plano 0,2 × 0,35, filtro 0,25/0,03, `#bubbleGroup`
+filho direto do `#target`, vídeo toca após `targetFound` (t=0,8 s,
+"Merry Christmas!"), ao mover o alvo a cena **segue o alvo** (delta
+0,3/0,2/0,3), perda breve de 0,8 s NÃO esconde a cena nem pausa o
+vídeo (escala fica em 4, sem pulsar), reencontro na histerese não
+reinicia nada, perda longa esconde após 2 s, vídeo congela no quadro
+final (t=10, `ended`).
+
+**Não testado:** câmera ao vivo + detecção da âncora de 3 cm no copo
+no iPhone real — não há câmera neste ambiente. Teste do usuário
+decide: fechar a aba, escanear o QR de novo, âncora impressa em papel
+fosco, luz boa, celular parado a 25–30 cm (não a 15 cm — a essa
+distância qualquer plano cresce na tela).
 
 ## WORLD LOCK REMOVIDO — v5.2 (2026-12-09, FINAL FIX)
 
@@ -68,7 +128,7 @@ razão, e o world lock era o culpado — admitido aqui, sem rodeio:
   carregamento (botão só habilita com vídeo pronto, play retentado,
   fallback para v4, erro honesto), enquadramento 3,4 × 6,0 cm sem
   corte, textos com margem, sem tapete (base é o drink), sem bolha
-  virtual, âncora premium intocada.
+  virtual, âncora premium intocada. (Em v6 o plano passou a 2,4 × 4,2 cm — ver abaixo.)
 - **Prova headless (bibliotecas reais, teste v5.2):** ALL TESTS PASSED,
   zero erros de JS — página carrega (mind/video/scene prontos), vídeo
   alpha toca após `targetFound` (t=0,8 s, status "Merry Christmas!"),
