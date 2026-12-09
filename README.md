@@ -12,7 +12,7 @@ painel, sem foto, sem moldura da Muse.
 | Arquivo | O que é |
 |---|---|
 | `index.html` | Página WebAR standalone (MindAR 1.2.5 + A-Frame 1.5.0 via CDN). Só câmera em tela cheia + mira de escaneamento. |
-| `christmas-video-alpha.mp4.b64` | Vídeo de Natal v5 em base64 (texto) — v4 com alpha de verdade, empacotado RGB+alpha (ver "VÍDEO TRANSPARENTE + WORLD LOCK (v5)" abaixo). SHA256 do MP4 v5: `f314b80d66b709ca98a6a0ddf81b0a6929063e90adaa05082e8c68f612e9728b`. Em v6 o mesmo vídeo foi reenquadrado a 75% (ver abaixo); SHA256 do MP4 v6: `75eaeae0bb1c542d304837a5f71d673ae4c6da31953e5d8e84b3964efb100b5a`. Em v7 o vídeo foi SUBSTITUÍDO por um render 3D com alpha nativo (ver abaixo); SHA256 do MP4 v7: `c830086d461b55ad019ef689427d236b7d35b0f94d33a2b942c2b59b3d7de1bc` (631 KB). O `christmas-video.mp4.b64` (v4, luma-key) não é mais carregado. |
+| `christmas-video-alpha.mp4.b64` | Vídeo de Natal em base64 (texto) — empacotado RGB+alpha (ver "VÍDEO TRANSPARENTE + WORLD LOCK (v5)" abaixo). **Atual: v6** (arte bonita de IA, reenquadrada a 75%); SHA256 do MP4 v6: `75eaeae0bb1c542d304837a5f71d673ae4c6da31953e5d8e84b3964efb100b5a`. A v7 (render 3D GLB, SHA `c830086d…`) foi REVERTIDA em 2026-12-09 porque a arte era horrível — preservada localmente como `christmas-video-alpha-v7-glb.mp4`. O `christmas-video.mp4.b64` (v4, luma-key) é só o fallback se o alpha falhar. |
 | `christmas-video.mp4` | Vídeo de Natal v4 (2026-12-08): arte nova do zero, feita com o prompt exato do usuário — Papai Noel sai da chaminé, cai, levanta, abre o presente com partículas douradas, textos "MERRY CHRISTMAS" (topo) e "FELIZ NATAL" (embaixo) compostos em pós-produção. H.264 720x1280, 10 s, 2,4 MB, sem áudio. Versões anteriores em `christmas-video-v3.mp4` (v3) e `christmas-video-v1-original.mp4` (vídeo original do usuário, só local). Vai ao repo o .b64. |
 | `models/santa-claus.glb.b64` | Papai Noel 3D em base64 — NÃO é mais usado na cena (substituído pelo vídeo); arquivo mantido no repo. |
 | `ancora-dalme-vision.mind` | Alvo MindAR compilado a partir da âncora PREMIUM (597.599 bytes, 1 alvo, 1024×1024). |
@@ -39,6 +39,45 @@ painel, sem foto, sem moldura da Muse.
   coração vermelho pulsando dentro da bolha real + texto grande **"I love you"**.
 - Para trocar o tema do QR, basta trocar o parâmetro `?tema=` no link e gerar
   o QR de novo. A âncora impressa é a mesma o ano todo.
+
+## REVERT v7 → v6 — arte bonita de volta (2026-12-09)
+
+O usuário testou a v7 e disse (2026-12-09 01:12): "A arte está horrível,
+volte como era e ainda treme." Ele tinha razão: o Papai Noel GLB do
+render v7 é pequeno, escuro, rígido, braços estendidos, texto minúsculo
+— o mesmo modelo que ele já tinha rejeitado em 2026-12-07. O render 3D
+tinha alpha perfeito, mas a arte era feia. Perfeição técnica não vale
+nada se a arte é horrível.
+
+**Revertido:** o vídeo de Natal voltou a ser a **v6** — o Papai Noel
+expressivo de IA (arte nova do prompt exato do usuário), com o presente,
+as partículas douradas, "MERRY CHRISTMAS" + "FELIZ NATAL" com margem.
+SHA256 do MP4 v6: `75eaeae0bb1c542d304837a5f71d673ae4c6da31953e5d8e84b3964efb100b5a`
+(1,4 MB, 810×960 empacotado RGB+alpha, mesmo formato e mesmo shader da
+v5/v7 — nenhum código mudou). A v6 é a mesma arte que estava no ar no
+teste de 2026-12-09 00:25, quando o usuário disse "Agora está normal"
+(só cortava e tremia) — e com o reenquadramento a 75% + plano pequeno da
+v6 o corte já estava corrigido. As botas pretas ficam sólidas pelo alpha
+segmentado (não pelo luma-key): quadro final conferido em render sobre
+cinza (`dalme-vision-render-v6-revert-final-grey.png`) — Papai Noel
+inteiro, botas pretas sólidas com fivela dourada, textos inteiros com
+margem, nada cortado. O vídeo v7 (GLB) foi preservado localmente como
+`christmas-video-alpha-v7-glb.mp4` e NÃO está mais no ar.
+
+**Código mantido da v6/v5.2 (tudo o que funcionou):** plano pequeno
+2,4 × 4,2 cm, filtro OneEuro 0,25/0,03, missTolerance 20, histerese 2 s,
+correção de piscar (sem reiniciar escala, sem pausar o vídeo em perda
+breve), correção v5.1 de carregamento (botão só habilita com vídeo
+pronto, play retentado, fallback para o v4, erro honesto), cena filha
+direta do alvo, sem lock, sem smoother, sem overlay. Nenhum vídeo novo
+foi gerado, nada foi re-segmentado — só o revert.
+
+**Tremor (honesto):** o usuário disse que ainda treme. O tremor leve
+com âncora de 3 cm, luz baixa e âncora na tela do outro celular é o
+limite do rastreamento por imagem do MindAR — o filtro OneEuro já está
+apertado e a cena segue a âncora (não está presa ao celular). Nenhuma
+técnica nova foi tentada neste revert; o próximo passo, se ele quiser,
+é repensar o programa de outra forma, como ele mesmo sugeriu.
 
 ## v7 — RENDER 3D COM ALPHA NATIVO, SEM SEGMENTAÇÃO (2026-12-09)
 
