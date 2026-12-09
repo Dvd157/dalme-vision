@@ -12,7 +12,7 @@ painel, sem foto, sem moldura da Muse.
 | Arquivo | O que é |
 |---|---|
 | `index.html` | Página WebAR standalone (MindAR 1.2.5 + A-Frame 1.5.0 via CDN). Só câmera em tela cheia + mira de escaneamento. |
-| `christmas-video-alpha.mp4.b64` | Vídeo de Natal v5 em base64 (texto) — v4 com alpha de verdade, empacotado RGB+alpha (ver "VÍDEO TRANSPARENTE + WORLD LOCK (v5)" abaixo). SHA256 do MP4 v5: `f314b80d66b709ca98a6a0ddf81b0a6929063e90adaa05082e8c68f612e9728b`. Em v6 o mesmo vídeo foi reenquadrado a 75% (ver abaixo); SHA256 do MP4 v6: `75eaeae0bb1c542d304837a5f71d673ae4c6da31953e5d8e84b3964efb100b5a`. O `christmas-video.mp4.b64` (v4, luma-key) não é mais carregado. |
+| `christmas-video-alpha.mp4.b64` | Vídeo de Natal v5 em base64 (texto) — v4 com alpha de verdade, empacotado RGB+alpha (ver "VÍDEO TRANSPARENTE + WORLD LOCK (v5)" abaixo). SHA256 do MP4 v5: `f314b80d66b709ca98a6a0ddf81b0a6929063e90adaa05082e8c68f612e9728b`. Em v6 o mesmo vídeo foi reenquadrado a 75% (ver abaixo); SHA256 do MP4 v6: `75eaeae0bb1c542d304837a5f71d673ae4c6da31953e5d8e84b3964efb100b5a`. Em v7 o vídeo foi SUBSTITUÍDO por um render 3D com alpha nativo (ver abaixo); SHA256 do MP4 v7: `c830086d461b55ad019ef689427d236b7d35b0f94d33a2b942c2b59b3d7de1bc` (631 KB). O `christmas-video.mp4.b64` (v4, luma-key) não é mais carregado. |
 | `christmas-video.mp4` | Vídeo de Natal v4 (2026-12-08): arte nova do zero, feita com o prompt exato do usuário — Papai Noel sai da chaminé, cai, levanta, abre o presente com partículas douradas, textos "MERRY CHRISTMAS" (topo) e "FELIZ NATAL" (embaixo) compostos em pós-produção. H.264 720x1280, 10 s, 2,4 MB, sem áudio. Versões anteriores em `christmas-video-v3.mp4` (v3) e `christmas-video-v1-original.mp4` (vídeo original do usuário, só local). Vai ao repo o .b64. |
 | `models/santa-claus.glb.b64` | Papai Noel 3D em base64 — NÃO é mais usado na cena (substituído pelo vídeo); arquivo mantido no repo. |
 | `ancora-dalme-vision.mind` | Alvo MindAR compilado a partir da âncora PREMIUM (597.599 bytes, 1 alvo, 1024×1024). |
@@ -39,6 +39,75 @@ painel, sem foto, sem moldura da Muse.
   coração vermelho pulsando dentro da bolha real + texto grande **"I love you"**.
 - Para trocar o tema do QR, basta trocar o parâmetro `?tema=` no link e gerar
   o QR de novo. A âncora impressa é a mesma o ano todo.
+
+## v7 — RENDER 3D COM ALPHA NATIVO, SEM SEGMENTAÇÃO (2026-12-09)
+
+O usuário disse (2026-12-09 00:29): "E ainda tem muitas falhas no
+vídeo pelo fato de você tirar o fundo do vídeo" + "Eu quero
+perfeição". Ele tinha razão: a segmentação quadro a quadro do vídeo
+v4 (u2net + luma) criava buracos, bordas e partes sumindo — remendo,
+não perfeição. E reforçou (00:30): "E o vídeo tem que rodar sem
+ficar falhando" — tocar do início ao fim sem engasgar, piscar ou
+travar no meio.
+
+**Mudança de abordagem — transparência nativa, sem tirar fundo de
+nada:** o vídeo v7 foi RENDERIZADO em 3D (Three.js, headless, 240
+quadros a 24 fps, 540×960) com o Papai Noel GLB, chaminé de tijolos,
+presente com tampa articulada, partículas douradas e textos em 3D —
+e o renderizador limpa o fundo com alpha 0. O PNG de cada quadro
+carrega um canal alpha VERDADEIRO (nada segmentado, nada com key).
+O MP4 empacotado é o mesmo formato da v5 (RGB 540 + máscara de alpha
+270, shader inalterado): SHA256 `c830086d…`, 631 KB, 10 s, sem áudio.
+WebM VP9 com alpha foi testado de novo e NÃO funciona: o ffmpeg
+anuncia `yuva420p` mas o arquivo sai `yuv420p` (alpha descartado) —
+confirmado pela 2ª vez. O MP4 empacotado é o formato que vai ao ar
+porque toca liso em tudo, incluindo Safari.
+
+**A história (prompt exato do usuário):** 0–1 s só a chaminé;
+1–2 s o Papai Noel sai da chaminé; 2–3 s ele cai para frente de
+forma cômica; 3–4 s ele se levanta; 4–5,5 s o presente sobe até as
+mãos dele; 5,5–7 s a tampa abre e as partículas douradas explodem;
+7–7,5 s "MERRY CHRISTMAS" e "FELIZ NATAL" aparecem em dourado;
+7,5–10 s quadro final parado para o print. Câmera fixa, sem cortes,
+sem zoom, sem tapete (base é o drink), sem bolha virtual. Textos
+compostos no render (caligrafia dourada, ortografia exata, com
+margem — nunca cortados).
+
+**Limite honesto do v7:** o Papai Noel é o modelo GLB gratuito (o
+mesmo rejeitado em AR em 2026-12-07 por ser rígido, braços
+estendidos) — no render, com luz cinematográfica e enquadramento
+controlado, ele fica bem melhor que no AR, mas continua sendo um
+boneco 3D, não o Papai Noel expressivo de IA do vídeo v4. A troca
+consciente é: perfeição técnica (alpha verdadeiro, zero falhas,
+quadro exato) em vez da expressividade da IA com fundo removido por
+segmentação (que falhava). Se o usuário preferir o Papai Noel de IA,
+a alternativa é voltar ao vídeo original COM o fundo preto,
+apresentado como um quadro limpo, sem key — sem falhas, mas com
+fundo visível.
+
+**Reprodução sem falhar (v7):** a textura é anexada UMA vez
+(`videoAttached`) e o `play()` só é chamado quando o vídeo está
+pausado — o `checkVideoVisible` chamava `play()` a cada 200 ms num
+vídeo já tocando, o que no iOS pode interromper o decode e fazer o
+vídeo engasgar/piscar. O vídeo toca uma vez, contínuo, e congela no
+quadro final. Prova headless: 12 amostras de `currentTime` a cada
+250 ms avançando ~0,252 s por amostra, sem voltar a 0 e sem pausas.
+
+**Prova headless (bibliotecas reais, teste v7):** ALL TESTS PASSED,
+zero erros de JS — plano 0,2 × 0,35 (2,4 × 4,2 cm), filtro
+0,25/0,03, `#bubbleGroup` filho direto do `#target`, vídeo toca após
+`targetFound`, ao mover o alvo a cena segue o alvo, perda breve não
+esconde nem pausa, vídeo congela no final (t=10, `ended`). Quadro
+final conferido em render sobre cinza e escuro
+(`dalme-vision-render-v7-final-grey.png` /
+`-dark.png`): textos inteiros com margem, Papai Noel inteiro, botas
+pretas sólidas, cantos transparentes (alpha ~0,01), centro sólido
+(~0,91).
+
+**Não testado:** câmera ao vivo + detecção da âncora de 3 cm no copo
+no iPhone real — não há câmera neste ambiente. Teste do usuário
+decide: fechar a aba, escanear o QR de novo, âncora impressa em papel
+fosco, luz boa, celular parado a 25–30 cm.
 
 ## v6 — PLANO MENOR + MARGEM NO VÍDEO + FIM DO PISCAR (2026-12-09)
 

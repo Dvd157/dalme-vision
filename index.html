@@ -512,7 +512,13 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
   // video element did not exist yet when the anchor was found), this
   // is what recovers it — the old code attempted play() exactly once.
   function attemptPlay() {
-    if (!xmasVideoEl || xmasVideoEl.ended) return;
+    // v7: only call play() when the video is actually paused. Calling
+    // play() every 200 ms on a playing video is a no-op in theory, but
+    // on iOS it can interrupt the decode pipeline and make playback
+    // stutter / drop to black for a frame. The texture is attached
+    // ONCE (videoAttached guard in checkVideoVisible) and the video
+    // plays ONCE, start to finish, freezing on the final frame.
+    if (!xmasVideoEl || xmasVideoEl.ended || !xmasVideoEl.paused) return;
     try {
       var pr = xmasVideoEl.play();
       if (pr && pr.catch) pr.catch(function () {});
