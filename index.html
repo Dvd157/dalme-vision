@@ -99,27 +99,38 @@
  * with alpha in headless Chrome, but Safari's alpha-to-WebGL path
  * is unverified, so the packed-mask MP4 (H.264, plays everywhere
  * including Safari) is what ships.
- * TREMOR — WORLD LOCK (2026-12-08, v5): the OneEuro filter never
- * solved it with a 3 cm anchor in low light. Techniques compared:
- *  (a) WORLD LOCK (chosen): after ~1 s of continuous detection,
- *      ONE THREE.Object3D.attach() moves the scene group from the
- *      target to the scene root, freezing its world pose. The video
- *      keeps playing to the final frame; moving the phone afterwards
- *      cannot shake or grow the scene. "Scan again" re-parents it
- *      to the target. Unlike the 2026-12-08 smoother (scene read
- *      the target matrix EVERY frame and went invisible), this is a
- *      single attach, and it is proven headless: after lock, moving
- *      the target matrix does not move the scene's world position.
- *  (b) Heavier EMA smoothing of the target matrix: simulated — an
- *      EMA strong enough to cut the jitter leaves >300 ms lag and
- *      residual motion, and reintroduces the smoother failure mode.
- *      Discarded.
- *  (c) Gyro fusion (deviceorientation holds the pose between
+ * TREMOR — WORLD LOCK REMOVED (2026-12-09, v5.2, FINAL FIX):
+ * The world lock was WRONG and is removed completely. MindAR has
+ * NO world tracking (no SLAM): the A-Frame scene root is relative
+ * to the CAMERA, not to the room. Attaching the scene group to the
+ * scene root therefore pinned the animation TO THE PHONE — when
+ * the user moved the phone away from the anchor, Santa stayed
+ * glued to the screen instead of 3 cm above the anchor. That is
+ * exactly what the user reported on 2026-12-09 00:10 ("the
+ * animation is stuck on the phone, it doesn't stay 3 cm above
+ * the anchor"). The scene is a DIRECT CHILD of the target again,
+ * forever — as in v4, the version that worked (test 2026-12-08
+ * 22:12: no cropping, video playing).
+ * What is left for the tremor: MindAR's own OneEuro filter,
+ * tightened to filterMinCF: 0.35; filterBeta: 0.05 (from 0.5/0.1)
+ * — more smoothing, still inside MindAR, no new layer. A local
+ * counter-offset damper was evaluated and NOT shipped: any damper
+ * that reads the target matrix every frame to cancel jitter is
+ * the same failure mode as the 2026-12-08 smoother that made the
+ * scene invisible. Honest limit: with a 3 cm anchor in low light
+ * some mild jitter may remain — but the scene stays anchored
+ * 3 cm above the anchor, visible and playing, which is better
+ * than a "shake-free" scene glued to the phone.
+ *  (a) Heavier EMA smoothing of the target matrix: simulated —
+ *      an EMA strong enough to cut the jitter leaves >300 ms lag
+ *      and residual motion, and reintroduces the smoother failure
+ *      mode. Discarded.
+ *  (b) Gyro fusion (deviceorientation holds the pose between
  *      tracking frames): needs an iOS permission gesture, drifts,
  *      and cannot be proven headless. Discarded.
- *  (d) Bigger anchor: would reduce jitter, but the user requires
+ *  (c) Bigger anchor: would reduce jitter, but the user requires
  *      a 3 cm print. Diagnostic only, not a code fix.
- *  (e) Switching tracker (AR.js etc.): worse tracking than
+ *  (d) Switching tracker (AR.js etc.): worse tracking than
  *      MindAR, no benefit. Discarded.
  * Cropping is bounded by the SMALL video plane (3.4 x 6.0 cm —
  * when the 3 cm anchor fills the 62vmin scan frame, the visible
@@ -132,7 +143,7 @@
  * sparkles float IN FRONT of the plane in 3D.
  */
 window.DALME_SCENE_HTML = `  <a-scene id="scene"
-    mindar-image="imageTargetSrc: __MIND_URL__; autoStart: false; uiLoading: no; uiError: no; uiScanning: no; maxTrack: 1; filterMinCF: 0.5; filterBeta: 0.1; missTolerance: 10;"
+    mindar-image="imageTargetSrc: __MIND_URL__; autoStart: false; uiLoading: no; uiError: no; uiScanning: no; maxTrack: 1; filterMinCF: 0.35; filterBeta: 0.05; missTolerance: 10;"
     embedded color-space="sRGB"
     renderer="colorManagement: true, physicallyCorrectLights: true"
     vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
@@ -263,9 +274,9 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
   // loaded, BEFORE the video existed. If the anchor was found before
   // the 2.9 MB base64 video finished downloading, onFound ran with
   // xmasVideoEl === null, so play() was never attempted, nothing ever
-  // retried it, and the world lock still fired after 1 s — leaving
-  // the page stuck on "Loading animation…" forever, with the lock
-  // button visible and no video. The fix:
+  // retried it, and the (now removed) world lock still fired after
+  // 1 s — leaving the page stuck on "Loading animation…" forever.
+  // The fix:
   //  (a) the camera button stays disabled until the video is READY
   //      (alpha, or the v4 fallback below) — the user can never tap
   //      "Open camera" before the video exists;
@@ -275,6 +286,9 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
   //      animation is always visible instead of stuck loading;
   //  (c) play() is retried while the target is found (see
   //      attemptPlay / checkVideoVisible), never attempted once.
+  //  NOTE (v5.2): the "world lock" mentioned in the old v5 text
+  //  is REMOVED — see the header comment. There is no lock at all
+  //  anymore; the scene stays a direct child of the target.
   var fallbackMode = false, videoSettled = false;
   function makeVideoEl(url) {
     var el = document.createElement('video');
@@ -521,50 +535,14 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     }, 200);
   }
 
-  // WORLD LOCK (v5): after ~1 s of continuous detection, the scene
-  // group is moved from the target to the scene root with ONE
-  // THREE.Object3D.attach(), freezing its world pose. After that the
-  // tracker can shake all it wants — the scene does not move, grow
-  // or shrink. The video keeps playing to the final frame. If the
-  // target is lost after the lock, the scene stays visible.
-  // This is NOT the 2026-12-08 smoother (which read the target
-  // matrix every frame and made the scene invisible): a single
-  // attach, proven headless — after lock, moving the target matrix
-  // does not move the scene's world position.
-  var locked = false, lockTimer = null;
+  // "Scan again" / "Try again" button: NOT a lock button anymore
+  // (v5.2: the world lock is removed — see the header comment).
+  // It only appears after a failed video load (see
+  // checkVideoVisible) as "Try again": it re-attaches the texture
+  // and retries play(). The scene is always a direct child of the
+  // target and always follows the anchor.
   var btnRescan = document.querySelector('#btnRescan');
-  function doLock() {
-    if (locked || !found || !bubble || !scene) return;
-    try {
-      scene.object3D.updateMatrixWorld(true);
-      scene.object3D.attach(bubble.object3D);
-      locked = true;
-      if (btnRescan) btnRescan.style.display = 'block';
-      if (scan) scan.style.display = 'none';
-    } catch (e) {
-      if (window.console) console.log('[dalme-vision] world lock failed:', e);
-    }
-  }
-  function doUnlock() {
-    if (!locked) return;
-    try {
-      target.object3D.attach(bubble.object3D);
-    } catch (e) {}
-    locked = false;
-    found = false;
-    if (lockTimer) { clearTimeout(lockTimer); lockTimer = null; }
-    bubble.setAttribute('position', '0 1.6 0.05');
-    bubble.setAttribute('scale', '0.001 0.001 0.001');
-    bubble.removeAttribute('animation');
-    if (btnRescan) btnRescan.style.display = 'none';
-    if (scan) { scan.style.display = 'block'; scan.classList.remove('found'); }
-    statusEl.textContent = 'Point at the Dalme Vision anchor';
-  }
   if (btnRescan) btnRescan.addEventListener('click', function () {
-    if (locked) { btnRescan.textContent = 'Scan again'; doUnlock(); return; }
-    // Not locked: this button is the "Try again" retry after a
-    // failed video load (see checkVideoVisible). Re-attach and
-    // retry playing; the status loop reports the outcome honestly.
     attachVideoTexture();
     attemptPlay();
     if (found) checkVideoVisible();
@@ -574,7 +552,6 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
 
   function onFound() {
     if (lostTimer) { clearTimeout(lostTimer); lostTimer = null; }
-    if (locked) { found = true; return; } // already locked: keep showing
     found = true;
     scan.classList.add('found');
     if (tema === 'namorados') {
@@ -592,33 +569,9 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
       // did not exist yet at detection time.
       attemptPlay();
     }
-    // Arm the world lock: 1 s of continuous detection, then freeze —
-    // BUT only once the video is actually playing (Christmas theme).
-    // In v5 the lock fired 1 s after detection even when the video
-    // had never loaded, freezing a blank scene and showing
-    // "Scan again" with nothing to see. If the video is not visible
-    // yet, re-check every 500 ms for up to 10 s; after that, do not
-    // lock a blank scene — checkVideoVisible already shows the
-    // honest "tap to retry" status.
-    if (!lockTimer) {
-      var lockTries = 0;
-      var tryLock = function () {
-        lockTimer = null;
-        if (!found || locked) return;
-        if (tema === 'natal' && !videoVisible()) {
-          lockTries++;
-          if (lockTries < 20) { lockTimer = setTimeout(tryLock, 500); return; }
-          return; // never lock a blank Christmas scene
-        }
-        doLock();
-      };
-      lockTimer = setTimeout(tryLock, 1000);
-    }
   }
   function onLost() {
-    if (locked) return; // locked scene stays visible without the target
     if (xmasVideoEl && !xmasVideoEl.ended) { try { xmasVideoEl.pause(); } catch (e) {} }
-    if (lockTimer) { clearTimeout(lockTimer); lockTimer = null; }
     if (lostTimer) return;
     // Hysteresis: hold the scene 1 s. If the target comes back in
     // that time, the scene stays visible without flickering.
@@ -644,7 +597,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
       return {
         mindReady: mindReady, videoReady: videoReady, videoAttached: videoAttached,
         videoSettled: videoSettled, fallbackMode: fallbackMode,
-        sceneLoaded: sceneLoaded, started: started, found: found, locked: locked,
+        sceneLoaded: sceneLoaded, started: started, found: found,
         videoTime: xmasVideoEl ? xmasVideoEl.currentTime : null,
         videoPaused: xmasVideoEl ? xmasVideoEl.paused : null,
         videoEnded: xmasVideoEl ? xmasVideoEl.ended : null,
@@ -670,14 +623,15 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
       return [v.x, v.y, v.z].map(function (n) { return +n.toFixed(4); });
     },
     // Move the target in the world (simulates tracking jitter / the
-    // user moving the phone). After the world lock, the bubble's
-    // world position must NOT change when this is called.
+    // user moving the phone). The bubble is a direct child of the
+    // target, so its world position MUST move with the target —
+    // that is the proof the scene is anchored to the anchor and
+    // NOT pinned to the camera/phone (the v5 world-lock bug).
     moveTarget: function (x, y, z) {
       target.object3D.position.set(x, y, z);
       target.object3D.updateMatrixWorld(true);
       scene.object3D.updateMatrixWorld(true);
     },
-    unlock: function () { doUnlock(); }
   };
 
   // ONE tap opens the camera — never on load (iOS records a refusal

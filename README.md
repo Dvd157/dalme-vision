@@ -29,15 +29,57 @@ painel, sem foto, sem moldura da Muse.
   empacotado, sem luma-key — botas e cinto pretos ficam sólidos) — só a
   cena aparece, flutuando dentro da bolha real do cliente. **Sem bolha
   virtual, sem GLB, sem cena procedural.** O vídeo toca 1 vez e congela
-  no quadro final ("Merry Christmas") para o cliente tirar print. Depois
-  de ~1 s de detecção a cena trava no mundo (world lock) e não treme
-  mais. Plano de vídeo 3,4 × 6,0 cm, com estrelinhas douradas cintilando
+  no quadro final ("Merry Christmas") para o cliente tirar print. A cena
+  é filha direta da âncora e fica 3 cm acima dela, seguindo a âncora
+  (o world lock foi REMOVIDO em v5.2 — ver abaixo). Plano de vídeo
+  3,4 × 6,0 cm, com estrelinhas douradas cintilando
   ao redor e uma estrela cadente a cada ~6 s (brilho natalino em AR, fora
   do vídeo).
 - Dia dos Namorados: `https://dvd157.github.io/dalme-vision/?tema=namorados` —
   coração vermelho pulsando dentro da bolha real + texto grande **"I love you"**.
 - Para trocar o tema do QR, basta trocar o parâmetro `?tema=` no link e gerar
   o QR de novo. A âncora impressa é a mesma o ano todo.
+
+## WORLD LOCK REMOVIDO — v5.2 (2026-12-09, FINAL FIX)
+
+O usuário testou a v5.1 e disse (2026-12-09 00:10): "Agora a animação
+está presa no celular, não fica 3 cm em cima da ancora." Ele tinha
+razão, e o world lock era o culpado — admitido aqui, sem rodeio:
+
+- O MindAR **não tem tracking de mundo (sem SLAM)**. A "raiz da cena"
+  do A-Frame/MindAR é relativa **à câmera**. Ao desanexar o grupo da
+  cena do alvo e dar `attach` na raiz, a cena ficou presa **à câmera /
+  ao celular**: ao afastar o celular da âncora, o Papai Noel continuava
+  grudado na tela. O world lock "resolveu" o tremor criando um problema
+  pior — a cena não ficava mais 3 cm acima da âncora.
+- **Removido completamente:** `doLock`, `doUnlock`, `lockTimer`,
+  `locked`, botão "Scan again" como botão de lock. O botão só aparece
+  agora como "Try again" depois de uma falha de carregamento do vídeo.
+  A cena (`#bubbleGroup`) volta a ser **filha direta do `#target`**,
+  para sempre — como na v4, a versão que funcionava.
+- **Tremor:** fica só o filtro OneEuro do próprio MindAR, apertado
+  para `filterMinCF: 0.35; filterBeta: 0.05` (era 0.5/0.1). Um
+  amortecedor local por contra-deslocamento foi avaliado e NÃO foi
+  enviado: qualquer amortecedor que lê a matriz do alvo a cada quadro
+  é o mesmo modo de falha do smoother de 2026-12-08, que deixou a cena
+  invisível. Limite honesto: com âncora de 3 cm e luz baixa, um tremor
+  leve pode restar — mas a cena fica ancorada, visível e tocando.
+- **Mantido:** vídeo alpha v5 (botas pretas sólidas), correção v5.1 de
+  carregamento (botão só habilita com vídeo pronto, play retentado,
+  fallback para v4, erro honesto), enquadramento 3,4 × 6,0 cm sem
+  corte, textos com margem, sem tapete (base é o drink), sem bolha
+  virtual, âncora premium intocada.
+- **Prova headless (bibliotecas reais, teste v5.2):** ALL TESTS PASSED,
+  zero erros de JS — página carrega (mind/video/scene prontos), vídeo
+  alpha toca após `targetFound` (t=0,8 s, status "Merry Christmas!"),
+  `#bubbleGroup` tem como pai o `#target` (mesmo UUID), ao mover o
+  alvo a cena **segue o alvo** (delta 0,3/0,2/0,3 — prova de que NÃO
+  está presa à câmera), após `targetLost` a cena some em ~1 s, o
+  vídeo congela no quadro final (t=10, `ended`).
+- **Não testado:** câmera ao vivo + detecção da âncora de 3 cm no copo
+  no iPhone real — não há câmera neste ambiente. Teste do usuário
+  decide: fechar a aba, escanear o QR de novo, âncora impressa em
+  papel fosco, luz boa, celular parado a 25–30 cm.
 
 ## RECONSTRUÇÃO TOTAL (2026-12-08) — versão limpa, a partir do zero
 
