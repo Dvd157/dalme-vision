@@ -327,3 +327,33 @@ desconectados). O link de arquivo da Muse serve o arquivo como download
 (`application/octet-stream`, expira em 48h) e **não** serve como página ao
 vivo com câmera — por isso ele não foi usado como link final. O pacote acima
 é o deploy real: basta subir os 2 arquivos no `vision.dalme.com.br`.
+
+## Revert urgente 2026-12-08 — a cena ficou invisível no iPhone
+
+No teste real do usuário (2026-12-08 21:00), o `targetFound` disparava
+(status "Merry Christmas!"), a âncora ficava 17 s centralizada na mira e
+**nada aparecia** — nem o vídeo, nem as estrelinhas. Causa: a correção do
+tremor de 2026-12-07 tinha separado a cena do alvo (`#smoothAnchor`, irmã
+do `#target`, com o componente `dalme-smoother` lendo a matriz do alvo e
+interpolando). Com a cena filha direta do alvo, o vídeo aparecia (tremendo
+e cortado, mas aparecia). Correção aplicada:
+- Cena (`bubbleGroup` com o plano do vídeo, estrelinhas, estrela cadente e
+  tema Namorados) voltou a ser **filha direta do `#target`**
+  (`mindar-image-target`). `#smoothAnchor` e `dalme-smoother` removidos.
+  Suavização do tremor fica SÓ no filtro OneEuro do MindAR
+  (`filterMinCF: 0.5; filterBeta: 0.1; missTolerance: 10`).
+- **Desbloqueio do vídeo no iOS:** `video.play()` no `targetFound` não é
+  um gesto do usuário e o Safari pode bloquear. Agora, no toque do botão
+  "Open camera" (que É um gesto), o vídeo toca e pausa em 0 para destravar;
+  no `targetFound` o play é de verdade.
+- **Fallback para a cena nunca ficar vazia:** `christmas-poster.jpg`
+  (quadro final do vídeo, 9,6 s, "Merry Christmas") é carregado em paralelo
+  como `christmas-poster.jpg.b64`. Se a textura de vídeo falhar, o poster
+  aparece no plano com o mesmo luma-key. `attachVideoTexture()` agora tem
+  retry (até 12 tentativas) em vez de retornar silenciosamente uma vez só.
+- **Status honesto:** no `targetFound` o status fica "Loading animation…"
+  e só muda para "Merry Christmas!" quando o vídeo está realmente tocando
+  (ou congelado no quadro final) ou o poster está no ar.
+- Plano do vídeo (3,4x6 cm, Y 1,6), luma-key, estrelinhas + estrela cadente,
+  tudo em inglês, histerese de 1 s, pré-aquecimento, âncora premium e
+  `.mind.b64` intocados.

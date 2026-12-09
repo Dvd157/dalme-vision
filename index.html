@@ -89,12 +89,14 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
          parecer dentro da bolha REAL que o cliente fez no copo (sem
          bolha virtual). Escala 4x, para a cena manter ~8 cm de largura
          mesmo com a ancora pequena. -->
-    <!-- Alvo vazio: so dispara targetFound/targetLost. A cena NAO e filha
-         dele, para o tremor do rastreamento nao passar direto para o
-         video: a pose do alvo e lida, suavizada (componente
-         dalme-smoother) e aplicada em #smoothAnchor, irmao do alvo. -->
-    <a-entity id="target" mindar-image-target="targetIndex: 0"></a-entity>
-    <a-entity id="smoothAnchor" dalme-smoother="target: #target" visible="false">
+    <!-- Alvo 0: a cena E filha DIRETA do alvo (revert 2026-12-08). A
+         versao com #smoothAnchor (cena irma do alvo, pose suavizada
+         por componente dalme-smoother) deixava a cena INVISIVEL no
+         iPhone mesmo com targetFound disparado ("Merry Christmas!"
+         no status e nada na tela por 17 s). Suavizacao agora SO pelo
+         filtro OneEuro do MindAR (filterMinCF 0.5 / filterBeta 0.1),
+         que nao separa a cena do alvo. -->
+    <a-entity id="target" mindar-image-target="targetIndex: 0">
       <!-- ============ GRUPO DA CENA (comum aos temas) ============
            SEM BOLHA VIRTUAL: a bolha e a bolha REAL que o cliente faz no
            copo. Aqui aparece so a cena, flutuando acima da ancora,
@@ -263,73 +265,98 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
   // ficam opacos. AdditiveBlending foi DESCARTADO: testado sobre
   // fundo claro, ele deixa o Papai Noel fantasma (soma ~0 sobre
   // branco). O luma-key funciona sobre fundo claro E escuro.
+  // Poster do quadro final do video (frame 9.6 s, "Merry Christmas"):
+  // se a textura de video falhar, a cena NUNCA fica vazia — o poster
+  // aparece no lugar, com o mesmo luma-key. Carregado em paralelo.
+  var posterTexture = null, posterImage = null, posterReady = false, videoAttached = false, posterAttached = false, attachAttempts = 0;
+  var posterPromise = (async function () {
+    try {
+      var presp = await fetch('./christmas-poster.jpg.b64');
+      if (!presp.ok) throw new Error('HTTP ' + presp.status);
+      var pb64 = (await presp.text()).replace(/\s+/g, '');
+      var pbin = atob(pb64);
+      var pbytes = new Uint8Array(pbin.length);
+      for (var pi = 0; pi < pbin.length; pi++) pbytes[pi] = pbin.charCodeAt(pi);
+      var purl = URL.createObjectURL(new Blob([pbytes], { type: 'image/jpeg' }));
+      await new Promise(function (res, rej) {
+        var img = new Image();
+        img.onload = function () {
+          // Guarda so a imagem: a THREE.Texture e criada LAZY em
+          // attachVideoTexture(), quando a cena ja carregou e o THREE
+          // existe com certeza (criar aqui falhava no headless porque
+          // o onload do poster disparava antes do A-Frame expor THREE).
+          posterImage = img;
+          posterReady = true;
+          res();
+        };
+        img.onerror = function () { res(); };
+        img.src = purl;
+      });
+      if (sceneLoaded) attachVideoTexture();
+    } catch (e) {
+      if (window.console) console.log('[dalme-vision] Christmas poster did not load:', e);
+    }
+  })();
+  // Aplica o video (ou o poster, como fallback) como textura com luma-key
+  // no plano de Natal. Luma-key validado em Python sobre o quadro final:
+  // fundo preto (luma < 0.035) some; Papai Noel/presentes/texto
+  // (luma > 0.13) ficam opacos. AdditiveBlending foi DESCARTADO: testado
+  // sobre fundo claro, ele deixa o Papai Noel fantasma. O luma-key
+  // funciona sobre fundo claro E escuro.
+  // RETRY: se a mesh ainda nao existir (A-Frame ainda nao montou o plano)
+  // ou o video ainda nao estiver pronto, tenta de novo em vez de retornar
+  // silenciosamente uma vez so — era um dos motivos da cena ficar vazia.
+  function setPlaneMaterial(tex) {
+    var plane = document.querySelector('#xmasVideoPlane');
+    var mesh = plane && plane.getObject3D('mesh');
+    if (!mesh) return false;
+    mesh.material = new window.THREE.ShaderMaterial({
+      uniforms: { map: { value: tex } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec2 uv = vUv * 0.90 + 0.05; vec4 c = texture2D(map, uv); float l = dot(c.rgb, vec3(0.299, 0.587, 0.114)); float a = smoothstep(0.035, 0.13, l); gl_FragColor = vec4(c.rgb, a); }',
+      transparent: true,
+      side: window.THREE.DoubleSide,
+      depthWrite: false
+    });
+    mesh.material.needsUpdate = true;
+    return true;
+  }
   function attachVideoTexture() {
     var plane = document.querySelector('#xmasVideoPlane');
-    if (!plane || !xmasVideoEl || !window.THREE) return;
+    if (!plane || !window.THREE) { if (attachAttempts < 12) { attachAttempts++; setTimeout(attachVideoTexture, 500); } return; }
     var mesh = plane.getObject3D('mesh');
-    if (!mesh) return;
+    if (!mesh) { if (attachAttempts < 12) { attachAttempts++; setTimeout(attachVideoTexture, 500); } return; }
     try {
-      var tex = new window.THREE.VideoTexture(xmasVideoEl);
-      tex.colorSpace = window.THREE.SRGBColorSpace;
-      tex.minFilter = window.THREE.LinearFilter;
-      tex.magFilter = window.THREE.LinearFilter;
-      mesh.material = new window.THREE.ShaderMaterial({
-        uniforms: { map: { value: tex } },
-        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec2 uv = vUv * 0.90 + 0.05; vec4 c = texture2D(map, uv); float l = dot(c.rgb, vec3(0.299, 0.587, 0.114)); float a = smoothstep(0.035, 0.13, l); gl_FragColor = vec4(c.rgb, a); }',
-        transparent: true,
-        side: window.THREE.DoubleSide,
-        depthWrite: false
-      });
-      mesh.material.needsUpdate = true;
+      if (xmasVideoEl && xmasVideoEl.readyState >= 2) {
+        var tex = new window.THREE.VideoTexture(xmasVideoEl);
+        tex.colorSpace = window.THREE.SRGBColorSpace;
+        tex.minFilter = window.THREE.LinearFilter;
+        tex.magFilter = window.THREE.LinearFilter;
+        if (setPlaneMaterial(tex)) { videoAttached = true; posterAttached = false; return; }
+      }
+      // Video ainda nao pronto: poster como fallback, e tenta o video depois.
+      if (posterReady && posterImage && !posterTexture) {
+        try {
+          posterTexture = new window.THREE.Texture(posterImage);
+          posterTexture.colorSpace = window.THREE.SRGBColorSpace;
+          posterTexture.needsUpdate = true;
+        } catch (e) { if (window.console) console.log('[dalme-vision] poster texture failed:', e); }
+      }
+      if (posterReady && posterTexture) {
+        if (setPlaneMaterial(posterTexture)) { posterAttached = true; if (attachAttempts < 12) { attachAttempts++; setTimeout(attachVideoTexture, 800); } return; }
+      }
+      if (attachAttempts < 12) { attachAttempts++; setTimeout(attachVideoTexture, 500); }
     } catch (e) {
       if (window.console) console.log('[dalme-vision] attachVideoTexture failed:', e);
+      if (attachAttempts < 12) { attachAttempts++; setTimeout(attachVideoTexture, 500); }
     }
   }
-  // --- Suavizador de pose (correcao do tremor, 2026-12-07) ---
-  // O MindAR escreve a pose do alvo direto na matriz do objeto (matrixAutoUpdate=false),
-  // entao a pose e lida com matrix.decompose(). O componente abaixo, em #smoothAnchor,
-  // interpola (lerp posicao 0.18 / slerp rotacao 0.18 por quadro) a pose do alvo e
-  // aplica na ancora suavizada; a cena e filha dela, nao do alvo. No primeiro
-  // encontro a pose e copiada sem interpolar (sem voar da origem). Quando o alvo
-  // some, o componente segura a ultima pose boa (a histerese de 1 s esconde a cena).
-  // Isso se soma ao filtro OneEuro do MindAR (filterMinCF 0.5 / filterBeta 0.1):
-  // o padrao do MindAR (minCF 0.001, beta 1000) praticamente desliga a suavizacao,
-  // porque qualquer movimento eleva o cutoff para ~1000 Hz.
-  if (window.AFRAME && !window.AFRAME.components['dalme-smoother']) {
-    window.AFRAME.registerComponent('dalme-smoother', {
-      schema: { target: { type: 'selector' } },
-      init: function () {
-        this.smoothPos = new window.THREE.Vector3();
-        this.smoothQuat = new window.THREE.Quaternion();
-        this.tmpPos = new window.THREE.Vector3();
-        this.tmpQuat = new window.THREE.Quaternion();
-        this.tmpScale = new window.THREE.Vector3();
-        this.ready = false;
-      },
-      reset: function () { this.ready = false; this.el.object3D.visible = false; },
-      tick: function () {
-        var t = this.data.target;
-        if (!t || !t.object3D || !t.object3D.visible) return;
-        var m = t.object3D.matrix;
-        if (!m || (m.elements[0] === 0 && m.elements[5] === 0 && m.elements[10] === 0)) return;
-        m.decompose(this.tmpPos, this.tmpQuat, this.tmpScale);
-        if (!isFinite(this.tmpPos.x + this.tmpPos.y + this.tmpPos.z)) return;
-        if (!this.ready) {
-          this.smoothPos.copy(this.tmpPos);
-          this.smoothQuat.copy(this.tmpQuat);
-          this.ready = true;
-          this.el.object3D.visible = true;
-        } else {
-          this.smoothPos.lerp(this.tmpPos, 0.18);
-          this.smoothQuat.slerp(this.tmpQuat, 0.18);
-        }
-        this.el.object3D.position.copy(this.smoothPos);
-        this.el.object3D.quaternion.copy(this.smoothQuat);
-        this.el.object3D.scale.set(1, 1, 1);
-      }
-    });
-  }
+  // --- Suavizador de pose REMOVIDO (revert 2026-12-08) ---
+  // O componente dalme-smoother + #smoothAnchor deixavam a cena invisivel
+  // no iPhone (targetFound disparava, status "Merry Christmas!", e nada
+  // aparecia). A suavizacao do tremor fica SO no filtro OneEuro do MindAR
+  // (filterMinCF 0.5 / filterBeta 0.1 no mindar-image), que nao separa a
+  // cena do alvo. Nao reintroduzir um irmao suavizado da cena.
   document.querySelector('#ar').innerHTML = window.DALME_SCENE_HTML.replace('__MIND_URL__', mindUrl);
   if (btn0) { btn0.disabled = false; btn0.textContent = 'Open camera'; }
   // --- PRE-AQUECIMENTO (antes do toque; nao bloqueia o botao) ---
@@ -392,7 +419,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     document.querySelector('#themeNatal').setAttribute('visible', tema === 'natal');
     document.querySelector('#themeLove').setAttribute('visible', tema === 'namorados');
     sceneLoaded = true;
-    if (xmasVideoReady) attachVideoTexture();
+    attachVideoTexture();
     buildParticles();
   });
 
@@ -472,20 +499,44 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     statusEl.textContent = 'Point at the Dalme Vision anchor';
     bubble.setAttribute('scale', '0.001 0.001 0.001');
     bubble.removeAttribute('animation');
-    var sa = document.querySelector('#smoothAnchor');
-    if (sa) {
-      sa.setAttribute('visible', false);
-      var comp = sa.components && sa.components['dalme-smoother'];
-      if (comp && comp.reset) comp.reset();
-    }
+    if (videoStatusTimer) { clearInterval(videoStatusTimer); videoStatusTimer = null; }
+  }
+  // So confirma "Merry Christmas!" quando o video esta realmente visivel:
+  // tocando (currentTime avancando) ou congelado no quadro final (ended),
+  // ou com o poster de fallback anexado. Senao, fica em "Loading animation…".
+  var videoStatusTimer = null;
+  function checkVideoVisible() {
+    if (videoStatusTimer) clearInterval(videoStatusTimer);
+    var tries = 0;
+    videoStatusTimer = setInterval(function () {
+      tries++;
+      var visible = posterAttached ||
+        (xmasVideoEl && (xmasVideoEl.ended || (xmasVideoEl.currentTime > 0.05 && !xmasVideoEl.paused)));
+      if (visible) {
+        clearInterval(videoStatusTimer); videoStatusTimer = null;
+        if (found && tema === 'natal') statusEl.textContent = 'Merry Christmas!';
+      } else if (tries > 25) {
+        // Video nao destravou mesmo com retry/poster: nao fingir que esta
+        // pronto. Mantem "Loading animation…" e tenta anexar de novo.
+        clearInterval(videoStatusTimer); videoStatusTimer = null;
+        attachVideoTexture();
+      }
+    }, 200);
   }
   target.addEventListener('targetFound', function () {
     if (lostTimer) { clearTimeout(lostTimer); lostTimer = null; }
     found = true;
-    var sa0 = document.querySelector('#smoothAnchor');
-    if (sa0) sa0.setAttribute('visible', true);
     scan.classList.add('found');
-    statusEl.textContent = tema === 'namorados' ? "Happy Valentine's Day!" : 'Merry Christmas!';
+    // Status HONESTO (revert 2026-12-08): nao mostrar "Merry Christmas!"
+    // so porque o alvo foi encontrado — o usuario viu o status mudar e
+    // nada aparecer por 17 s. So mostrar quando o video estiver realmente
+    // tocando/visivel (ou o poster de fallback estiver no ar).
+    if (tema === 'namorados') {
+      statusEl.textContent = "Happy Valentine's Day!";
+    } else {
+      statusEl.textContent = 'Loading animation…';
+      checkVideoVisible();
+    }
     bubble.setAttribute('animation', 'property: scale; to: 4 4 4; dur: 600; easing: easeOutBack');
     if (tema === 'natal' && xmasVideoEl) {
       // O video toca 1 vez; ao terminar, 'ended' pausa no ultimo
@@ -511,6 +562,17 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
   // (que o MindAR emite depois do dummyRun, antes de comecar a rastrear).
   btn.addEventListener('click', function () {
     if (started) return;
+    // DESBLOQUEIO DO VIDEO NO iOS (revert 2026-12-08): video.play() no
+    // targetFound NAO e um gesto do usuario e o Safari pode bloquear.
+    // Aqui, no toque do botao (que E um gesto), toca e pausa em 0 para
+    // destravar a reproducao; no targetFound o play e de verdade.
+    if (xmasVideoEl) {
+      try {
+        var up = xmasVideoEl.play();
+        if (up && up.then) up.then(function () { try { xmasVideoEl.pause(); xmasVideoEl.currentTime = 0; } catch (e2) {} }).catch(function () {});
+        else { try { xmasVideoEl.pause(); xmasVideoEl.currentTime = 0; } catch (e2) {} }
+      } catch (e) {}
+    }
     started = true;
     btn.disabled = true;
     setStep('Opening camera…');
