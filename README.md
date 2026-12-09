@@ -36,6 +36,40 @@ painel, sem foto, sem moldura da Muse.
 - Para trocar o tema do QR, basta trocar o parâmetro `?tema=` no link e gerar
   o QR de novo. A âncora impressa é a mesma o ano todo.
 
+## Lock — travar após detectar (2026-12-08)
+
+**Por que lock, e não só mais filtro:** com âncora de 3 cm, o rastreador
+move o plano a cada quadro (tremor) e a perspectiva faz o plano crescer e
+cortar ao aproximar — isso é física de AR, não falta de filtro. O filtro
+OneEuro (`filterMinCF 0.5 / filterBeta 0.1`) suaviza, mas não elimina.
+
+Depois de **~0,8 s de detecção contínua**, a cena **TRAVA**:
+- **Natal (vídeo):** o vídeo vira um overlay DOM fixo na tela — 68% da
+  largura, aspecto 9:16, `mix-blend-mode: screen` (o preto some, como o
+  luma-key do plano AR) e máscara radial que suaviza a borda dura do
+  quadro (a base de neve do vídeo deixava de parecer um prato plano).
+  Tamanho fixo = sem tremor e sem corte, não importa se o usuário
+  aproxima ou afasta o celular. A câmera ao vivo continua atrás.
+  O vídeo toca até o fim e trava no "Merry Christmas" para o print.
+- **Namorados (coração 3D):** a pose congela no mundo com um `attach`
+  único do THREE — diferente do `dalme-smoother` (que lia a matriz a
+  cada quadro e deixava a cena invisível no iPhone), aqui é um attach
+  só, depois dele nada mais atualiza a pose.
+- **Profundidade sem tremor:** parallax leve pela inclinação do celular
+  (deviceorientation, poucos graus; no iOS a permissão é pedida no toque
+  do botão "Open camera") + estrelinhas douradas em camada separada que
+  se movem mais que o vídeo + balanço sutil em CSS. Sem sensor, só o
+  balanço CSS já dá movimento.
+- **"Scan again":** destrava e volta a apontar para a âncora. O
+  rastreamento continua rodando atrás do lock (a câmera não para), só
+  a cena não segue mais o alvo; perder a âncora travado não esconde
+  nada. O status mostra "Locked — move your phone to see it".
+
+Validado em headless (chrome-headless-shell + CDP): lock liga o overlay
+com o vídeo tocando (blob URL, muted, `readyState` 4), "Scan again"
+destrava e restaura o status — zero erros de JS. O tremor/corte ao
+vivo no iPhone ainda depende do teste do usuário no Safari.
+
 ## Impressão da âncora
 
 - Imprimir com **3 cm de largura** e colar **vertical no copo, na boca do
