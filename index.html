@@ -8,15 +8,11 @@
 <meta http-equiv="Expires" content="0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Dalme Vision — AR Experience</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
   #ar { position: fixed; inset: 0; }
   a-scene { position: absolute; inset: 0; }
-  /* Mira de escaneamento */
   #scan { position: fixed; left: 50%; top: 46%; width: 62vmin; height: 62vmin;
     transform: translate(-50%, -50%); pointer-events: none; z-index: 5; }
   #scan .c { position: absolute; width: 44px; height: 44px; border: 4px solid #3cff8c; }
@@ -30,12 +26,10 @@
   @keyframes sweep { from { top: 10%; } to { top: 86%; } }
   #scan.found .c { border-color: #ffd76a; }
   #scan.found .line { display: none; }
-  /* Status */
   #status { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
     transform: translateX(-50%); z-index: 6; background: rgba(0,0,0,.62); color: #fff;
     padding: 10px 18px; border-radius: 999px; font-size: 15px; white-space: nowrap;
     border: 1px solid rgba(255,255,255,.25); }
-  /* Tela inicial: UM toque abre a camera (nunca pedir camera no load: o iOS grava a recusa) */
   #gate { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 18px; background: #05070a; color: #fff;
     text-align: center; padding: 24px; }
@@ -48,79 +42,14 @@
   #gateErr { display: none; color: #ffb3b3; font-size: 14px; line-height: 1.5; max-width: 320px; }
   #gateErr b { color: #fff; }
   #gateStep { display: none; color: #ffd76a; font-size: 14px; line-height: 1.5; max-width: 320px; }
-  /* Overlay travado (lock): depois de detectar a ancora por ~0,8 s, a
-     cena TRAVA numa posicao fixa na tela, em vez de seguir a ancora a
-     cada quadro. Sem isso, uma ancora de 3 cm a 10-15 cm SEMPRE treme
-     (cada quadro do rastreador move o plano) e corta (perspectiva: ao
-     aproximar, o plano cresce e sai da tela). Com o tamanho fixo na
-     tela, nao ha tremor nem corte — e o print fica inteiro e estavel. */
-  #lockOverlay { position: fixed; inset: 0; z-index: 7; display: none; pointer-events: none; }
-  #lockOverlay.on { display: block; }
-  #lockInner { position: absolute; left: 50%; top: 44%; width: min(68vw, 38vh); aspect-ratio: 9 / 16;
-    transform: translate(-50%, -50%); will-change: transform; }
-  #lockSway { position: absolute; inset: 0; animation: lockSway 7s ease-in-out infinite alternate; }
-  @keyframes lockSway { from { transform: rotate(-1.2deg) translateY(-2px); } to { transform: rotate(1.2deg) translateY(2px); } }
-  #lockGlow { position: absolute; left: 50%; top: 50%; width: 160%; height: 130%; transform: translate(-50%, -50%);
-    background: radial-gradient(ellipse at center, rgba(255, 200, 90, 0.28) 0%, rgba(255, 200, 90, 0.08) 45%, transparent 70%);
-    mix-blend-mode: screen; pointer-events: none; }
-  #lockMedia { position: absolute; inset: 0; }
-  #lockMedia video, #lockMedia img { width: 100%; height: 100%; object-fit: contain; display: block;
-    /* O video tem fundo preto: screen faz o preto sumir sobre a camera
-       ao vivo (igual ao luma-key do plano AR) e o branco da neve vira
-       luz. A mascara radial suaviza a borda dura do quadro do video —
-       sem ela, a base de neve do video parece um prato plano. */
-    mix-blend-mode: screen;
-    -webkit-mask-image: radial-gradient(ellipse 92% 90% at 50% 48%, #000 72%, transparent 98%);
-    mask-image: radial-gradient(ellipse 92% 90% at 50% 48%, #000 72%, transparent 98%); }
-  #lockStars { position: absolute; inset: -12%; pointer-events: none; will-change: transform; }
-  #lockStars .ls { position: absolute; width: 7px; height: 7px; border-radius: 50%;
-    background: radial-gradient(circle, #fff6d8 0%, #ffd76a 55%, transparent 75%);
-    animation: lockTwinkle 1.8s ease-in-out infinite alternate; }
-  #lockStars .ls:nth-child(2n) { animation-duration: 2.6s; }
-  #lockStars .ls:nth-child(3n) { animation-duration: 1.3s; }
-  @keyframes lockTwinkle { from { opacity: 0.35; transform: scale(0.7); } to { opacity: 1; transform: scale(1.25); } }
-  #lockShoot { position: absolute; left: -10%; top: 12%; width: 70px; height: 2px; border-radius: 2px;
-    background: linear-gradient(90deg, transparent, #ffe9a8, #fff);
-    transform: rotate(-18deg); opacity: 0; animation: lockShoot 6s ease-in-out infinite; }
-  @keyframes lockShoot { 0%, 82% { opacity: 0; transform: translateX(0) rotate(-18deg); }
-    88% { opacity: 1; } 96%, 100% { opacity: 0; transform: translateX(120%) rotate(-18deg); } }
-  #lockPill { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%);
-    z-index: 8; background: rgba(0,0,0,.62); color: #ffd76a; padding: 8px 16px; border-radius: 999px;
-    font-size: 13px; white-space: nowrap; border: 1px solid rgba(255,215,106,.45); display: none; }
-  #lockPill.on { display: block; }
-  #btnRescan { position: fixed; left: 50%; bottom: calc(74px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-    z-index: 8; background: rgba(0,0,0,.65); color: #ffd76a; border: 1px solid #d4af37; border-radius: 999px;
-    padding: 11px 22px; font-size: 15px; font-weight: 700; cursor: pointer; display: none; pointer-events: auto; }
-  #btnRescan.on { display: block; }
 </style>
 <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
 </head>
 <body>
-<div id="ar">
-</div>
-
+<div id="ar"></div>
 <div id="scan"><div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div><div class="line"></div></div>
 <div id="status">Point at the Dalme Vision anchor</div>
-
-<!-- Overlay travado: o video (Natal) aparece aqui, fixo na tela, depois
-     do lock. A camera ao vivo continua atras dele. -->
-<div id="lockOverlay">
-  <div id="lockInner">
-    <div id="lockGlow"></div>
-    <div id="lockSway"><div id="lockMedia"></div></div>
-    <div id="lockStars">
-      <span class="ls" style="left:6%;top:8%"></span><span class="ls" style="left:88%;top:14%"></span>
-      <span class="ls" style="left:2%;top:46%"></span><span class="ls" style="left:94%;top:52%"></span>
-      <span class="ls" style="left:12%;top:84%"></span><span class="ls" style="left:84%;top:88%"></span>
-      <span class="ls" style="left:48%;top:2%"></span><span class="ls" style="left:52%;top:96%"></span>
-    </div>
-    <div id="lockShoot"></div>
-  </div>
-</div>
-<div id="lockPill">Locked — move your phone to see it</div>
-<button id="btnRescan">Scan again</button>
-
 <div id="gate">
   <div class="logo">DALME VISION</div>
   <h1>Augmented reality<br>on your drink</h1>
@@ -131,73 +60,72 @@
 </div>
 
 <script>
+/*
+ * DALME VISION — clean rebuild (2026-12-08).
+ * This file was rebuilt from scratch after the 2026-12-07/08 versions
+ * failed in real iPhone tests. Every layer added on top of the version
+ * that WORKED (2026-12-07 23:41: video plane, direct child of the
+ * target — it played, it just shook and cropped) introduced a new
+ * failure mode and was REMOVED here:
+ *  - dalme-smoother / #smoothAnchor (scene as sibling of the target):
+ *    targetFound fired, status said "Merry Christmas!", nothing visible
+ *    for 17 s. REMOVED.
+ *  - Lock + #lockOverlay DOM video (fixed 2D overlay, mix-blend screen):
+ *    status said "Locked", button "Scan again", no video visible for
+ *    4 s. The overlay video never played (play() outside a user gesture
+ *    + first frame black + screen blend = invisible). REMOVED.
+ *  - Poster fallback, warmup (Controller/dummyRun), getUserMedia
+ *    wrapper, deviceorientation parallax, Google Fonts: REMOVED.
+ * What is left is the official minimal MindAR 1.2.5 + A-Frame 1.5.0
+ * pattern: one scene, one target, the video plane a DIRECT child of
+ * the target. Nothing else moves the scene.
+ *
+ * Tremor / cropping are NOT solved by more layers. They are bounded by:
+ *  (a) MindAR OneEuro filter (filterMinCF 0.5 / filterBeta 0.1 — the
+ *      MindAR default minCF 0.001 / beta 1000 effectively disables
+ *      smoothing; these values keep ~0.3 s lag and cut high-frequency
+ *      jitter), (b) a SMALL video plane (3.4 x 6.0 cm — when the 3 cm
+ *      anchor fills the 62vmin scan frame, the visible width at the
+ *      anchor depth is 3/0.62 = 4.84 cm, so the plane takes 70% with
+ *      margin on both sides), and (c) the printed anchor, good light,
+ *      phone still at 25-30 cm. At 10 cm ANY plane grows and crops —
+ *      that is perspective, not a bug.
+ * Depth ("not flat 2D"): the plane is tilted slightly (-4 deg), the
+ * video itself has depth (chimney, lantern, Santa), and small golden
+ * sparkles float IN FRONT of the plane in 3D.
+ */
 window.DALME_SCENE_HTML = `  <a-scene id="scene"
     mindar-image="imageTargetSrc: __MIND_URL__; autoStart: false; uiLoading: no; uiError: no; uiScanning: no; maxTrack: 1; filterMinCF: 0.5; filterBeta: 0.1; missTolerance: 10;"
     embedded color-space="sRGB"
     renderer="colorManagement: true, physicallyCorrectLights: true"
     vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-    <!-- Luz cinematografica quente: o Papai Noel tem que ficar bem
-         iluminado de frente, mesmo no quarto escuro. Chave quente vinda
-         da camera, preenchimento frontal e rim dourado por tras. -->
-    <a-light type="ambient" color="#ffe9c4" intensity="1.7"></a-light>
-    <a-light type="directional" color="#fff0d0" position="0.4 1.2 2.5" intensity="2.4"></a-light>
-    <a-light type="directional" color="#ffd76a" position="-1.2 1.0 -1.2" intensity="1.0"></a-light>
+    <a-light type="ambient" intensity="1.0"></a-light>
+    <a-light type="directional" position="0.4 1.2 2.5" intensity="1.2"></a-light>
 
-    <!-- Alvo 0: ancora Dalme Vision. Plano do alvo = 1 unidade de largura.
-         Imprima a ancora com 3 cm de largura, colada VERTICAL no copo, na
-         boca do copo (1 unidade = 3 cm). A cena fica ACIMA da ancora:
-         centro 6 cm acima do centro da ancora (posicao Y = 2.0), para
-         parecer dentro da bolha REAL que o cliente fez no copo (sem
-         bolha virtual). Escala 4x, para a cena manter ~8 cm de largura
-         mesmo com a ancora pequena. -->
-    <!-- Alvo 0: a cena E filha DIRETA do alvo (revert 2026-12-08). A
-         versao com #smoothAnchor (cena irma do alvo, pose suavizada
-         por componente dalme-smoother) deixava a cena INVISIVEL no
-         iPhone mesmo com targetFound disparado ("Merry Christmas!"
-         no status e nada na tela por 17 s). Suavizacao agora SO pelo
-         filtro OneEuro do MindAR (filterMinCF 0.5 / filterBeta 0.1),
-         que nao separa a cena do alvo. -->
+    <!-- Target 0: Dalme Vision anchor. Target plane = 1 unit wide.
+         Print the anchor 3 cm wide, VERTICAL on the cup, at the rim
+         (1 unit = 3 cm). The scene sits ABOVE the anchor, inside the
+         REAL bubble the customer made — NO virtual bubble. -->
     <a-entity id="target" mindar-image-target="targetIndex: 0">
-      <!-- ============ GRUPO DA CENA (comum aos temas) ============
-           SEM BOLHA VIRTUAL: a bolha e a bolha REAL que o cliente faz no
-           copo. Aqui aparece so a cena, flutuando acima da ancora,
-           dentro da bolha real do cliente. SEM anel/halo (distraia),
-           SEM pinheirinho cartoon, SEM disco de neve gigante.
-           Tudo em unidades locais; escala final 4x (ver targetFound).
-           TAMANHO (correcao 2026-12-07): plano de video 0.28125 x 0.5
-           local = 3,4 x 6,0 cm no mundo real (antes 4,5 x 8 cm). Conta:
-           quando a ancora de 3 cm enche a mira de 62vmin, a largura
-           visivel na profundidade da ancora e 3/0,62 = 4,84 cm; o plano
-           de 3,4 cm ocupa 70% dessa largura (15% de margem de cada
-           lado), por isso o "Merry Christmas" (que no video original
-           encosta nas bordas do quadro) nao corta mais as laterais.
-           Centro a 4,8 cm acima da ancora (Y=1.6, antes 2.0): topo a
-           7,8 cm, base a 1,8 cm acima do centro da ancora. -->
+      <!-- Scene group. Position 0 1.6 0.05, scale animated to 4 on
+           targetFound: centre 4.8 cm above the anchor centre, top at
+           7.8 cm, base 1.8 cm above the anchor centre. Plane 0.28125
+           x 0.5 local = 3.4 x 6.0 cm in the real world. -->
       <a-entity id="bubbleGroup" position="0 1.6 0.05" scale="0.001 0.001 0.001">
-        <!-- Luz de preenchimento frontal, so para a cena (nao ilumina o
-             quarto do cliente): deixa o Papai Noel claro de frente. -->
         <a-light type="point" color="#fff5e0" intensity="0.9" distance="1.0" position="0 0.05 0.45"></a-light>
 
-        <!-- ===== TEMA NATAL: VIDEO DE REFERENCIA =====
-             O video E a referencia: Papai Noel realista saindo da
-             chamine, abrindo o presente, "Merry Christmas" em
-             caligrafia dourada. Plano vertical de frente para a
-             camera, 0.375 x 0.667 local -> ~4,5 x 8 cm no mundo real
-             (escala 4x, ancora de 3 cm). O fundo preto do video some
-             por luma-key (shader aplicado por JS): so o Papai Noel,
-             a chamine, a lanterna, os presentes e o texto aparecem,
-             flutuando dentro da bolha REAL do cliente. SEM bolha
-             virtual, SEM GLB, SEM cena procedural. A neve e as
-             faíscas estao DENTRO do video. -->
+        <!-- CHRISTMAS: the reference video itself. Vertical plane,
+             tilted -4 deg so it reads as a card standing in the
+             bubble, not a poster pasted on the screen. Black
+             background is removed by the luma-key shader (JS).
+             The video already has sparkles and shine inside it. -->
         <a-entity id="themeNatal">
-          <a-plane id="xmasVideoPlane" width="0.28125" height="0.5" position="0 0 0.10"
+          <a-plane id="xmasVideoPlane" width="0.28125" height="0.5" position="0 0 0.10" rotation="-4 0 0"
             material="transparent: true; opacity: 1; side: double"></a-plane>
-          <!-- Brilho natalino em AR (fora do video): estrelinhas douradas
-               pequenas cintilando ao redor do plano + uma estrela cadente
-               que cruza o topo a cada ~6 s. Tudo pequeno, lento e dourado,
-               sem cobrir o Papai Noel nem o texto. SEM bolha virtual,
-               SEM bolas amarelas grandes. -->
+          <!-- Golden sparkles in 3D, IN FRONT of the video plane:
+               small, slow, golden. They give depth and Christmas shine
+               without covering Santa or the text. -->
           <a-entity id="sparkles">
             <a-octahedron class="sparkle" color="#ffd76a" radius="0.009" position="-0.17 0.28 0.14" material="color: #ffd76a; transparent: true; opacity: 0.9; blending: additive; depthWrite: false"></a-octahedron>
             <a-octahedron class="sparkle" color="#ffe9a8" radius="0.007" position="0.18 0.24 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.7; blending: additive; depthWrite: false"></a-octahedron>
@@ -207,8 +135,6 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
             <a-octahedron class="sparkle" color="#ffe9a8" radius="0.006" position="-0.10 -0.28 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.7; blending: additive; depthWrite: false"></a-octahedron>
             <a-octahedron class="sparkle" color="#ffd76a" radius="0.007" position="0.12 0.30 0.14" material="color: #ffd76a; transparent: true; opacity: 0.8; blending: additive; depthWrite: false"></a-octahedron>
             <a-octahedron class="sparkle" color="#ffe9a8" radius="0.008" position="0.16 0.05 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.6; blending: additive; depthWrite: false"></a-octahedron>
-            <a-octahedron class="sparkle" color="#ffd76a" radius="0.006" position="-0.16 0.12 0.14" material="color: #ffd76a; transparent: true; opacity: 0.7; blending: additive; depthWrite: false"></a-octahedron>
-            <a-octahedron class="sparkle" color="#ffe9a8" radius="0.007" position="0.08 -0.30 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.8; blending: additive; depthWrite: false"></a-octahedron>
           </a-entity>
           <a-entity id="shootingStar" position="-0.28 0.34 0.16" visible="false">
             <a-sphere color="#fff3c4" radius="0.008" material="color: #fff3c4; transparent: true; opacity: 0.95; blending: additive; depthWrite: false"></a-sphere>
@@ -216,7 +142,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
           </a-entity>
         </a-entity>
 
-        <!-- ===== TEMA NAMORADOS: coracao pulsando ===== -->
+        <!-- VALENTINE'S DAY: pulsing red heart + "I love you". -->
         <a-entity id="themeLove" visible="false">
           <a-entity id="heart" position="0 -0.02 0.05"
             animation="property: scale; to: 1.12 1.12 1.12; dur: 700; dir: alternate; loop: true; easing: easeInOutSine">
@@ -226,7 +152,6 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
             <a-cone color="#e91e45" radius-bottom="0.11" radius-top="0.005" height="0.13" position="0 -0.085 0" rotation="180 0 0"></a-cone>
             <a-sphere color="#ff7a95" radius="0.03" position="-0.06 0.07 0.06" opacity="0.85"></a-sphere>
           </a-entity>
-          <!-- Mini coracoes flutuando -->
           <a-entity class="miniHeart" position="-0.19 0.10 0" scale="0.35 0.35 0.35"
             animation="property: position; to: -0.19 0.16 0; dur: 1800; dir: alternate; loop: true; easing: easeInOutSine">
             <a-sphere color="#ff5a7a" radius="0.085" position="-0.055 0.05 0"></a-sphere>
@@ -241,9 +166,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
             <a-box color="#ff5a7a" width="0.155" height="0.155" depth="0.09" position="0 0 0" rotation="0 0 45"></a-box>
             <a-cone color="#ff5a7a" radius-bottom="0.11" radius-top="0.005" height="0.13" position="0 -0.085 0" rotation="180 0 0"></a-cone>
           </a-entity>
-          <!-- Petalas caindo na regiao da bolha real -->
           <a-entity id="petals"></a-entity>
-          <!-- Texto grande -->
           <a-text value="I love you" color="#ffffff" align="center" width="1.4"
             position="0 -0.40 0.10" font="kelsonsans" shader="msdf"></a-text>
         </a-entity>
@@ -253,23 +176,34 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
 </script>
 <script>
 (async function () {
-  // Alvo .mind via base64: o upload pelo conector GitHub nao aceita binario,
-  // entao o alvo vai como texto (.mind.b64) e e decodificado aqui para um blob URL.
-  // O MindAR le imageTargetSrc no setup() (init da cena) e faz fetch() dele no
-  // start(); por isso a cena so e criada DEPOIS de o blob URL existir.
+  // Assets are base64 text files because the GitHub connector cannot
+  // upload binary. Both are fetched in parallel and decoded to blob
+  // URLs before the scene is created (MindAR reads imageTargetSrc at
+  // scene setup and fetches it at start()).
   var btn0 = document.querySelector('#btnStart');
-  if (btn0) { btn0.disabled = true; btn0.textContent = 'Loading target…'; }
-  var mindUrl;
-  var mindBuffer = null;
-  try {
-    var resp = await fetch('./ancora-dalme-vision.mind.b64');
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    var b64 = (await resp.text()).replace(/\s+/g, '');
-    var bin = atob(b64);
+  if (btn0) { btn0.disabled = true; btn0.textContent = 'Loading…'; }
+
+  function b64ToBlobUrl(b64, type) {
+    var bin = atob(b64.replace(/\s+/g, ''));
     var bytes = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    mindBuffer = bytes.buffer;
-    mindUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+    return URL.createObjectURL(new Blob([bytes], { type: type }));
+  }
+  async function fetchText(url) {
+    var r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + url);
+    return r.text();
+  }
+
+  var mindUrl = null, xmasVideoUrl = null, xmasVideoEl = null;
+  var mindReady = false, videoReady = false, videoAttached = false, sceneLoaded = false;
+  var attachAttempts = 0;
+
+  // 1) Tracking target (.mind, premium anchor, 41 tracking points).
+  // If this fails the page cannot work at all: show the error and stop.
+  try {
+    mindUrl = b64ToBlobUrl(await fetchText('./ancora-dalme-vision.mind.b64'), 'application/octet-stream');
+    mindReady = true;
   } catch (e) {
     var err0 = document.querySelector('#gateErr');
     if (err0) {
@@ -279,35 +213,20 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     if (btn0) { btn0.disabled = false; btn0.textContent = 'Try again'; btn0.addEventListener('click', function () { location.reload(); }, { once: true }); }
     return;
   }
-  // Video de Natal via base64 (mesmo motivo do .mind: o upload pelo
-  // conector GitHub nao aceita binario). Video H.264 720x1280, 10 s,
-  // 2,3 MB, SEM audio (o video original tem trilha AAC de musica
-  // natalina, mas o AR fica MUDO: o iOS bloqueia som sem gesto e o som
-  // nao e essencial). Carregado em paralelo com o alvo, por blob URL,
-  // antes de criar a cena; se falhar, a pagina segue (o tema Natal
-  // fica sem imagem, mas a camera e o tema Namorados funcionam).
-  var xmasVideoUrl = null, xmasVideoEl = null, xmasVideoReady = false;
-  var sceneLoaded = false;
-  function createXmasVideo(blobUrl) {
-    var v = document.createElement('video');
-    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.loop = false;
-    v.setAttribute('muted', '');
-    v.setAttribute('playsinline', '');
-    v.src = blobUrl;
-    v.load();
-    v.addEventListener('ended', function () { try { v.pause(); } catch (e) {} });
-    return v;
-  }
+
+  // 2) Christmas video (H.264 720x1280, 10 s, muted in AR). Loaded in
+  // parallel; if it fails the camera and Valentine's theme still work,
+  // and the status will say so instead of pretending the video is there.
   var videoPromise = (async function () {
     try {
-      var vresp = await fetch('./christmas-video.mp4.b64');
-      if (!vresp.ok) throw new Error('HTTP ' + vresp.status);
-      var vb64 = (await vresp.text()).replace(/\s+/g, '');
-      var vbin = atob(vb64);
-      var vbytes = new Uint8Array(vbin.length);
-      for (var vi = 0; vi < vbin.length; vi++) vbytes[vi] = vbin.charCodeAt(vi);
-      xmasVideoUrl = URL.createObjectURL(new Blob([vbytes], { type: 'video/mp4' }));
-      xmasVideoEl = createXmasVideo(xmasVideoUrl);
+      xmasVideoUrl = b64ToBlobUrl(await fetchText('./christmas-video.mp4.b64'), 'video/mp4');
+      xmasVideoEl = document.createElement('video');
+      xmasVideoEl.muted = true; xmasVideoEl.playsInline = true; xmasVideoEl.preload = 'auto'; xmasVideoEl.loop = false;
+      xmasVideoEl.setAttribute('muted', '');
+      xmasVideoEl.setAttribute('playsinline', '');
+      xmasVideoEl.src = xmasVideoUrl;
+      xmasVideoEl.load();
+      xmasVideoEl.addEventListener('ended', function () { try { xmasVideoEl.pause(); } catch (e) {} });
       await new Promise(function (res) {
         var done = false;
         var finish = function () { if (!done) { done = true; res(); } };
@@ -315,145 +234,51 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
         xmasVideoEl.addEventListener('error', finish, { once: true });
         setTimeout(finish, 8000);
       });
-      xmasVideoReady = true;
+      videoReady = xmasVideoEl.readyState >= 2;
       if (sceneLoaded) attachVideoTexture();
     } catch (e) {
-      if (window.console) console.log('[dalme-vision] Christmas video did not load, Natal theme will be empty:', e);
+      if (window.console) console.log('[dalme-vision] Christmas video did not load:', e);
     }
   })();
-  // Aplica o video como textura com luma-key no plano de Natal.
-  // Luma-key validado em Python sobre o quadro final: fundo preto
-  // (luma < 0.035) some; Papai Noel/presentes/texto (luma > 0.13)
-  // ficam opacos. AdditiveBlending foi DESCARTADO: testado sobre
-  // fundo claro, ele deixa o Papai Noel fantasma (soma ~0 sobre
-  // branco). O luma-key funciona sobre fundo claro E escuro.
-  // Poster do quadro final do video (frame 9.6 s, "Merry Christmas"):
-  // se a textura de video falhar, a cena NUNCA fica vazia — o poster
-  // aparece no lugar, com o mesmo luma-key. Carregado em paralelo.
-  var posterTexture = null, posterImage = null, posterReady = false, videoAttached = false, posterAttached = false, attachAttempts = 0;
-  var posterPromise = (async function () {
-    try {
-      var presp = await fetch('./christmas-poster.jpg.b64');
-      if (!presp.ok) throw new Error('HTTP ' + presp.status);
-      var pb64 = (await presp.text()).replace(/\s+/g, '');
-      var pbin = atob(pb64);
-      var pbytes = new Uint8Array(pbin.length);
-      for (var pi = 0; pi < pbin.length; pi++) pbytes[pi] = pbin.charCodeAt(pi);
-      var purl = URL.createObjectURL(new Blob([pbytes], { type: 'image/jpeg' }));
-      await new Promise(function (res, rej) {
-        var img = new Image();
-        img.onload = function () {
-          // Guarda so a imagem: a THREE.Texture e criada LAZY em
-          // attachVideoTexture(), quando a cena ja carregou e o THREE
-          // existe com certeza (criar aqui falhava no headless porque
-          // o onload do poster disparava antes do A-Frame expor THREE).
-          posterImage = img;
-          posterReady = true;
-          res();
-        };
-        img.onerror = function () { res(); };
-        img.src = purl;
-      });
-      if (sceneLoaded) attachVideoTexture();
-    } catch (e) {
-      if (window.console) console.log('[dalme-vision] Christmas poster did not load:', e);
-    }
-  })();
-  // Aplica o video (ou o poster, como fallback) como textura com luma-key
-  // no plano de Natal. Luma-key validado em Python sobre o quadro final:
-  // fundo preto (luma < 0.035) some; Papai Noel/presentes/texto
-  // (luma > 0.13) ficam opacos. AdditiveBlending foi DESCARTADO: testado
-  // sobre fundo claro, ele deixa o Papai Noel fantasma. O luma-key
-  // funciona sobre fundo claro E escuro.
-  // RETRY: se a mesh ainda nao existir (A-Frame ainda nao montou o plano)
-  // ou o video ainda nao estiver pronto, tenta de novo em vez de retornar
-  // silenciosamente uma vez so — era um dos motivos da cena ficar vazia.
-  function setPlaneMaterial(tex) {
-    var plane = document.querySelector('#xmasVideoPlane');
-    var mesh = plane && plane.getObject3D('mesh');
-    if (!mesh) return false;
-    mesh.material = new window.THREE.ShaderMaterial({
-      uniforms: { map: { value: tex } },
-      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec2 uv = vUv * 0.90 + 0.05; vec4 c = texture2D(map, uv); float l = dot(c.rgb, vec3(0.299, 0.587, 0.114)); float a = smoothstep(0.035, 0.13, l); gl_FragColor = vec4(c.rgb, a); }',
-      transparent: true,
-      side: window.THREE.DoubleSide,
-      depthWrite: false
-    });
-    mesh.material.needsUpdate = true;
-    return true;
-  }
+
+  // Video texture with luma-key. KEPT, and proven: in headless render
+  // over a light background the black background disappears and Santa /
+  // the text stay solid (additive blending was tested and discarded —
+  // it turns Santa ghost-like over light backgrounds). The invisible
+  // scenes in the 2026-12-08 tests were caused by the smoother and the
+  // lock, not by this shader. UV inset is only 0.96 now: the video
+  // itself was re-framed (v2) with black margin, so the text no longer
+  // touches the frame edges.
   function attachVideoTexture() {
     var plane = document.querySelector('#xmasVideoPlane');
     if (!plane || !window.THREE) { if (attachAttempts < 12) { attachAttempts++; setTimeout(attachVideoTexture, 500); } return; }
     var mesh = plane.getObject3D('mesh');
     if (!mesh) { if (attachAttempts < 12) { attachAttempts++; setTimeout(attachVideoTexture, 500); } return; }
+    if (!xmasVideoEl || xmasVideoEl.readyState < 2) { if (attachAttempts < 12) { attachAttempts++; setTimeout(attachVideoTexture, 500); } return; }
     try {
-      if (xmasVideoEl && xmasVideoEl.readyState >= 2) {
-        var tex = new window.THREE.VideoTexture(xmasVideoEl);
-        tex.colorSpace = window.THREE.SRGBColorSpace;
-        tex.minFilter = window.THREE.LinearFilter;
-        tex.magFilter = window.THREE.LinearFilter;
-        if (setPlaneMaterial(tex)) { videoAttached = true; posterAttached = false; return; }
-      }
-      // Video ainda nao pronto: poster como fallback, e tenta o video depois.
-      if (posterReady && posterImage && !posterTexture) {
-        try {
-          posterTexture = new window.THREE.Texture(posterImage);
-          posterTexture.colorSpace = window.THREE.SRGBColorSpace;
-          posterTexture.needsUpdate = true;
-        } catch (e) { if (window.console) console.log('[dalme-vision] poster texture failed:', e); }
-      }
-      if (posterReady && posterTexture) {
-        if (setPlaneMaterial(posterTexture)) { posterAttached = true; if (attachAttempts < 12) { attachAttempts++; setTimeout(attachVideoTexture, 800); } return; }
-      }
-      if (attachAttempts < 12) { attachAttempts++; setTimeout(attachVideoTexture, 500); }
+      var tex = new window.THREE.VideoTexture(xmasVideoEl);
+      tex.colorSpace = window.THREE.SRGBColorSpace;
+      tex.minFilter = window.THREE.LinearFilter;
+      tex.magFilter = window.THREE.LinearFilter;
+      mesh.material = new window.THREE.ShaderMaterial({
+        uniforms: { map: { value: tex } },
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec2 uv = vUv * 0.96 + 0.02; vec4 c = texture2D(map, uv); float l = dot(c.rgb, vec3(0.299, 0.587, 0.114)); float a = smoothstep(0.035, 0.13, l); gl_FragColor = vec4(c.rgb, a); }',
+        transparent: true,
+        side: window.THREE.DoubleSide,
+        depthWrite: false
+      });
+      mesh.material.needsUpdate = true;
+      videoAttached = true;
     } catch (e) {
       if (window.console) console.log('[dalme-vision] attachVideoTexture failed:', e);
       if (attachAttempts < 12) { attachAttempts++; setTimeout(attachVideoTexture, 500); }
     }
   }
-  // --- Suavizador de pose REMOVIDO (revert 2026-12-08) ---
-  // O componente dalme-smoother + #smoothAnchor deixavam a cena invisivel
-  // no iPhone (targetFound disparava, status "Merry Christmas!", e nada
-  // aparecia). A suavizacao do tremor fica SO no filtro OneEuro do MindAR
-  // (filterMinCF 0.5 / filterBeta 0.1 no mindar-image), que nao separa a
-  // cena do alvo. Nao reintroduzir um irmao suavizado da cena.
+
+  // 3) Create the scene only after the target blob exists.
   document.querySelector('#ar').innerHTML = window.DALME_SCENE_HTML.replace('__MIND_URL__', mindUrl);
   if (btn0) { btn0.disabled = false; btn0.textContent = 'Open camera'; }
-  // --- PRE-AQUECIMENTO (antes do toque; nao bloqueia o botao) ---
-  // Medido na fonte do MindAR 1.2.5: sys.start() faz, em sequencia,
-  // getUserMedia -> new Controller() -> addImageTargets() -> dummyRun
-  // ("warm up gpu - build kernels is slow") -> 'arReady'. O getUserMedia
-  // SO pode acontecer depois do toque (iOS), mas o resto nao depende da
-  // camera: rodamos addImageTargetsFromBuffer + dummyRun num canvas preto
-  // 1280x720, 1,5 s apos o load, para compilar os kernels antes do clique.
-  var warmup = { running: false, done: false };
-  function warmupTracker() {
-    if (warmup.running || warmup.done) return;
-    var MI = window.MINDAR && window.MINDAR.IMAGE;
-    if (!MI || !MI.Controller || !mindBuffer) return;
-    warmup.running = true;
-    var now = function () { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); };
-    var t0 = now();
-    try {
-      var canvas = document.createElement('canvas');
-      canvas.width = 1280; canvas.height = 720;
-      var cx = canvas.getContext('2d');
-      cx.fillStyle = '#000'; cx.fillRect(0, 0, 1280, 720);
-      var ctl = new MI.Controller({ inputWidth: 1280, inputHeight: 720, maxTrack: 1 });
-      ctl.addImageTargetsFromBuffer(mindBuffer.slice(0));
-      ctl.dummyRun(canvas);
-      try { ctl.dispose(); } catch (e2) {}
-      warmup.done = true;
-      if (window.console) console.log('[dalme-vision] warmup OK em ' + Math.round(now() - t0) + ' ms');
-    } catch (e) {
-      if (window.console) console.log('[dalme-vision] warmup falhou (segue normal):', e);
-    } finally {
-      warmup.running = false;
-    }
-  }
-  setTimeout(warmupTracker, 1500);
 
   var params = new URLSearchParams(location.search);
   var tema = (params.get('tema') || 'natal').toLowerCase();
@@ -473,49 +298,31 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     if (t) { stepEl.textContent = t; stepEl.style.display = 'block'; }
     else { stepEl.style.display = 'none'; }
   }
-  var found = false, started = false;
-  var snowTimer = null, sparkleSpin = null;
-  // --- LOCK (travar apos detectar) ---
-  // Por que lock, e nao so mais filtro: com ancora de 3 cm, o rastreador
-  // Move o plano a cada quadro (tremor) e a perspectiva faz o plano
-  // crescer/cortar ao aproximar — isso e fisica de AR, nao falta de
-  // filtro. Depois de ~0,8 s de deteccao continua, a cena TRAVA: o video
-  // de Natal vira um overlay DOM fixo na tela (70% da largura, sem
-  // tremor, sem corte, com parallax leve de inclinacao do celular); o
-  // coracao de Namorados congela a pose no mundo (attach unico). O
-  // rastreamento continua rodando atras (a camera fica ao vivo), so a
-  // cena nao segue mais o alvo. "Scan again" destrava e volta a apontar.
-  var locked = false, lockTimer = null, lockOverlayVideo = null, lockOverlayImg = null;
-  var tiltBase = null, tiltLast = { beta: 0, gamma: 0 }, frozenQuat = null;
+  var found = false, started = false, lostTimer = null, videoStatusTimer = null;
 
-  // --- tema por URL (?tema=natal | ?tema=namorados) ---
   scene.addEventListener('loaded', function () {
     document.querySelector('#themeNatal').setAttribute('visible', tema === 'natal');
     document.querySelector('#themeLove').setAttribute('visible', tema === 'namorados');
     sceneLoaded = true;
     attachVideoTexture();
     buildParticles();
+    startSparkles();
   });
 
-  // --- neve / petalas: flocos PEQUENOS na regiao da bolha real ---
+  // Valentine's petals (small, falling inside the real bubble area).
   function buildParticles() {
-    function flake(color, r) {
-      var s = document.createElement('a-sphere');
-      s.setAttribute('color', color);
-      s.setAttribute('radius', r);
-      return s;
-    }
+    if (tema !== 'namorados') return;
     var petParent = document.querySelector('#petals');
-    if (petParent && tema === 'namorados') {
-      for (var j = 0; j < 22; j++) {
-        var p = flake(j % 2 ? '#ff8fab' : '#ffc2d1', 0.008 + Math.random() * 0.005);
-        p.setAttribute('data-fall', '1');
-        resetFlake(p, true);
-        petParent.appendChild(p);
-      }
+    if (!petParent) return;
+    for (var j = 0; j < 22; j++) {
+      var p = document.createElement('a-sphere');
+      p.setAttribute('color', j % 2 ? '#ff8fab' : '#ffc2d1');
+      p.setAttribute('radius', 0.008 + Math.random() * 0.005);
+      p.setAttribute('data-fall', '1');
+      resetFlake(p, true);
+      petParent.appendChild(p);
     }
-    // Queda lenta das petalas (tema Namorados).
-    snowTimer = setInterval(function () {
+    setInterval(function () {
       document.querySelectorAll('[data-fall]').forEach(function (el) {
         var pos = el.getAttribute('position');
         var y = pos.y - 0.0011 - Math.random() * 0.0008;
@@ -525,17 +332,14 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     }, 33);
   }
   function resetFlake(el, randomY) {
-    // Cilindro ao redor da cena (raio 0.27), do topo ate o chao de neve.
     var a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * 0.27;
     var y = randomY ? (Math.random() * 0.5 - 0.22) : 0.28;
     el.setAttribute('position', { x: Math.cos(a) * rr, y: y, z: 0.02 + Math.sin(a) * rr });
   }
 
-  // --- brilho natalino (tema Natal): estrelinhas cintilando + estrela cadente ---
-  // Tudo pequeno, lento e dourado, ao redor do plano do video, sem cobrir o
-  // Papai Noel nem o texto. Cintilacao: opacidade aleatoria 0.35-1.0 a cada
-  // 450 ms. Estrela cadente: cruza o topo do plano da esquerda para a
-  // direita em ~1,2 s, a cada ~6 s, com fade de entrada/saida.
+  // Christmas shine in AR: small golden sparkles twinkling around the
+  // video plane + a shooting star across the top every ~6 s. Small,
+  // slow, golden — never covering Santa or the text.
   var sparkleTimer = null, shootTimer = null;
   function startSparkles() {
     if (tema !== 'natal' || sparkleTimer) return;
@@ -558,191 +362,30 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     shootTimer = setInterval(runShoot, 6000);
     setTimeout(runShoot, 2500);
   }
-  scene.addEventListener('loaded', function () { startSparkles(); });
 
-  // --- LOCK: parallax leve (profundidade sem tremor) ---
-  // Inclinacao do celular (deviceorientation) com base capturada no lock:
-  // poucos graus, para dar profundidade ao overlay sem mover a imagem.
-  // No iOS a permissao e pedida no toque do botao "Open camera" (gesto).
-  // Sem sensor (desktop), o CSS #lockSway ja balanca de leve sozinho.
-  window.addEventListener('deviceorientation', function (ev) {
-    if (ev.beta == null || ev.gamma == null) return;
-    tiltLast = { beta: ev.beta, gamma: ev.gamma };
-    if (!locked) return;
-    applyTilt();
-  });
-  function applyTilt() {
-    if (!tiltBase) return;
-    var dx = Math.max(-10, Math.min(10, tiltLast.gamma - tiltBase.gamma));
-    var dy = Math.max(-10, Math.min(10, tiltLast.beta - tiltBase.beta));
-    var inner = document.querySelector('#lockInner');
-    var stars = document.querySelector('#lockStars');
-    if (inner) inner.style.transform = 'translate(-50%, -50%) rotateY(' + (dx * 0.4).toFixed(2) + 'deg) rotateX(' + (-dy * 0.4).toFixed(2) + 'deg)';
-    if (stars) stars.style.transform = 'translate(' + (dx * 1.6).toFixed(1) + 'px, ' + (dy * 1.6).toFixed(1) + 'px)';
-    if (tema === 'namorados' && frozenQuat && bubble) {
-      try {
-        var q = frozenQuat.clone();
-        var e = new window.THREE.Euler(THREE.MathUtils.degToRad(dy * 0.35), THREE.MathUtils.degToRad(dx * 0.35), 0, 'YXZ');
-        q.multiply(new window.THREE.Quaternion().setFromEuler(e));
-        bubble.object3D.quaternion.copy(q);
-      } catch (e2) {}
-    }
-  }
-  function scheduleLock() {
-    if (locked || lockTimer) return;
-    lockTimer = setTimeout(function () { lockTimer = null; doLock(); }, 800);
-  }
-  function doLock(force) {
-    // force=true so existe para o gancho de teste headless (sem camera,
-    // started nunca vira true); o caminho de producao (scheduleLock) nao
-    // passa force, entao o lock so acontece com a camera ja aberta.
-    if (locked || (!started && !force)) return;
-    locked = true;
-    tiltBase = { beta: tiltLast.beta, gamma: tiltLast.gamma };
-    var scanEl = document.querySelector('#scan');
-    if (scanEl) scanEl.style.display = 'none';
-    document.querySelector('#lockPill').classList.add('on');
-    document.querySelector('#btnRescan').classList.add('on');
-    statusEl.textContent = 'Locked — move your phone to see it';
-    if (tema === 'natal') {
-      // Natal: overlay DOM fixo. O video AR pausa (o overlay e quem toca);
-      // se o video AR ja tinha terminado, o overlay mostra o quadro final.
-      try { if (xmasVideoEl && !xmasVideoEl.ended) xmasVideoEl.pause(); } catch (e) {}
-      var media = document.querySelector('#lockMedia');
-      var overlay = document.querySelector('#lockOverlay');
-      if (media && overlay) {
-        if (xmasVideoUrl && !lockOverlayVideo) {
-          var ov = document.createElement('video');
-          ov.muted = true; ov.playsInline = true; ov.preload = 'auto'; ov.loop = false;
-          ov.setAttribute('muted', ''); ov.setAttribute('playsinline', '');
-          ov.src = xmasVideoUrl;
-          ov.addEventListener('ended', function () { try { ov.pause(); } catch (e2) {} });
-          lockOverlayVideo = ov;
-          media.appendChild(ov);
-        }
-        if (lockOverlayVideo) {
-          try {
-            lockOverlayVideo.currentTime = (xmasVideoEl && xmasVideoEl.currentTime > 0) ? xmasVideoEl.currentTime : 0;
-            if (xmasVideoEl && xmasVideoEl.ended) lockOverlayVideo.currentTime = Math.max(0, lockOverlayVideo.duration - 0.05);
-          } catch (e2) {}
-          var pr = lockOverlayVideo.play();
-          if (pr && pr.catch) pr.catch(function () {});
-        } else if (posterImage && posterImage.src && !lockOverlayImg) {
-          var im = document.createElement('img');
-          im.src = posterImage.src; im.alt = 'Merry Christmas';
-          lockOverlayImg = im;
-          media.appendChild(im);
-        }
-        overlay.classList.add('on');
-      }
-      // Esconde a cena AR (o overlay e quem aparece agora).
-      try { bubble.setAttribute('scale', '0.001 0.001 0.001'); bubble.removeAttribute('animation'); } catch (e3) {}
-    } else {
-      // Namorados: nao ha video — congela a pose no mundo, UMA vez, com
-      // attach do THREE. Diferente do dalme-smoother (que lia a matriz a
-      // cada quadro e deixava a cena invisivel), aqui e um attach unico:
-      // depois dele, nada mais atualiza a pose do coracao.
-      try {
-        if (scene && bubble) {
-          scene.object3D.attach(bubble.object3D);
-          frozenQuat = bubble.object3D.quaternion.clone();
-        }
-      } catch (e4) { frozenQuat = null; }
-    }
-    applyTilt();
-  }
-  function doUnlock() {
-    if (!locked) return;
-    locked = false;
-    tiltBase = null; frozenQuat = null;
-    var scanEl = document.querySelector('#scan');
-    if (scanEl) scanEl.style.display = '';
-    document.querySelector('#lockPill').classList.remove('on');
-    document.querySelector('#btnRescan').classList.remove('on');
-    document.querySelector('#lockOverlay').classList.remove('on');
-    var inner = document.querySelector('#lockInner');
-    var stars = document.querySelector('#lockStars');
-    if (inner) inner.style.transform = '';
-    if (stars) stars.style.transform = '';
-    // Volta o video AR para onde o overlay parou (ou re comeca, se acabou).
-    var ovTime = 0, ovEnded = false;
-    try {
-      if (lockOverlayVideo) { ovTime = lockOverlayVideo.currentTime || 0; ovEnded = lockOverlayVideo.ended; lockOverlayVideo.pause(); }
-    } catch (e) {}
-    if (tema === 'natal' && xmasVideoEl) {
-      try {
-        if (ovEnded || xmasVideoEl.ended) { xmasVideoEl.currentTime = 0; }
-        else if (ovTime > 0) { xmasVideoEl.currentTime = ovTime; }
-      } catch (e2) {}
-    } else if (tema === 'namorados') {
-      // Devolve o coracao para dentro do alvo e reseta a escala.
-      try {
-        if (scene && bubble && target) {
-          target.object3D.attach(bubble.object3D);
-          bubble.setAttribute('position', '0 1.6 0.05');
-          bubble.setAttribute('scale', '0.001 0.001 0.001');
-          bubble.removeAttribute('animation');
-        }
-      } catch (e3) {}
-    }
-    found = false;
-    if (lostTimer) { clearTimeout(lostTimer); lostTimer = null; }
-    if (lockTimer) { clearTimeout(lockTimer); lockTimer = null; }
-    scan.classList.remove('found');
-    statusEl.textContent = 'Point at the Dalme Vision anchor';
-  }
-  document.querySelector('#btnRescan').addEventListener('click', doUnlock);
-  // Gancho de teste (headless): window.DALME_LOCK.lock()/unlock().
-  window.DALME_LOCK = { lock: function () { doLock(true); }, unlock: doUnlock, state: function () { return { locked: locked, found: found }; } };
-
-  // --- alvo encontrado / perdido ---
-  // Histerese: mexer o celular rapido faz o MindAR perder o alvo por
-  // instantes. Nao esconder a cena na hora: esperar 1 s; se o alvo
-  // voltar nesse intervalo, a cena fica visivel sem piscar. So esconder
-  // se passar 1 s sem re-detectar.
-  var lostTimer = null;
-  function hideScene() {
-    lostTimer = null;
-    if (locked) return; // Travado: a cena nao some quando o alvo sai do quadro.
-    found = false;
-    scan.classList.remove('found');
-    statusEl.textContent = 'Point at the Dalme Vision anchor';
-    bubble.setAttribute('scale', '0.001 0.001 0.001');
-    bubble.removeAttribute('animation');
-    if (videoStatusTimer) { clearInterval(videoStatusTimer); videoStatusTimer = null; }
-  }
-  // So confirma "Merry Christmas!" quando o video esta realmente visivel:
-  // tocando (currentTime avancando) ou congelado no quadro final (ended),
-  // ou com o poster de fallback anexado. Senao, fica em "Loading animation…".
-  var videoStatusTimer = null;
+  // Honest status: "Merry Christmas!" only when the video is REALLY
+  // visible — playing (currentTime advancing) or frozen on the final
+  // frame (ended). Until then it stays "Loading animation…".
   function checkVideoVisible() {
     if (videoStatusTimer) clearInterval(videoStatusTimer);
     var tries = 0;
     videoStatusTimer = setInterval(function () {
       tries++;
-      var visible = posterAttached ||
-        (xmasVideoEl && (xmasVideoEl.ended || (xmasVideoEl.currentTime > 0.05 && !xmasVideoEl.paused)));
+      var visible = xmasVideoEl && (xmasVideoEl.ended || (xmasVideoEl.currentTime > 0.05 && !xmasVideoEl.paused));
       if (visible) {
         clearInterval(videoStatusTimer); videoStatusTimer = null;
         if (found && tema === 'natal') statusEl.textContent = 'Merry Christmas!';
       } else if (tries > 25) {
-        // Video nao destravou mesmo com retry/poster: nao fingir que esta
-        // pronto. Mantem "Loading animation…" e tenta anexar de novo.
         clearInterval(videoStatusTimer); videoStatusTimer = null;
         attachVideoTexture();
       }
     }, 200);
   }
-  target.addEventListener('targetFound', function () {
-    if (locked) return; // Travado: o alvo continua sendo rastreado atras, mas a cena nao segue mais ele.
+
+  function onFound() {
     if (lostTimer) { clearTimeout(lostTimer); lostTimer = null; }
     found = true;
-    scheduleLock(); // ~0,8 s de deteccao continua e a cena trava.
     scan.classList.add('found');
-    // Status HONESTO (revert 2026-12-08): nao mostrar "Merry Christmas!"
-    // so porque o alvo foi encontrado — o usuario viu o status mudar e
-    // nada aparecer por 17 s. So mostrar quando o video estiver realmente
-    // tocando/visivel (ou o poster de fallback estiver no ar).
     if (tema === 'namorados') {
       statusEl.textContent = "Happy Valentine's Day!";
     } else {
@@ -751,44 +394,60 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     }
     bubble.setAttribute('animation', 'property: scale; to: 4 4 4; dur: 600; easing: easeOutBack');
     if (tema === 'natal' && xmasVideoEl) {
-      // O video toca 1 vez; ao terminar, 'ended' pausa no ultimo
-      // quadro ("Merry Christmas") e fica congelado para o print.
-      // Se reencontrar a ancora depois do fim, ja fica no quadro final.
+      // Plays once; on 'ended' it pauses on the last frame
+      // ("Merry Christmas") and stays frozen for the photo.
       if (!xmasVideoEl.ended) {
         var pr = xmasVideoEl.play();
         if (pr && pr.catch) pr.catch(function () {});
       }
     }
-  });
-  target.addEventListener('targetLost', function () {
-    if (locked) return; // Travado: perder o alvo nao pausa nem esconde nada.
-    if (lockTimer) { clearTimeout(lockTimer); lockTimer = null; }
+  }
+  function onLost() {
     if (xmasVideoEl && !xmasVideoEl.ended) { try { xmasVideoEl.pause(); } catch (e) {} }
     if (lostTimer) return;
-    lostTimer = setTimeout(hideScene, 1000);
-  });
+    // Hysteresis: hold the scene 1 s. If the target comes back in
+    // that time, the scene stays visible without flickering.
+    lostTimer = setTimeout(function () {
+      lostTimer = null;
+      found = false;
+      scan.classList.remove('found');
+      statusEl.textContent = 'Point at the Dalme Vision anchor';
+      bubble.setAttribute('scale', '0.001 0.001 0.001');
+      bubble.removeAttribute('animation');
+      if (videoStatusTimer) { clearInterval(videoStatusTimer); videoStatusTimer = null; }
+    }, 1000);
+  }
+  target.addEventListener('targetFound', onFound);
+  target.addEventListener('targetLost', onLost);
 
-  // --- UM toque abre a camera (nunca no load) ---
-  // O sys.start() do MindAR retorna imediatamente (undefined): o trabalho
-  // real (getUserMedia -> addImageTargets -> dummyRun) roda em background.
-  // Por isso a tela inicial NAO some no clique: ela so some quando o video
-  // esta realmente tocando, e o status mostra cada etapa ate o 'arReady'
-  // (que o MindAR emite depois do dummyRun, antes de comecar a rastrear).
+  // Test hook (headless verification only): window.DALME_TEST.state()
+  // reports load state; dispatchFound()/dispatchLost() run the exact
+  // same handlers MindAR calls, so the video play / hide flow can be
+  // proven without a camera. It changes nothing in normal use.
+  window.DALME_TEST = {
+    state: function () {
+      return {
+        mindReady: mindReady, videoReady: videoReady, videoAttached: videoAttached,
+        sceneLoaded: sceneLoaded, started: started, found: found,
+        videoTime: xmasVideoEl ? xmasVideoEl.currentTime : null,
+        videoPaused: xmasVideoEl ? xmasVideoEl.paused : null,
+        videoEnded: xmasVideoEl ? xmasVideoEl.ended : null,
+        status: statusEl ? statusEl.textContent : null,
+        bubbleScale: bubble ? bubble.getAttribute('scale') : null
+      };
+    },
+    dispatchFound: function () { target.dispatchEvent(new Event('targetFound')); },
+    dispatchLost: function () { target.dispatchEvent(new Event('targetLost')); }
+  };
+
+  // ONE tap opens the camera — never on load (iOS records a refusal
+  // when a page asks for the camera on its own, and the button stops
+  // working afterwards). The gate only disappears when the camera
+  // video is really playing.
   btn.addEventListener('click', function () {
     if (started) return;
-    // Permissao de inclinacao (iOS 13+): o parallax do lock usa
-    // deviceorientation, que no iPhone so libera com gesto do usuario.
-    // Melhor esforco: se negar, o lock continua sem parallax (o CSS
-    // #lockSway ja balanca de leve sozinho).
-    try {
-      if (window.DeviceOrientationEvent && typeof window.DeviceOrientationEvent.requestPermission === 'function') {
-        window.DeviceOrientationEvent.requestPermission().catch(function () {});
-      }
-    } catch (e) {}
-    // DESBLOQUEIO DO VIDEO NO iOS (revert 2026-12-08): video.play() no
-    // targetFound NAO e um gesto do usuario e o Safari pode bloquear.
-    // Aqui, no toque do botao (que E um gesto), toca e pausa em 0 para
-    // destravar a reproducao; no targetFound o play e de verdade.
+    // iOS video unlock (a real user gesture): play + pause at 0 so
+    // the later play() in onFound is not blocked by Safari.
     if (xmasVideoEl) {
       try {
         var up = xmasVideoEl.play();
@@ -813,24 +472,6 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
       err.style.display = 'block';
       return;
     }
-    // Camera em 720p: basta para rastrear uma ancora de 3 cm a 15-20 cm, e
-    // o dummyRun + o rastreamento ficam bem mais rapidos do que em Full HD.
-    // O MindAR pede getUserMedia sem tamanho; o wrapper abaixo injeta o
-    // ideal 1280x720 so para esta chamada (e restaura em seguida). Se o
-    // aparelho recusar o tamanho, tenta de novo sem ele.
-    var mediaDevices = navigator.mediaDevices;
-    var origGUM = (mediaDevices && mediaDevices.getUserMedia) ? mediaDevices.getUserMedia.bind(mediaDevices) : null;
-    var restoreGUM = function () {};
-    if (origGUM) {
-      mediaDevices.getUserMedia = function (c) {
-        var nc = { audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } };
-        return origGUM(nc).catch(function (e) {
-          if (e && e.name === 'OverconstrainedError') return origGUM(c);
-          throw e;
-        });
-      };
-      restoreGUM = function () { mediaDevices.getUserMedia = origGUM; };
-    }
     var readyDone = false;
     scene.addEventListener('arReady', function onReady() {
       scene.removeEventListener('arReady', onReady);
@@ -850,7 +491,6 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     try {
       sys.start();
     } catch (e) {
-      restoreGUM();
       started = false;
       btn.disabled = false;
       btn.textContent = 'Try opening the camera again';
@@ -859,8 +499,6 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
       err.style.display = 'block';
       return;
     }
-    restoreGUM();
-    // Espera o video tocar de verdade e so ai mostra a camera ao vivo.
     var t0 = Date.now();
     var videoShown = false;
     var iv = setInterval(function () {
@@ -885,7 +523,6 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     }, 200);
   });
 
-  // Se a pagina estiver dentro de um iframe sem permissao de camera, avisar na tela
   if (window.self !== window.top) {
     var note = document.createElement('p');
     note.style.cssText = 'color:#ffd76a;font-size:13px;max-width:320px;margin:0;';

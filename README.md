@@ -12,8 +12,8 @@ painel, sem foto, sem moldura da Muse.
 | Arquivo | O que é |
 |---|---|
 | `index.html` | Página WebAR standalone (MindAR 1.2.5 + A-Frame 1.5.0 via CDN). Só câmera em tela cheia + mira de escaneamento. |
-| `christmas-video.mp4.b64` | Vídeo de Natal em base64 (texto) — ver "Cena de Natal em VÍDEO" abaixo. |
-| `christmas-video.mp4` | Vídeo de Natal H.264 720x1280, 10 s, 2,3 MB, sem áudio (original local, não vai ao repo — vai o .b64). |
+| `christmas-video.mp4.b64` | Vídeo de Natal v2 em base64 (texto) — ver "Cena de Natal em VÍDEO" abaixo. SHA256 do MP4 v2: `e7d562899bb9d552ac8d2ee8e48945ad699b4ac8ae663ff37df72324458e6daf`. |
+| `christmas-video.mp4` | Vídeo de Natal v2 (2026-12-08): H.264 720x1280, 10 s, 2,0 MB, sem áudio — reenquadrado a partir do vídeo do usuário (conteúdo a 88%, com margem preta), para o "Merry Christmas" não tocar nas bordas do quadro. Original em `christmas-video-v1-original.mp4` (só local). Vai ao repo o .b64. |
 | `models/santa-claus.glb.b64` | Papai Noel 3D em base64 — NÃO é mais usado na cena (substituído pelo vídeo); arquivo mantido no repo. |
 | `ancora-dalme-vision.mind` | Alvo MindAR compilado a partir da âncora PREMIUM (597.599 bytes, 1 alvo, 1024×1024). |
 | `ancora-dalme-vision.png` | Âncora PREMIUM do ano todo para imprimir (1024×1024): preto fosco, dourado champagne, serifada elegante, monograma "D" + taça em traço fino, faixas gregas, selos dourados. Tudo em inglês. Backup da antiga em `ancora-dalme-vision_old.png`. |
@@ -36,39 +36,69 @@ painel, sem foto, sem moldura da Muse.
 - Para trocar o tema do QR, basta trocar o parâmetro `?tema=` no link e gerar
   o QR de novo. A âncora impressa é a mesma o ano todo.
 
-## Lock — travar após detectar (2026-12-08)
+## RECONSTRUÇÃO TOTAL (2026-12-08) — versão limpa, a partir do zero
 
-**Por que lock, e não só mais filtro:** com âncora de 3 cm, o rastreador
-move o plano a cada quadro (tremor) e a perspectiva faz o plano crescer e
-cortar ao aproximar — isso é física de AR, não falta de filtro. O filtro
-OneEuro (`filterMinCF 0.5 / filterBeta 0.1`) suaviza, mas não elimina.
+O usuário disse "Piorou" no teste de 2026-12-08 21:23 e tinha razão. Cada
+"correção" depois da versão que funcionava (2026-12-07 23:41: plano de
+vídeo filho direto do alvo — tremia e cortava, mas APARECIA e tocava)
+empilhou uma camada nova e um modo de falha novo, sem nunca testar o
+fluxo completo num iPhone real:
+- `dalme-smoother` / `#smoothAnchor` (cena irmã do alvo): targetFound
+  disparava, status "Merry Christmas!", nada visível por 17 s.
+- Lock + `#lockOverlay` DOM (vídeo 2D fixo na tela, mix-blend screen):
+  status "Locked — move your phone to see it", botão "Scan again", e
+  NENHUM vídeo visível por 4 s — o vídeo do overlay nunca tocava
+  (play() fora de um gesto + primeiro quadro preto + screen blend =
+  invisível), e a cena AR estava escondida atrás dele.
+- Poster, warmup (Controller/dummyRun), wrapper de getUserMedia,
+  deviceorientation, Google Fonts: camadas que ninguém provou.
 
-Depois de **~0,8 s de detecção contínua**, a cena **TRAVA**:
-- **Natal (vídeo):** o vídeo vira um overlay DOM fixo na tela — 68% da
-  largura, aspecto 9:16, `mix-blend-mode: screen` (o preto some, como o
-  luma-key do plano AR) e máscara radial que suaviza a borda dura do
-  quadro (a base de neve do vídeo deixava de parecer um prato plano).
-  Tamanho fixo = sem tremor e sem corte, não importa se o usuário
-  aproxima ou afasta o celular. A câmera ao vivo continua atrás.
-  O vídeo toca até o fim e trava no "Merry Christmas" para o print.
-- **Namorados (coração 3D):** a pose congela no mundo com um `attach`
-  único do THREE — diferente do `dalme-smoother` (que lia a matriz a
-  cada quadro e deixava a cena invisível no iPhone), aqui é um attach
-  só, depois dele nada mais atualiza a pose.
-- **Profundidade sem tremor:** parallax leve pela inclinação do celular
-  (deviceorientation, poucos graus; no iOS a permissão é pedida no toque
-  do botão "Open camera") + estrelinhas douradas em camada separada que
-  se movem mais que o vídeo + balanço sutil em CSS. Sem sensor, só o
-  balanço CSS já dá movimento.
-- **"Scan again":** destrava e volta a apontar para a âncora. O
-  rastreamento continua rodando atrás do lock (a câmera não para), só
-  a cena não segue mais o alvo; perder a âncora travado não esconde
-  nada. O status mostra "Locked — move your phone to see it".
+Tudo isso foi REMOVIDO. O `index.html` atual foi reescrito do zero no
+padrão mínimo oficial MindAR 1.2.5 + A-Frame 1.5.0: uma cena, um alvo,
+o plano de vídeo FILHO DIRETO do alvo, filtro OneEuro do MindAR,
+histerese de 1 s, status honesto, vídeo destravado no toque do botão.
+Nada mais move a cena. O que ficou e por quê está comentado no topo do
+`index.html`.
 
-Validado em headless (chrome-headless-shell + CDP): lock liga o overlay
-com o vídeo tocando (blob URL, muted, `readyState` 4), "Scan again"
-destrava e restaura o status — zero erros de JS. O tremor/corte ao
-vivo no iPhone ainda depende do teste do usuário no Safari.
+**Vídeo novo (v2), criado a partir do vídeo do usuário** (autorização
+dele, 2026-12-08 21:25): no quadro final do vídeo original o
+"Merry Christmas" encosta nas bordas — o M é cortado à esquerda e o S
+à direita (medido em render: 28 px claros na borda direita, 4 na
+esquerda, numa faixa de 960 px). O v2 reenquadra o conteúdo a 88%
+(634x1126) centralizado num quadro 720x1280 preto: no quadro final do
+v2, 0 px claros nas bordas. Mesmo Papai Noel, mesma sequência, mesmo
+texto — só com margem. MP4 H.264 720x1280, 10 s, 2,0 MB, mudo no AR,
+trava no quadro final "Merry Christmas" para o print. Uma versão
+gerada por IA foi considerada e descartada: o texto em caligrafia
+("Merry Christmas") é o elemento crítico e vídeo de IA distorce texto;
+o reenquadramento preserva o texto, o Papai Noel e o timing exatos.
+
+**Verificado de verdade (headless, com as bibliotecas reais):**
+- Página carrega sem nenhum erro de JS; `.mind` e vídeo carregam;
+  cena carrega; textura de vídeo anexada (ShaderMaterial com mapa).
+- `targetFound` simulado (o mesmo handler que o MindAR chama): vídeo
+  toca (1,50 s em 1,5 s), cena escala para 4, status "Merry Christmas!".
+- Vídeo chega aos 10 s, pausa e congela no quadro final.
+- `targetLost` simulado: cena some após 1 s, status volta.
+- Tema Namorados carrega sem erros.
+- Render do quadro final conferido visualmente: Papai Noel inteiro,
+  "Merry Christmas" inteiro com margem dos dois lados, chaminé,
+  lanterna, presentes, estrelinhas douradas em 3D na frente, fundo
+  preto removido. (`dalme-vision-render-rebuild-final.png`)
+- Limite do teste headless: o Chrome deste ambiente não alcança a
+  internet (ERR_TUNNEL_CONNECTION_FAILED no CDN), então o teste usou
+  cópias locais byte-idênticas do aframe.min.js e do
+  mindar-image-aframe.prod.js; sem câmera, o `targetFound` foi
+  simulado pelo gancho `window.DALME_TEST`. Câmera ao vivo + detecção
+  da âncora de 3 cm no copo no iPhone real CONTINUAM sem teste — é o
+  teste do usuário que decide.
+
+**Tremor e corte, honestamente:** com âncora de 3 cm, o filtro OneEuro
+suaviza, mas não elimina o tremor; e a 10 cm qualquer plano cresce e
+corta — é perspectiva. O que a reconstrução garante é que nada mais
+esconde a cena: se o alvo for detectado, o vídeo aparece e toca.
+Instrução de teste: âncora IMPRESSA em papel fosco, luz boa, celular
+parado a 25-30 cm, âncora na metade inferior da tela.
 
 ## Impressão da âncora
 
@@ -240,7 +270,7 @@ depois do toque no botão. É a mesma regra do MyWebAR.
   **Texto final 3D "MERRY CHRISTMAS"** dourado dentro da cena de Natal,
   acima do Papai Noel, para o cliente tirar print.
 - ✅ Cena de Natal em VÍDEO 2026-12-08: vídeo convertido HEVC → H.264
-  720x1280, 10 s, 2,3 MB, sem áudio (SHA256 `0142f1c1…`), base64 com
+  720x1280, 10 s, 2,0 MB (v2 reenquadrado, SHA256 `e7d56289…`), sem áudio, base64 com
   roundtrip conferido; GLB e cena procedural removidos da cena de Natal;
   luma-key (`smoothstep(0.035, 0.13, luma)`) validado em Python e no
   navegador (Chromium headless, quadro a 9,5 s sobre fundo claro):
@@ -258,7 +288,8 @@ porque o vídeo É a referência.
 - Fonte: vídeo enviado pelo usuário (`workspace/user/media_library/video/
   9d/9db4c77e...mp4`, MOV HEVC 720x1280, 10 s, 2,6 MB, com trilha AAC
   estéreo de música natalina — sem fala). Convertido para **H.264
-  720x1280, 10 s, 2,3 MB, CRF 23, `yuv420p`, `faststart`, SEM áudio**:
+  720x1280, 10 s, 2,0 MB (v2 reenquadrado, ver "RECONSTRUÇÃO TOTAL"),
+  CRF 23, `yuv420p`, `faststart`, SEM áudio**:
   o AR fica **mudo** (a trilha é só música; o iOS bloqueia som sem gesto
   e o som não é essencial). Arquivo: `christmas-video.mp4` (local) e
   `christmas-video.mp4.b64` (no repo, base64 — o conector GitHub não
@@ -362,7 +393,7 @@ desconectados). O link de arquivo da Muse serve o arquivo como download
 vivo com câmera — por isso ele não foi usado como link final. O pacote acima
 é o deploy real: basta subir os 2 arquivos no `vision.dalme.com.br`.
 
-## Revert urgente 2026-12-08 — a cena ficou invisível no iPhone
+## Revert urgente 2026-12-08 — a cena ficou invisível no iPhone (HISTÓRICO — superseded pela RECONSTRUÇÃO TOTAL acima; o poster e o warmup citados aqui já não existem no index.html atual)
 
 No teste real do usuário (2026-12-08 21:00), o `targetFound` disparava
 (status "Merry Christmas!"), a âncora ficava 17 s centralizada na mira e
