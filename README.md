@@ -12,7 +12,7 @@ painel, sem foto, sem moldura da Muse.
 | Arquivo | O que é |
 |---|---|
 | `index.html` | Página WebAR standalone (MindAR 1.2.5 + A-Frame 1.5.0 via CDN). Só câmera em tela cheia + mira de escaneamento. |
-| `christmas-video-alpha.mp4.b64` | Vídeo de Natal v5 em base64 (texto) — v4 com alpha de verdade, empacotado RGB+alpha (ver "VÍDEO TRANSPARENTE + WORLD LOCK (v5)" abaixo). SHA256 do MP4 v5: `cd0e9b8d26ce75814e9f6580ef0f3f4fecba37ec5d44dea1e7934a43206e095e`. O `christmas-video.mp4.b64` (v4, luma-key) não é mais carregado. |
+| `christmas-video-alpha.mp4.b64` | Vídeo de Natal v5 em base64 (texto) — v4 com alpha de verdade, empacotado RGB+alpha (ver "VÍDEO TRANSPARENTE + WORLD LOCK (v5)" abaixo). SHA256 do MP4 v5: `f314b80d66b709ca98a6a0ddf81b0a6929063e90adaa05082e8c68f612e9728b`. O `christmas-video.mp4.b64` (v4, luma-key) não é mais carregado. |
 | `christmas-video.mp4` | Vídeo de Natal v4 (2026-12-08): arte nova do zero, feita com o prompt exato do usuário — Papai Noel sai da chaminé, cai, levanta, abre o presente com partículas douradas, textos "MERRY CHRISTMAS" (topo) e "FELIZ NATAL" (embaixo) compostos em pós-produção. H.264 720x1280, 10 s, 2,4 MB, sem áudio. Versões anteriores em `christmas-video-v3.mp4` (v3) e `christmas-video-v1-original.mp4` (vídeo original do usuário, só local). Vai ao repo o .b64. |
 | `models/santa-claus.glb.b64` | Papai Noel 3D em base64 — NÃO é mais usado na cena (substituído pelo vídeo); arquivo mantido no repo. |
 | `ancora-dalme-vision.mind` | Alvo MindAR compilado a partir da âncora PREMIUM (597.599 bytes, 1 alvo, 1024×1024). |
@@ -158,15 +158,21 @@ máscara = `u2net_human_seg` (segmentação de pessoa — foi o único modelo
 que enxergou as botas pretas sobre fundo preto: 92,6% opacas, contra
 0% no u2net e no isnet) UNIÃO com uma máscara de luma (pega o texto
 dourado e as partículas, que o modelo de pessoa ignora). O vídeo
-entregue é um MP4 H.264 1440×1280 empacotado: metade esquerda RGB,
-metade direita a máscara de alpha — o shader do AR lê o RGB da
-esquerda e o alpha da direita. Nenhuma cor é removida: botas, cinto
-e sombras ficam 100% sólidos e o fundo some por completo.
+entregue é um MP4 H.264 810×960 empacotado: metade esquerda RGB
+(540 px) e metade direita a máscara de alpha (270 px — a máscara é
+suave, então meia largura basta; o shader lê o RGB dos 2/3 da
+esquerda e o alpha do 1/3 da direita). Nenhuma cor é removida:
+botas, cinto e sombras ficam 100% sólidos e o fundo some por
+completo. O empacotamento a 810 px também foi necessário para o
+push: o MP4 a 1440 px (4,6 MB → b64 6,2 MB) estourou o limite da
+API do GitHub (HTTP 413) e nem sozinho subiu; a 810 px são 2,2 MB
+→ b64 2,9 MB. Num plano de 3,4 cm no celular a diferença de
+resolução não é visível (verificado no render do quadro final).
 Prova: quadro final recomposto com a matemática exata do shader
 sobre cinza claro e sobre escuro (`dalme-vision-render-v5-final-grey.png` /
 `-dark.png`) — botas pretas sólidas com fivela dourada, cinto sólido,
 texto sólido, cantos transparentes (alpha 0,045). SHA256 do MP4 v5:
-`cd0e9b8d26ce75814e9f6580ef0f3f4fecba37ec5d44dea1e7934a43206e095e`.
+`f314b80d66b709ca98a6a0ddf81b0a6929063e90adaa05082e8c68f612e9728b`.
 WebM VP9 com alpha de verdade (yuva420p) foi tentado e NÃO pôde ser
 produzido: neste ffmpeg o codificador anuncia yuva420p mas o arquivo
 sai yuv420p (alpha descartado) — verificado em 3 tentativas. Por isso

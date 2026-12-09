@@ -286,10 +286,13 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
   // so Santa's black boots and belt went see-through in the real
   // iPhone test (boots ~5/255 luma vs background ~0-8/255 — luminance
   // cannot tell them apart). This shader reads RGB from the left
-  // half of the video and alpha from the right half; no colour is
-  // keyed out, so black stays solid and the background is truly
-  // transparent. UV inset is 0.96: the video was framed with black
-  // margin, so the text never touches the frame edges.
+  // 2/3 of the video and alpha from the right 1/3 (the alpha mask
+  // is smooth, so it is stored at half width: 540px RGB + 270px
+  // alpha = 810px total, which also keeps the file small enough
+  // for the GitHub push API). No colour is keyed out, so black
+  // stays solid and the background is truly transparent. UV inset
+  // is 0.96: the video was framed with black margin, so the text
+  // never touches the frame edges.
   function attachVideoTexture() {
     var plane = document.querySelector('#xmasVideoPlane');
     if (!plane || !window.THREE) { if (attachAttempts < 12) { attachAttempts++; setTimeout(attachVideoTexture, 500); } return; }
@@ -304,7 +307,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
       mesh.material = new window.THREE.ShaderMaterial({
         uniforms: { map: { value: tex } },
         vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec2 uv = vUv * 0.96 + 0.02; vec4 c = texture2D(map, vec2(uv.x * 0.5, uv.y)); float a = texture2D(map, vec2(0.5 + uv.x * 0.5, uv.y)).r; gl_FragColor = vec4(c.rgb, a); }',
+        fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec2 uv = vUv * 0.96 + 0.02; vec4 c = texture2D(map, vec2(uv.x * 0.6667, uv.y)); float a = texture2D(map, vec2(0.6667 + uv.x * 0.3333, uv.y)).r; gl_FragColor = vec4(c.rgb, a); }',
         transparent: true,
         side: window.THREE.DoubleSide,
         depthWrite: false
