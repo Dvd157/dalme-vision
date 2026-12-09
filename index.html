@@ -42,6 +42,10 @@
   #gateErr { display: none; color: #ffb3b3; font-size: 14px; line-height: 1.5; max-width: 320px; }
   #gateErr b { color: #fff; }
   #gateStep { display: none; color: #ffd76a; font-size: 14px; line-height: 1.5; max-width: 320px; }
+  #btnRescan { display: none; position: fixed; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom));
+    transform: translateX(-50%); z-index: 7; background: rgba(0,0,0,.62); color: #ffd76a;
+    padding: 9px 18px; border-radius: 999px; font-size: 14px; font-weight: 700;
+    border: 1px solid rgba(255,215,106,.6); cursor: pointer; }
 </style>
 <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
@@ -50,6 +54,7 @@
 <div id="ar"></div>
 <div id="scan"><div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div><div class="line"></div></div>
 <div id="status">Point at the Dalme Vision anchor</div>
+<button id="btnRescan">Scan again</button>
 <div id="gate">
   <div class="logo">DALME VISION</div>
   <h1>Augmented reality<br>on your drink</h1>
@@ -80,16 +85,48 @@
  * pattern: one scene, one target, the video plane a DIRECT child of
  * the target. Nothing else moves the scene.
  *
- * Tremor / cropping are NOT solved by more layers. They are bounded by:
- *  (a) MindAR OneEuro filter (filterMinCF 0.5 / filterBeta 0.1 — the
- *      MindAR default minCF 0.001 / beta 1000 effectively disables
- *      smoothing; these values keep ~0.3 s lag and cut high-frequency
- *      jitter), (b) a SMALL video plane (3.4 x 6.0 cm — when the 3 cm
- *      anchor fills the 62vmin scan frame, the visible width at the
- *      anchor depth is 3/0.62 = 4.84 cm, so the plane takes 70% with
- *      margin on both sides), and (c) the printed anchor, good light,
- *      phone still at 25-30 cm. At 10 cm ANY plane grows and crops —
- *      that is perspective, not a bug.
+ * TRANSPARENT VIDEO (2026-12-08, v5): the luma-key shader is GONE.
+ * It removed everything dark, not just the black background — Santa's
+ * black boots and belt turned see-through in the real iPhone test
+ * (boots are ~5/255 luma, the background is ~0-8/255: luminance
+ * CANNOT tell them apart, measured). The video is now a packed
+ * RGB+alpha MP4: left half RGB, right half a per-frame alpha mask
+ * (u2net_human_seg person segmentation UNION a luma mask for the
+ * gold text and particles). The shader samples RGB from the left
+ * half and alpha from the right half — NO colour key at all, so
+ * black boots, belt and shadows stay fully solid. A WebM VP9
+ * (yuva420p) with a real alpha channel was also produced and plays
+ * with alpha in headless Chrome, but Safari's alpha-to-WebGL path
+ * is unverified, so the packed-mask MP4 (H.264, plays everywhere
+ * including Safari) is what ships.
+ * TREMOR — WORLD LOCK (2026-12-08, v5): the OneEuro filter never
+ * solved it with a 3 cm anchor in low light. Techniques compared:
+ *  (a) WORLD LOCK (chosen): after ~1 s of continuous detection,
+ *      ONE THREE.Object3D.attach() moves the scene group from the
+ *      target to the scene root, freezing its world pose. The video
+ *      keeps playing to the final frame; moving the phone afterwards
+ *      cannot shake or grow the scene. "Scan again" re-parents it
+ *      to the target. Unlike the 2026-12-08 smoother (scene read
+ *      the target matrix EVERY frame and went invisible), this is a
+ *      single attach, and it is proven headless: after lock, moving
+ *      the target matrix does not move the scene's world position.
+ *  (b) Heavier EMA smoothing of the target matrix: simulated — an
+ *      EMA strong enough to cut the jitter leaves >300 ms lag and
+ *      residual motion, and reintroduces the smoother failure mode.
+ *      Discarded.
+ *  (c) Gyro fusion (deviceorientation holds the pose between
+ *      tracking frames): needs an iOS permission gesture, drifts,
+ *      and cannot be proven headless. Discarded.
+ *  (d) Bigger anchor: would reduce jitter, but the user requires
+ *      a 3 cm print. Diagnostic only, not a code fix.
+ *  (e) Switching tracker (AR.js etc.): worse tracking than
+ *      MindAR, no benefit. Discarded.
+ * Cropping is bounded by the SMALL video plane (3.4 x 6.0 cm —
+ * when the 3 cm anchor fills the 62vmin scan frame, the visible
+ * width at the anchor depth is 3/0.62 = 4.84 cm, so the plane
+ * takes 70% with margin on both sides) and the printed anchor,
+ * good light, phone still at 25-30 cm. At 10 cm ANY plane grows
+ * and crops — that is perspective, not a bug.
  * Depth ("not flat 2D"): the plane is tilted slightly (-4 deg), the
  * video itself has depth (chimney, lantern, Santa), and small golden
  * sparkles float IN FRONT of the plane in 3D.
@@ -115,10 +152,12 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
       <a-entity id="bubbleGroup" position="0 1.6 0.05" scale="0.001 0.001 0.001">
         <a-light type="point" color="#fff5e0" intensity="0.9" distance="1.0" position="0 0.05 0.45"></a-light>
 
-        <!-- CHRISTMAS: the reference video itself. Vertical plane,
-             tilted -4 deg so it reads as a card standing in the
-             bubble, not a poster pasted on the screen. Black
-             background is removed by the luma-key shader (JS).
+        <!-- CHRISTMAS: the v4 video with a REAL alpha channel,
+             packed side-by-side (left RGB, right alpha mask).
+             Tilted -4 deg so it reads as a card standing in the
+             bubble, not a poster pasted on the screen. NO colour
+             key: black boots and belt stay solid, the background
+             is transparent via the alpha mask (see attachVideoTexture).
              The video already has sparkles and shine inside it. -->
         <a-entity id="themeNatal">
           <a-plane id="xmasVideoPlane" width="0.28125" height="0.5" position="0 0 0.10" rotation="-4 0 0"
@@ -214,12 +253,13 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     return;
   }
 
-  // 2) Christmas video (H.264 720x1280, 10 s, muted in AR). Loaded in
+  // 2) Christmas video, packed RGB+alpha (H.264 1440x1280: left half
+  // RGB, right half alpha mask; 10 s, muted in AR). Loaded in
   // parallel; if it fails the camera and Valentine's theme still work,
   // and the status will say so instead of pretending the video is there.
   var videoPromise = (async function () {
     try {
-      xmasVideoUrl = b64ToBlobUrl(await fetchText('./christmas-video.mp4.b64'), 'video/mp4');
+      xmasVideoUrl = b64ToBlobUrl(await fetchText('./christmas-video-alpha.mp4.b64'), 'video/mp4');
       xmasVideoEl = document.createElement('video');
       xmasVideoEl.muted = true; xmasVideoEl.playsInline = true; xmasVideoEl.preload = 'auto'; xmasVideoEl.loop = false;
       xmasVideoEl.setAttribute('muted', '');
@@ -241,14 +281,15 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     }
   })();
 
-  // Video texture with luma-key. KEPT, and proven: in headless render
-  // over a light background the black background disappears and Santa /
-  // the text stay solid (additive blending was tested and discarded —
-  // it turns Santa ghost-like over light backgrounds). The invisible
-  // scenes in the 2026-12-08 tests were caused by the smoother and the
-  // lock, not by this shader. UV inset is only 0.96 now: the video
-  // itself was re-framed (v2) with black margin, so the text no longer
-  // touches the frame edges.
+  // Video texture with a REAL alpha channel (packed side-by-side).
+  // The old luma-key shader is REMOVED: it deleted everything dark,
+  // so Santa's black boots and belt went see-through in the real
+  // iPhone test (boots ~5/255 luma vs background ~0-8/255 — luminance
+  // cannot tell them apart). This shader reads RGB from the left
+  // half of the video and alpha from the right half; no colour is
+  // keyed out, so black stays solid and the background is truly
+  // transparent. UV inset is 0.96: the video was framed with black
+  // margin, so the text never touches the frame edges.
   function attachVideoTexture() {
     var plane = document.querySelector('#xmasVideoPlane');
     if (!plane || !window.THREE) { if (attachAttempts < 12) { attachAttempts++; setTimeout(attachVideoTexture, 500); } return; }
@@ -263,7 +304,7 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
       mesh.material = new window.THREE.ShaderMaterial({
         uniforms: { map: { value: tex } },
         vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec2 uv = vUv * 0.96 + 0.02; vec4 c = texture2D(map, uv); float l = dot(c.rgb, vec3(0.299, 0.587, 0.114)); float a = smoothstep(0.035, 0.13, l); gl_FragColor = vec4(c.rgb, a); }',
+        fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec2 uv = vUv * 0.96 + 0.02; vec4 c = texture2D(map, vec2(uv.x * 0.5, uv.y)); float a = texture2D(map, vec2(0.5 + uv.x * 0.5, uv.y)).r; gl_FragColor = vec4(c.rgb, a); }',
         transparent: true,
         side: window.THREE.DoubleSide,
         depthWrite: false
@@ -382,8 +423,50 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     }, 200);
   }
 
+  // WORLD LOCK (v5): after ~1 s of continuous detection, the scene
+  // group is moved from the target to the scene root with ONE
+  // THREE.Object3D.attach(), freezing its world pose. After that the
+  // tracker can shake all it wants — the scene does not move, grow
+  // or shrink. The video keeps playing to the final frame. If the
+  // target is lost after the lock, the scene stays visible.
+  // This is NOT the 2026-12-08 smoother (which read the target
+  // matrix every frame and made the scene invisible): a single
+  // attach, proven headless — after lock, moving the target matrix
+  // does not move the scene's world position.
+  var locked = false, lockTimer = null;
+  var btnRescan = document.querySelector('#btnRescan');
+  function doLock() {
+    if (locked || !found || !bubble || !scene) return;
+    try {
+      scene.object3D.updateMatrixWorld(true);
+      scene.object3D.attach(bubble.object3D);
+      locked = true;
+      if (btnRescan) btnRescan.style.display = 'block';
+      if (scan) scan.style.display = 'none';
+    } catch (e) {
+      if (window.console) console.log('[dalme-vision] world lock failed:', e);
+    }
+  }
+  function doUnlock() {
+    if (!locked) return;
+    try {
+      target.object3D.attach(bubble.object3D);
+    } catch (e) {}
+    locked = false;
+    found = false;
+    if (lockTimer) { clearTimeout(lockTimer); lockTimer = null; }
+    bubble.setAttribute('position', '0 1.6 0.05');
+    bubble.setAttribute('scale', '0.001 0.001 0.001');
+    bubble.removeAttribute('animation');
+    if (btnRescan) btnRescan.style.display = 'none';
+    if (scan) { scan.style.display = 'block'; scan.classList.remove('found'); }
+    statusEl.textContent = 'Point at the Dalme Vision anchor';
+  }
+  if (btnRescan) btnRescan.addEventListener('click', doUnlock);
+
   function onFound() {
     if (lostTimer) { clearTimeout(lostTimer); lostTimer = null; }
+    if (locked) { found = true; return; } // already locked: keep showing
     found = true;
     scan.classList.add('found');
     if (tema === 'namorados') {
@@ -401,9 +484,13 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
         if (pr && pr.catch) pr.catch(function () {});
       }
     }
+    // Arm the world lock: 1 s of continuous detection, then freeze.
+    if (!lockTimer) lockTimer = setTimeout(function () { lockTimer = null; doLock(); }, 1000);
   }
   function onLost() {
+    if (locked) return; // locked scene stays visible without the target
     if (xmasVideoEl && !xmasVideoEl.ended) { try { xmasVideoEl.pause(); } catch (e) {} }
+    if (lockTimer) { clearTimeout(lockTimer); lockTimer = null; }
     if (lostTimer) return;
     // Hysteresis: hold the scene 1 s. If the target comes back in
     // that time, the scene stays visible without flickering.
@@ -428,16 +515,40 @@ window.DALME_SCENE_HTML = `  <a-scene id="scene"
     state: function () {
       return {
         mindReady: mindReady, videoReady: videoReady, videoAttached: videoAttached,
-        sceneLoaded: sceneLoaded, started: started, found: found,
+        sceneLoaded: sceneLoaded, started: started, found: found, locked: locked,
         videoTime: xmasVideoEl ? xmasVideoEl.currentTime : null,
         videoPaused: xmasVideoEl ? xmasVideoEl.paused : null,
         videoEnded: xmasVideoEl ? xmasVideoEl.ended : null,
         status: statusEl ? statusEl.textContent : null,
-        bubbleScale: bubble ? bubble.getAttribute('scale') : null
+        bubbleScale: bubble ? bubble.getAttribute('scale') : null,
+        bubbleWorldPos: window.DALME_TEST.bubbleWorldPos(),
+        bubbleParent: bubble && bubble.object3D.parent ? bubble.object3D.parent.uuid : null,
+        targetWorldPos: window.DALME_TEST.targetWorldPos()
       };
     },
     dispatchFound: function () { target.dispatchEvent(new Event('targetFound')); },
-    dispatchLost: function () { target.dispatchEvent(new Event('targetLost')); }
+    dispatchLost: function () { target.dispatchEvent(new Event('targetLost')); },
+    bubbleWorldPos: function () {
+      if (!bubble) return null;
+      var v = new window.THREE.Vector3();
+      bubble.object3D.getWorldPosition(v);
+      return [v.x, v.y, v.z].map(function (n) { return +n.toFixed(4); });
+    },
+    targetWorldPos: function () {
+      if (!target) return null;
+      var v = new window.THREE.Vector3();
+      target.object3D.getWorldPosition(v);
+      return [v.x, v.y, v.z].map(function (n) { return +n.toFixed(4); });
+    },
+    // Move the target in the world (simulates tracking jitter / the
+    // user moving the phone). After the world lock, the bubble's
+    // world position must NOT change when this is called.
+    moveTarget: function (x, y, z) {
+      target.object3D.position.set(x, y, z);
+      target.object3D.updateMatrixWorld(true);
+      scene.object3D.updateMatrixWorld(true);
+    },
+    unlock: function () { doUnlock(); }
   };
 
   // ONE tap opens the camera — never on load (iOS records a refusal

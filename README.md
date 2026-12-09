@@ -12,7 +12,7 @@ painel, sem foto, sem moldura da Muse.
 | Arquivo | O que é |
 |---|---|
 | `index.html` | Página WebAR standalone (MindAR 1.2.5 + A-Frame 1.5.0 via CDN). Só câmera em tela cheia + mira de escaneamento. |
-| `christmas-video.mp4.b64` | Vídeo de Natal v4 em base64 (texto) — ver "ARTE NOVA v4" abaixo. SHA256 do MP4 v4: `100d671b8f48dcae787ae3eb263f084f1db695a2f2f6f37cd882e001a7a23744`. |
+| `christmas-video-alpha.mp4.b64` | Vídeo de Natal v5 em base64 (texto) — v4 com alpha de verdade, empacotado RGB+alpha (ver "VÍDEO TRANSPARENTE + WORLD LOCK (v5)" abaixo). SHA256 do MP4 v5: `cd0e9b8d26ce75814e9f6580ef0f3f4fecba37ec5d44dea1e7934a43206e095e`. O `christmas-video.mp4.b64` (v4, luma-key) não é mais carregado. |
 | `christmas-video.mp4` | Vídeo de Natal v4 (2026-12-08): arte nova do zero, feita com o prompt exato do usuário — Papai Noel sai da chaminé, cai, levanta, abre o presente com partículas douradas, textos "MERRY CHRISTMAS" (topo) e "FELIZ NATAL" (embaixo) compostos em pós-produção. H.264 720x1280, 10 s, 2,4 MB, sem áudio. Versões anteriores em `christmas-video-v3.mp4` (v3) e `christmas-video-v1-original.mp4` (vídeo original do usuário, só local). Vai ao repo o .b64. |
 | `models/santa-claus.glb.b64` | Papai Noel 3D em base64 — NÃO é mais usado na cena (substituído pelo vídeo); arquivo mantido no repo. |
 | `ancora-dalme-vision.mind` | Alvo MindAR compilado a partir da âncora PREMIUM (597.599 bytes, 1 alvo, 1024×1024). |
@@ -25,12 +25,15 @@ painel, sem foto, sem moldura da Muse.
 - Natal (padrão): `https://dvd157.github.io/dalme-vision/?tema=natal` — o
   **vídeo de referência em VÍDEO** (ver "Cena de Natal em VÍDEO"): Papai Noel
   realista saindo da chaminé, abrindo o presente, "Merry Christmas" em
-  caligrafia dourada, com o fundo preto removido por luma-key — só a cena
-  aparece, flutuando dentro da bolha real do cliente. **Sem bolha virtual,
-  sem GLB, sem cena procedural.** O vídeo toca 1 vez e congela no quadro
-  final ("Merry Christmas") para o cliente tirar print. Plano de vídeo
-  3,4 × 6,0 cm, com estrelinhas douradas cintilando ao redor e uma estrela
-  cadente a cada ~6 s (brilho natalino em AR, fora do vídeo).
+  caligrafia dourada, com fundo transparente de verdade (alpha
+  empacotado, sem luma-key — botas e cinto pretos ficam sólidos) — só a
+  cena aparece, flutuando dentro da bolha real do cliente. **Sem bolha
+  virtual, sem GLB, sem cena procedural.** O vídeo toca 1 vez e congela
+  no quadro final ("Merry Christmas") para o cliente tirar print. Depois
+  de ~1 s de detecção a cena trava no mundo (world lock) e não treme
+  mais. Plano de vídeo 3,4 × 6,0 cm, com estrelinhas douradas cintilando
+  ao redor e uma estrela cadente a cada ~6 s (brilho natalino em AR, fora
+  do vídeo).
 - Dia dos Namorados: `https://dvd157.github.io/dalme-vision/?tema=namorados` —
   coração vermelho pulsando dentro da bolha real + texto grande **"I love you"**.
 - Para trocar o tema do QR, basta trocar o parâmetro `?tema=` no link e gerar
@@ -136,6 +139,67 @@ Como foi feita (6 vídeos gerados no total, limite por mensagem):
   As botas pretas continuam sumindo sobre fundos muito claros — limite
   do luma-key com fundo preto; sobre o drink escuro (uso real) não
   aparece. `index.html`, âncora premium e `.mind` NÃO mudaram.
+  (Esse limite foi o que o teste real de 2026-12-08 22:12 expôs: as
+  botas ficaram transparentes também no uso real — ver "VÍDEO
+  TRANSPARENTE + WORLD LOCK (v5)" abaixo. O luma-key foi removido.)
+
+## VÍDEO TRANSPARENTE + WORLD LOCK (v5, 2026-12-08) — botas sólidas e fim do tremor
+
+Teste real do usuário (2026-12-08 22:12, foto): o vídeo v4 NÃO cortou
+nada — enquadramento certo, não mexer. Mas dois problemas: (1) a cena
+tremia o tempo inteiro; (2) as botas pretas (e o cinto) ficaram
+transparentes/falhadas. O usuário diagnosticou certo: o luma-key
+confundiu as partes pretas com o fundo preto. Medido: botas ~5/255 de
+luma, fundo ~0-8/255 — luminância NÃO consegue separar os dois.
+
+**1. Fundo transparente de verdade (sem key por cor):** o luma-key foi
+removido. O vídeo v4 foi segmentado quadro a quadro (240 quadros):
+máscara = `u2net_human_seg` (segmentação de pessoa — foi o único modelo
+que enxergou as botas pretas sobre fundo preto: 92,6% opacas, contra
+0% no u2net e no isnet) UNIÃO com uma máscara de luma (pega o texto
+dourado e as partículas, que o modelo de pessoa ignora). O vídeo
+entregue é um MP4 H.264 1440×1280 empacotado: metade esquerda RGB,
+metade direita a máscara de alpha — o shader do AR lê o RGB da
+esquerda e o alpha da direita. Nenhuma cor é removida: botas, cinto
+e sombras ficam 100% sólidos e o fundo some por completo.
+Prova: quadro final recomposto com a matemática exata do shader
+sobre cinza claro e sobre escuro (`dalme-vision-render-v5-final-grey.png` /
+`-dark.png`) — botas pretas sólidas com fivela dourada, cinto sólido,
+texto sólido, cantos transparentes (alpha 0,045). SHA256 do MP4 v5:
+`cd0e9b8d26ce75814e9f6580ef0f3f4fecba37ec5d44dea1e7934a43206e095e`.
+WebM VP9 com alpha de verdade (yuva420p) foi tentado e NÃO pôde ser
+produzido: neste ffmpeg o codificador anuncia yuva420p mas o arquivo
+sai yuv420p (alpha descartado) — verificado em 3 tentativas. Por isso
+o formato empacotado (H.264, toca em todo lugar incluindo Safari) é
+o que vai ao ar, e não o WebM.
+
+**2. Tremor — WORLD LOCK (não o lock de overlay DOM de 2026-12-08,
+que falhou):** depois de ~1 s de detecção contínua, UM
+`THREE.Object3D.attach()` move o grupo da cena do alvo para a raiz
+da cena, congelando a pose no mundo. O vídeo continua tocando até o
+quadro final; mexer o celular depois disso não treme, não cresce e
+não encolhe a imagem. Se o alvo se perder depois do lock, a cena
+continua visível. Botão "Scan again" destrava e volta a apontar.
+Técnicas comparadas antes de escolher (o usuário pediu outra técnica,
+não só o lock): (a) world lock — escolhida, provada; (b) suavização
+EMA mais forte da matriz do alvo — simulação headless (240 quadros,
+jitter sigma 0,02): EMA 0,2 deixa resíduo de 0,067 contra 0,073 do
+bruto (só 8% a menos) e custa 4 quadros de atraso — e reintroduz o
+modo de falha do smoother; descartada; (c) fusão com giroscópio
+(deviceorientation) — precisa de permissão no iOS, sofre drift e
+não pode ser provada headless; descartada; (d) âncora maior — reduz
+o tremor, mas o usuário exige impressão de 3 cm; só diagnóstico;
+(e) trocar de biblioteca (AR.js etc.) — rastreamento pior que o
+MindAR; descartada.
+Prova headless (bibliotecas reais, pose válida do alvo): posição
+mundial da cena `[0.1349, 1.6832, -0.2726]` antes do lock, idêntica
+depois do lock, idêntica depois de mover o alvo 3 vezes
+(delta `[0,0,0]`), escala `[4,4,4]`, vídeo toca e congela no quadro
+final (t=10, ended), zero erros de JS. O tema Namorados também foi
+testado: carrega sem erros e o lock congela a cena do coração.
+Limite honesto: o teste no iPhone real com âncora impressa ainda
+é o que decide — câmera ao vivo e detecção da âncora de 3 cm no
+copo não existem neste ambiente.
 - Limite honesto do gerador de vídeo: ele não segura "câmera travada" nem
   "sem cortes" em texto-para-vídeo — o v6 só ficou estável porque partiu
   de uma imagem. A chaminé some depois da saída do Papai Noel (o modelo
