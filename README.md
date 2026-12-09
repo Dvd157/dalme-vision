@@ -12,8 +12,8 @@ painel, sem foto, sem moldura da Muse.
 | Arquivo | O que é |
 |---|---|
 | `index.html` | Página WebAR standalone (MindAR 1.2.5 + A-Frame 1.5.0 via CDN). Só câmera em tela cheia + mira de escaneamento. |
-| `christmas-video.mp4.b64` | Vídeo de Natal v2 em base64 (texto) — ver "Cena de Natal em VÍDEO" abaixo. SHA256 do MP4 v2: `e7d562899bb9d552ac8d2ee8e48945ad699b4ac8ae663ff37df72324458e6daf`. |
-| `christmas-video.mp4` | Vídeo de Natal v2 (2026-12-08): H.264 720x1280, 10 s, 2,0 MB, sem áudio — reenquadrado a partir do vídeo do usuário (conteúdo a 88%, com margem preta), para o "Merry Christmas" não tocar nas bordas do quadro. Original em `christmas-video-v1-original.mp4` (só local). Vai ao repo o .b64. |
+| `christmas-video.mp4.b64` | Vídeo de Natal v4 em base64 (texto) — ver "ARTE NOVA v4" abaixo. SHA256 do MP4 v4: `100d671b8f48dcae787ae3eb263f084f1db695a2f2f6f37cd882e001a7a23744`. |
+| `christmas-video.mp4` | Vídeo de Natal v4 (2026-12-08): arte nova do zero, feita com o prompt exato do usuário — Papai Noel sai da chaminé, cai, levanta, abre o presente com partículas douradas, textos "MERRY CHRISTMAS" (topo) e "FELIZ NATAL" (embaixo) compostos em pós-produção. H.264 720x1280, 10 s, 2,4 MB, sem áudio. Versões anteriores em `christmas-video-v3.mp4` (v3) e `christmas-video-v1-original.mp4` (vídeo original do usuário, só local). Vai ao repo o .b64. |
 | `models/santa-claus.glb.b64` | Papai Noel 3D em base64 — NÃO é mais usado na cena (substituído pelo vídeo); arquivo mantido no repo. |
 | `ancora-dalme-vision.mind` | Alvo MindAR compilado a partir da âncora PREMIUM (597.599 bytes, 1 alvo, 1024×1024). |
 | `ancora-dalme-vision.png` | Âncora PREMIUM do ano todo para imprimir (1024×1024): preto fosco, dourado champagne, serifada elegante, monograma "D" + taça em traço fino, faixas gregas, selos dourados. Tudo em inglês. Backup da antiga em `ancora-dalme-vision_old.png`. |
@@ -99,6 +99,48 @@ corta — é perspectiva. O que a reconstrução garante é que nada mais
 esconde a cena: se o alvo for detectado, o vídeo aparece e toca.
 Instrução de teste: âncora IMPRESSA em papel fosco, luz boa, celular
 parado a 25-30 cm, âncora na metade inferior da tela.
+
+## ARTE NOVA v4 (2026-12-08) — prompt exato do usuário, do zero
+
+O usuário mandou o prompt EXATO do vídeo que ele quer (chaminé, Papai Noel
+sai, cai, levanta, pega o presente, abre, partículas douradas,
+"MERRY CHRISTMAS" grande em dourado 3D + "FELIZ NATAL" menor abaixo) e
+mandou fazer uma arte nova do zero no lugar do vídeo dele. Antes disso ele
+já tinha corrigido: "Sem tapete, a base dele é o drink" — nada de tapete
+branco, base de neve ou plataforma embaixo do Papai Noel.
+
+Como foi feita (6 vídeos gerados no total, limite por mensagem):
+- v4 (texto-para-vídeo com o prompt dele): a cena ficou presa DENTRO de
+  uma esfera de vidro virtual (o gerador leu "inside a small transparent
+  sphere" ao pé da letra) e a câmera dava zoom no final — rejeitada.
+  Bolha virtual é proibida desde 2026-12-06: a bolha é a real do cliente.
+- v5 (texto-para-vídeo, sem a palavra "sphere"): sem bolha, chaminé linda,
+  queda cômica perfeita — mas corte de cena aos ~6 s (a chaminé some) e
+  zoom forte no final, sem espaço para o texto — rejeitada.
+- v6 (imagem-para-vídeo a partir do quadro da chaminé do v5): SEM zoom,
+  SEM bolha, SEM base, Papai Noel de corpo inteiro do começo ao fim —
+  sai da chaminé, cai, levanta, pega o presente, abre com partículas
+  douradas, corações e estrelas. APROVADA como base.
+- Textos compostos em pós-produção (o texto gerado por IA distorce):
+  "MERRY CHRISTMAS" em Noto Serif Display Black dourado com gradiente e
+  brilho no topo (margem 111 px de cada lado) e "FELIZ NATAL" menor,
+  espaçado, em dourado na parte de baixo — os dois com ortografia exata,
+  aparecendo em fade a partir de 7,5 s e fixos no quadro final para o
+  print. O vídeo toca 1 vez e congela no quadro final.
+- Quadro final conferido visualmente
+  (`dalme-vision-render-v4-final.jpg`): Papai Noel inteiro (cabeça às
+  botas), sorrindo com os presentes abertos, textos legíveis com margem,
+  nada cortado, sem tapete, sem bolha virtual.
+- Luma-key: o terno vermelho do v6 é bem mais claro que o do v3, então
+  fica sólido no shader atual (simulação sobre fundo cinza conferida).
+  As botas pretas continuam sumindo sobre fundos muito claros — limite
+  do luma-key com fundo preto; sobre o drink escuro (uso real) não
+  aparece. `index.html`, âncora premium e `.mind` NÃO mudaram.
+- Limite honesto do gerador de vídeo: ele não segura "câmera travada" nem
+  "sem cortes" em texto-para-vídeo — o v6 só ficou estável porque partiu
+  de uma imagem. A chaminé some depois da saída do Papai Noel (o modelo
+  não mantém o cenário); a história continua legível (chaminé → queda →
+  presente → abertura).
 
 ## Impressão da âncora
 
