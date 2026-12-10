@@ -3,739 +3,513 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>Dalme Vision — AR Experience</title>
+<title>Dalme Vision</title>
 <style>
-  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000;
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #000; color: #fff;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-  #ar { position: fixed; inset: 0; }
-  a-scene { position: absolute; inset: 0; }
-  #scan { position: fixed; left: 50%; top: 46%; width: 62vmin; height: 62vmin;
-    transform: translate(-50%, -50%); pointer-events: none; z-index: 5; }
-  #scan .c { position: absolute; width: 44px; height: 44px; border: 4px solid #3cff8c; }
-  #scan .tl { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 6px 0 0 0; }
-  #scan .tr { top: 0; right: 0; border-left: 0; border-bottom: 0; border-radius: 0 6px 0 0; }
-  #scan .bl { bottom: 0; left: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 6px; }
-  #scan .br { bottom: 0; right: 0; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
-  #scan .line { position: absolute; left: 8%; right: 8%; height: 2px; top: 10%;
-    background: linear-gradient(90deg, transparent, #ffd76a, transparent);
-    animation: sweep 2.2s ease-in-out infinite alternate; }
-  @keyframes sweep { from { top: 10%; } to { top: 86%; } }
-  #scan.found .c { border-color: #ffd76a; }
-  #scan.found .line { display: none; }
-  #status { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
-    transform: translateX(-50%); z-index: 6; background: rgba(0,0,0,.62); color: #fff;
-    padding: 10px 18px; border-radius: 999px; font-size: 15px; white-space: nowrap;
-    border: 1px solid rgba(255,255,255,.25); }
-  #gate { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 18px; background: #05070a; color: #fff;
-    text-align: center; padding: 24px; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #cam { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; }
+  #scan { position: fixed; left: 50%; top: 50%; width: 56vmin; height: 56vmin; transform: translate(-50%, -50%); pointer-events: none; transition: opacity .3s; }
+  #scan i { position: absolute; width: 40px; height: 40px; border: 3px solid #d4af37; }
+  #scan i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+  #scan i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; }
+  #scan i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; }
+  #scan i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+  #status { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: rgba(0,0,0,.62); padding: 10px 18px; border-radius: 999px; font-size: 15px; white-space: nowrap; }
+  #diag { position: fixed; left: 12px; top: calc(12px + env(safe-area-inset-top)); background: rgba(0,0,0,.62); color: #ffd76a;
+    padding: 6px 10px; border-radius: 8px; font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre; }
+  #gate { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    background: #05070a; text-align: center; padding: 24px; }
   #gate .logo { font-size: 13px; letter-spacing: .35em; color: #d4af37; font-weight: 700; }
-  #gate h1 { margin: 0; font-size: 26px; font-weight: 800; }
+  #gate h1 { margin: 0; font-size: 26px; }
   #gate p { margin: 0; color: #c9c9c9; font-size: 15px; line-height: 1.5; max-width: 320px; }
-  #btnStart { background: #d4af37; color: #111; border: 0; border-radius: 999px;
-    padding: 16px 34px; font-size: 18px; font-weight: 800; cursor: pointer; }
-  #btnStart:disabled { opacity: .6; }
-  #gateErr { display: none; color: #ffb3b3; font-size: 14px; line-height: 1.5; max-width: 320px; }
-  #gateErr b { color: #fff; }
-  #gateStep { display: none; color: #ffd76a; font-size: 14px; line-height: 1.5; max-width: 320px; }
-  #btnRescan { display: none; position: fixed; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom));
-    transform: translateX(-50%); z-index: 7; background: rgba(0,0,0,.62); color: #ffd76a;
-    padding: 9px 18px; border-radius: 999px; font-size: 14px; font-weight: 700;
-    border: 1px solid rgba(255,215,106,.6); cursor: pointer; }
+  #err { color: #ffb3b3 !important; }
+  #go { background: #d4af37; color: #111; border: 0; border-radius: 999px; padding: 16px 34px; font-size: 18px; font-weight: 800; }
+  #go:disabled { opacity: .6; }
+  #shot { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: none;
+    background: #d4af37; color: #111; border: 0; border-radius: 999px; padding: 14px 28px; font-size: 17px; font-weight: 800; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
+  #photo { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: rgba(0,0,0,.92); padding: 20px; text-align: center; }
+  #photo img { max-width: 100%; max-height: 72vh; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.6); -webkit-touch-callout: default; }
+  #photo p { margin: 0; color: #ddd; font-size: 14px; }
+  #photo .row { display: flex; gap: 10px; }
+  #photo button { border: 0; border-radius: 999px; padding: 12px 22px; font-size: 16px; font-weight: 700; }
+  #share { background: #d4af37; color: #111; } #close { background: #333; color: #fff; }
 </style>
-<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
 </head>
 <body>
-<div id="ar"></div>
-<div id="scan"><div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div><div class="line"></div></div>
+<video id="cam" autoplay muted playsinline></video>
+<canvas id="view"></canvas>
+<div id="scan"><i></i><i></i><i></i><i></i></div>
 <div id="status">Point at the Dalme Vision anchor</div>
-<button id="btnRescan">Scan again</button>
+<div id="diag"></div>
+<button id="shot">📸 Take photo</button>
+<div id="photo"><img id="photoImg" alt="Dalme Vision photo"><p>Press and hold the photo to save it</p>
+  <div class="row"><button id="share">Share</button><button id="close">Back</button></div></div>
 <div id="gate">
   <div class="logo">DALME VISION</div>
-  <h1>Augmented reality<br>on your drink</h1>
-  <p>Tap below, allow the camera and point at the Dalme Vision anchor. The animation appears inside the bubble, on its own.</p>
-  <button id="btnStart">Open camera</button>
-  <div id="gateStep"></div>
-  <div id="gateErr"></div>
+  <h1>Merry Christmas</h1>
+  <p>Tap below, allow the camera and point at the Dalme Vision anchor on your glass.</p>
+  <button id="go" disabled>Loading…</button>
+  <p id="err"></p>
 </div>
 
 <script>
 /*
- * DALME VISION — clean rebuild (2026-12-08).
- * This file was rebuilt from scratch after the 2026-12-07/08 versions
- * failed in real iPhone tests. Every layer added on top of the version
- * that WORKED (2026-12-07 23:41: video plane, direct child of the
- * target — it played, it just shook and cropped) introduced a new
- * failure mode and was REMOVED here:
- *  - dalme-smoother / #smoothAnchor (scene as sibling of the target):
- *    targetFound fired, status said "Merry Christmas!", nothing visible
- *    for 17 s. REMOVED.
- *  - Lock + #lockOverlay DOM video (fixed 2D overlay, mix-blend screen):
- *    status said "Locked", button "Scan again", no video visible for
- *    4 s. The overlay video never played (play() outside a user gesture
- *    + first frame black + screen blend = invisible). REMOVED.
- *  - Poster fallback, warmup (Controller/dummyRun), getUserMedia
- *    wrapper, deviceorientation parallax, Google Fonts: REMOVED.
- * What is left is the official minimal MindAR 1.2.5 + A-Frame 1.5.0
- * pattern: one scene, one target, the video plane a DIRECT child of
- * the target. Nothing else moves the scene.
+ * DALME VISION v8 (engine from TEST 4, approved on iPhone 2026-12-10)
  *
- * TRANSPARENT VIDEO (2026-12-08, v5): the luma-key shader is GONE.
- * It removed everything dark, not just the black background — Santa's
- * black boots and belt turned see-through in the real iPhone test
- * (boots are ~5/255 luma, the background is ~0-8/255: luminance
- * CANNOT tell them apart, measured). The video is now a packed
- * RGB+alpha MP4: left half RGB, right half a per-frame alpha mask
- * (u2net_human_seg person segmentation UNION a luma mask for the
- * gold text and particles). The shader samples RGB from the left
- * half and alpha from the right half — NO colour key at all, so
- * black boots, belt and shadows stay fully solid. A WebM VP9
- * (yuva420p) with a real alpha channel was also produced and plays
- * with alpha in headless Chrome, but Safari's alpha-to-WebGL path
- * is unverified, so the packed-mask MP4 (H.264, plays everywhere
- * including Safari) is what ships.
- * TREMOR — WORLD LOCK REMOVED (2026-12-09, v5.2, FINAL FIX):
- * The world lock was WRONG and is removed completely. MindAR has
- * NO world tracking (no SLAM): the A-Frame scene root is relative
- * to the CAMERA, not to the room. Attaching the scene group to the
- * scene root therefore pinned the animation TO THE PHONE — when
- * the user moved the phone away from the anchor, Santa stayed
- * glued to the screen instead of 3 cm above the anchor. That is
- * exactly what the user reported on 2026-12-09 00:10 ("the
- * animation is stuck on the phone, it doesn't stay 3 cm above
- * the anchor"). The scene is a DIRECT CHILD of the target again,
- * forever — as in v4, the version that worked (test 2026-12-08
- * 22:12: no cropping, video playing).
- * What is left for the tremor: MindAR's own OneEuro filter,
- * tightened to filterMinCF: 0.25; filterBeta: 0.03 (v6, from 0.35/0.05)
- * — more smoothing, still inside MindAR, no new layer. A local
- * counter-offset damper was evaluated and NOT shipped: any damper
- * that reads the target matrix every frame to cancel jitter is
- * the same failure mode as the 2026-12-08 smoother that made the
- * scene invisible. Honest limit: with a 3 cm anchor in low light
- * some mild jitter may remain — but the scene stays anchored
- * 3 cm above the anchor, visible and playing, which is better
- * than a "shake-free" scene glued to the phone.
- *  (a) Heavier EMA smoothing of the target matrix: simulated —
- *      an EMA strong enough to cut the jitter leaves >300 ms lag
- *      and residual motion, and reintroduces the smoother failure
- *      mode. Discarded.
- *  (b) Gyro fusion (deviceorientation holds the pose between
- *      tracking frames): needs an iOS permission gesture, drifts,
- *      and cannot be proven headless. Discarded.
- *  (c) Bigger anchor: would reduce jitter, but the user requires
- *      a 3 cm print. Diagnostic only, not a code fix.
- *  (d) Switching tracker (AR.js etc.): worse tracking than
- *      MindAR, no benefit. Discarded.
- * Cropping is bounded by the SMALL video plane (v6: 2.4 x 4.2 cm —
- * when the 3 cm anchor fills the 62vmin scan frame, the visible
- * width at the anchor depth is 3/0.62 = 4.84 cm, so the plane
- * takes 50% with margin on both sides) and the printed anchor,
- * good light, phone still at 25-30 cm. At 10 cm ANY plane grows
- * and crops — that is perspective, not a bug.
- * Depth ("not flat 2D"): the plane is tilted slightly (-4 deg), the
- * video itself has depth (chimney, lantern, Santa), and small golden
- * sparkles float IN FRONT of the plane in 3D.
+ * MindAR is used ONLY to find the anchor. Once found, the pose comes from the
+ * tracker below, which aligns the whole anchor image (thousands of pixels,
+ * sub-pixel) instead of MindAR's 17 whole-pixel matches.
+ *
+ *  1. Camera asked at 1080p. MindAR's own A-Frame wrapper asks for no
+ *     resolution, so the browser may hand over 640x480, where a 3 cm anchor
+ *     at 25 cm is only ~60 px wide.
+ *  2. Direct photometric pose (DalmeTracker).
+ *  3. Only the tilt is smoothed. It is the noisy quantity, and the scene sits
+ *     4.8 cm above a 3 cm anchor, so tilt noise becomes a visible swing.
+ *     Position, size and roll are re-measured with that steady tilt.
+ *  4. The camera image and the animation are drawn together, from the same
+ *     frame, in one canvas. No delay between them, so no swimming.
+ *
+ * URL options: ?tema=natal (default), ?img=1 static image, ?diag=1 shows the tracking panel.
+ * Previous version kept as index-v6.html.
  */
-window.DALME_SCENE_HTML = `  <a-scene id="scene"
-    mindar-image="imageTargetSrc: __MIND_URL__; autoStart: false; uiLoading: no; uiError: no; uiScanning: no; maxTrack: 1; filterMinCF: 0.25; filterBeta: 0.03; missTolerance: 20;"
-    embedded color-space="sRGB"
-    renderer="colorManagement: true, physicallyCorrectLights: true"
-    vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
-    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-    <a-light type="ambient" intensity="1.0"></a-light>
-    <a-light type="directional" position="0.4 1.2 2.5" intensity="1.2"></a-light>
+/* Dalme tracker: direct photometric 6-DoF alignment of the printed anchor.
+   Camera axes: x right, y down, z forward. Anchor width = 1 unit, origin = anchor centre. */
+/* Dalme tracker: direct photometric 6-DoF alignment of the printed anchor.
+   Camera axes: x right, y down, z forward. Anchor width = 1 unit, origin = anchor centre. */
+var DalmeTracker = (function () {
+  var ROI = 256, FINE = 128; // anchor is resampled to ~128 px inside a 256 px window
 
-    <!-- Target 0: Dalme Vision anchor. Target plane = 1 unit wide.
-         Print the anchor 3 cm wide, VERTICAL on the cup, at the rim
-         (1 unit = 3 cm). The scene sits ABOVE the anchor, inside the
-         REAL bubble the customer made — NO virtual bubble. -->
-    <a-entity id="target" mindar-image-target="targetIndex: 0">
-      <!-- Scene group. Position 0 1.6 0.05, scale animated to 4 on
-           targetFound: centre 4.8 cm above the anchor centre, top at
-           6.9 cm, base 2.7 cm above the anchor centre. Plane 0.2
-           x 0.35 local = 2.4 x 4.2 cm in the real world (v6: shrunk
-           from 3.4 x 6.0 — at ~15 cm the old plane overflowed the
-           screen top and bottom and the text/boots, which touched
-           the video edges, got cropped). -->
-      <a-entity id="bubbleGroup" position="0 1.6 0.05" scale="0.001 0.001 0.001">
-        <a-light type="point" color="#fff5e0" intensity="0.9" distance="1.0" position="0 0.05 0.45"></a-light>
-
-        <!-- CHRISTMAS: the v4 video with a REAL alpha channel,
-             packed side-by-side (left RGB, right alpha mask).
-             Tilted -4 deg so it reads as a card standing in the
-             bubble, not a poster pasted on the screen. NO colour
-             key: black boots and belt stay solid, the background
-             is transparent via the alpha mask (see attachVideoTexture).
-             The video already has sparkles and shine inside it. -->
-        <a-entity id="themeNatal">
-          <a-plane id="xmasVideoPlane" width="0.2" height="0.35" position="0 0 0.10" rotation="-4 0 0"
-            material="transparent: true; opacity: 1; side: double"></a-plane>
-          <!-- Golden sparkles in 3D, IN FRONT of the video plane:
-               small, slow, golden. They give depth and Christmas shine
-               without covering Santa or the text. -->
-          <a-entity id="sparkles">
-            <a-octahedron class="sparkle" color="#ffd76a" radius="0.009" position="-0.12 0.20 0.14" material="color: #ffd76a; transparent: true; opacity: 0.9; blending: additive; depthWrite: false"></a-octahedron>
-            <a-octahedron class="sparkle" color="#ffe9a8" radius="0.007" position="0.13 0.17 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.7; blending: additive; depthWrite: false"></a-octahedron>
-            <a-octahedron class="sparkle" color="#ffd76a" radius="0.008" position="-0.13 -0.07 0.14" material="color: #ffd76a; transparent: true; opacity: 0.8; blending: additive; depthWrite: false"></a-octahedron>
-            <a-octahedron class="sparkle" color="#ffe9a8" radius="0.007" position="0.13 -0.13 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.6; blending: additive; depthWrite: false"></a-octahedron>
-            <a-octahedron class="sparkle" color="#ffd76a" radius="0.010" position="0.0 0.22 0.14" material="color: #ffd76a; transparent: true; opacity: 0.9; blending: additive; depthWrite: false"></a-octahedron>
-            <a-octahedron class="sparkle" color="#ffe9a8" radius="0.006" position="-0.07 -0.20 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.7; blending: additive; depthWrite: false"></a-octahedron>
-            <a-octahedron class="sparkle" color="#ffd76a" radius="0.007" position="0.09 0.21 0.14" material="color: #ffd76a; transparent: true; opacity: 0.8; blending: additive; depthWrite: false"></a-octahedron>
-            <a-octahedron class="sparkle" color="#ffe9a8" radius="0.008" position="0.11 0.04 0.14" material="color: #ffe9a8; transparent: true; opacity: 0.6; blending: additive; depthWrite: false"></a-octahedron>
-          </a-entity>
-          <a-entity id="shootingStar" position="-0.20 0.24 0.16" visible="false">
-            <a-sphere color="#fff3c4" radius="0.008" material="color: #fff3c4; transparent: true; opacity: 0.95; blending: additive; depthWrite: false"></a-sphere>
-            <a-plane width="0.09" height="0.0035" position="-0.045 0.012 0" rotation="0 0 24" material="color: #ffd76a; transparent: true; opacity: 0.7; blending: additive; depthWrite: false; side: double"></a-plane>
-          </a-entity>
-        </a-entity>
-
-        <!-- VALENTINE'S DAY: pulsing red heart + "I love you". -->
-        <a-entity id="themeLove" visible="false">
-          <a-entity id="heart" position="0 -0.02 0.05"
-            animation="property: scale; to: 1.12 1.12 1.12; dur: 700; dir: alternate; loop: true; easing: easeInOutSine">
-            <a-sphere color="#e91e45" radius="0.085" position="-0.055 0.05 0"></a-sphere>
-            <a-sphere color="#e91e45" radius="0.085" position="0.055 0.05 0"></a-sphere>
-            <a-box color="#e91e45" width="0.155" height="0.155" depth="0.09" position="0 0.0 0" rotation="0 0 45"></a-box>
-            <a-cone color="#e91e45" radius-bottom="0.11" radius-top="0.005" height="0.13" position="0 -0.085 0" rotation="180 0 0"></a-cone>
-            <a-sphere color="#ff7a95" radius="0.03" position="-0.06 0.07 0.06" opacity="0.85"></a-sphere>
-          </a-entity>
-          <a-entity class="miniHeart" position="-0.19 0.10 0" scale="0.35 0.35 0.35"
-            animation="property: position; to: -0.19 0.16 0; dur: 1800; dir: alternate; loop: true; easing: easeInOutSine">
-            <a-sphere color="#ff5a7a" radius="0.085" position="-0.055 0.05 0"></a-sphere>
-            <a-sphere color="#ff5a7a" radius="0.085" position="0.055 0.05 0"></a-sphere>
-            <a-box color="#ff5a7a" width="0.155" height="0.155" depth="0.09" position="0 0 0" rotation="0 0 45"></a-box>
-            <a-cone color="#ff5a7a" radius-bottom="0.11" radius-top="0.005" height="0.13" position="0 -0.085 0" rotation="180 0 0"></a-cone>
-          </a-entity>
-          <a-entity class="miniHeart" position="0.20 -0.05 0" scale="0.28 0.28 0.28"
-            animation="property: position; to: 0.20 0.02 0; dur: 1500; dir: alternate; loop: true; easing: easeInOutSine">
-            <a-sphere color="#ff5a7a" radius="0.085" position="-0.055 0.05 0"></a-sphere>
-            <a-sphere color="#ff5a7a" radius="0.085" position="0.055 0.05 0"></a-sphere>
-            <a-box color="#ff5a7a" width="0.155" height="0.155" depth="0.09" position="0 0 0" rotation="0 0 45"></a-box>
-            <a-cone color="#ff5a7a" radius-bottom="0.11" radius-top="0.005" height="0.13" position="0 -0.085 0" rotation="180 0 0"></a-cone>
-          </a-entity>
-          <a-entity id="petals"></a-entity>
-          <a-text value="I love you" color="#ffffff" align="center" width="1.4"
-            position="0 -0.40 0.10" font="kelsonsans" shader="msdf"></a-text>
-        </a-entity>
-      </a-entity>
-    </a-entity>
-  </a-scene>`;
-</script>
-<script>
-(async function () {
-  // Assets are base64 text files because the GitHub connector cannot
-  // upload binary. Both are fetched in parallel and decoded to blob
-  // URLs before the scene is created (MindAR reads imageTargetSrc at
-  // scene setup and fetches it at start()).
-  var btn0 = document.querySelector('#btnStart');
-  if (btn0) { btn0.disabled = true; btn0.textContent = 'Loading…'; }
-
-  function b64ToBlobUrl(b64, type) {
-    var bin = atob(b64.replace(/\s+/g, ''));
-    var bytes = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return URL.createObjectURL(new Blob([bytes], { type: type }));
-  }
-  async function fetchText(url) {
-    var r = await fetch(url);
-    if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + url);
-    return r.text();
-  }
-
-  var mindUrl = null, xmasVideoUrl = null, xmasVideoEl = null;
-  var mindReady = false, videoReady = false, videoAttached = false, sceneLoaded = false;
-  var attachAttempts = 0;
-
-  // 1) Tracking target (.mind, premium anchor, 41 tracking points).
-  // If this fails the page cannot work at all: show the error and stop.
-  try {
-    mindUrl = b64ToBlobUrl(await fetchText('./ancora-dalme-vision.mind.b64'), 'application/octet-stream');
-    mindReady = true;
-  } catch (e) {
-    var err0 = document.querySelector('#gateErr');
-    if (err0) {
-      err0.innerHTML = '<b>Could not load the tracking target.</b> Check your connection and reload the page.';
-      err0.style.display = 'block';
+  function half(src, w, h) { // 2x2 box
+    var W = w >> 1, H = h >> 1, o = new Float32Array(W * H);
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var i = 2 * y * w + 2 * x;
+      o[y * W + x] = (src[i] + src[i + 1] + src[i + w] + src[i + w + 1]) * 0.25;
     }
-    if (btn0) { btn0.disabled = false; btn0.textContent = 'Try again'; btn0.addEventListener('click', function () { location.reload(); }, { once: true }); }
-    return;
+    return o;
   }
-
-  // 2) Christmas video, packed RGB+alpha (H.264 810x960: left 540px
-  // RGB, right 270px alpha mask; 10 s, muted in AR). Loaded in
-  // parallel with the target.
-  //
-  // ROOT CAUSE OF THE 2026-12-08 v5 FAILURE (proven headless with a
-  // 6 s-delayed video file, exactly like a slow mobile connection):
-  // the "Open camera" button was enabled as soon as the .mind target
-  // loaded, BEFORE the video existed. If the anchor was found before
-  // the 2.9 MB base64 video finished downloading, onFound ran with
-  // xmasVideoEl === null, so play() was never attempted, nothing ever
-  // retried it, and the (now removed) world lock still fired after
-  // 1 s — leaving the page stuck on "Loading animation…" forever.
-  // The fix:
-  //  (a) the camera button stays disabled until the video is READY
-  //      (alpha, or the v4 fallback below) — the user can never tap
-  //      "Open camera" before the video exists;
-  //  (b) if the alpha video fails to reach canplay in 15 s, fall back
-  //      to the v4 video (christmas-video.mp4 — it PLAYED in the real
-  //      iPhone test of 2026-12-08 22:12) as a plain texture, so the
-  //      animation is always visible instead of stuck loading;
-  //  (c) play() is retried while the target is found (see
-  //      attemptPlay / checkVideoVisible), never attempted once.
-  //  NOTE (v5.2): the "world lock" mentioned in the old v5 text
-  //  is REMOVED — see the header comment. There is no lock at all
-  //  anymore; the scene stays a direct child of the target.
-  var fallbackMode = false, videoSettled = false;
-  function makeVideoEl(url) {
-    var el = document.createElement('video');
-    el.muted = true; el.playsInline = true; el.preload = 'auto'; el.loop = false;
-    el.setAttribute('muted', '');
-    el.setAttribute('playsinline', '');
-    el.src = url;
-    el.addEventListener('ended', function () { try { el.pause(); } catch (e) {} });
-    el.load();
-    return el;
-  }
-  function waitCanplay(el, ms) {
-    return new Promise(function (res) {
-      var done = false;
-      var finish = function (ok) { if (!done) { done = true; res(ok); } };
-      el.addEventListener('canplay', function () { finish(true); }, { once: true });
-      el.addEventListener('error', function () { finish(false); }, { once: true });
-      setTimeout(function () { finish(el.readyState >= 2); }, ms);
-    });
-  }
-  function finishVideoLoad() {
-    if (videoSettled) return;
-    videoSettled = true;
-    if (sceneLoaded) attachVideoTexture();
-    if (found) { attemptPlay(); checkVideoVisible(); }
-    var b = document.querySelector('#btnStart');
-    if (b) {
-      b.disabled = false;
-      b.textContent = videoReady ? 'Open camera' : 'Open camera';
+  function blur(src, w, h) { // 3x3 binomial
+    var t = new Float32Array(w * h), o = new Float32Array(w * h), x, y, i;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      i = y * w + x;
+      t[i] = (src[x ? i - 1 : i] + 2 * src[i] + src[x < w - 1 ? i + 1 : i]) * 0.25;
     }
-    if (!videoReady) {
-      var e0 = document.querySelector('#gateErr');
-      if (e0) {
-        e0.innerHTML = '<b>The animation video did not load.</b> Check your connection and reload the page — the camera will open, but the Christmas animation may not appear.';
-        e0.style.display = 'block';
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      i = y * w + x;
+      o[i] = (t[y ? i - w : i] + 2 * t[i] + t[y < h - 1 ? i + w : i]) * 0.25;
+    }
+    return o;
+  }
+  // template: grey square image, size n (power of two, >= 128)
+  function Tracker(tpl, n, focal, cx, cy) {
+    this.f = focal; this.cx = cx; this.cy = cy;
+    var im = Float32Array.from(tpl);
+    while (n > FINE) { im = half(im, n, n); n >>= 1; }
+    this.levels = [];
+    for (; n >= 32; n >>= 1) {
+      var s = blur(im, n, n), X = [], Y = [], T = [];
+      for (var y = 2; y < n - 2; y++) for (var x = 2; x < n - 2; x++) {
+        var i = y * n + x, gx = s[i + 1] - s[i - 1], gy = s[i + n] - s[i - n];
+        // pixels without texture carry only noise
+        if (n > 32 && gx * gx + gy * gy < 60) continue;
+        X.push((x + 0.5) / n - 0.5); Y.push((y + 0.5) / n - 0.5); T.push(s[i]);
+      }
+      this.levels.push({ n: n, X: Float32Array.from(X), Y: Float32Array.from(Y), T: Float32Array.from(T) });
+      im = half(im, n, n);
+    }
+    this.I = new Float32Array(X.length); this.U = new Float32Array(X.length);
+  }
+  Tracker.prototype.size = function (p) { return this.f / p.t[2]; }; // anchor width, video px
+  Tracker.prototype.project = function (p, X, Y, Z) {
+    var R = p.R, t = p.t; Z = Z || 0;
+    var z = R[6] * X + R[7] * Y + R[8] * Z + t[2];
+    return [this.f * (R[0] * X + R[1] * Y + R[2] * Z + t[0]) / z + this.cx,
+            this.f * (R[3] * X + R[4] * Y + R[5] * Z + t[1]) / z + this.cy];
+  };
+  // square of the video to copy into the 256x256 window
+  Tracker.prototype.window = function (p) {
+    var c = this.project(p, 0, 0), s = this.size(p) * ROI / FINE;
+    return { x: c[0] - s / 2, y: c[1] - s / 2, s: s };
+  };
+  function expm(R, w) { // exp(w) * R
+    var a = Math.hypot(w[0], w[1], w[2]);
+    if (a < 1e-12) return R.slice();
+    var x = w[0] / a, y = w[1] / a, z = w[2] / a, c = Math.cos(a), s = Math.sin(a), k = 1 - c;
+    var E = [x * x * k + c, x * y * k - z * s, x * z * k + y * s, x * y * k + z * s, y * y * k + c, y * z * k - x * s, x * z * k - y * s, y * z * k + x * s, z * z * k + c];
+    return mul(E, R);
+  }
+  function mul(A, B) {
+    var o = new Array(9);
+    for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++) o[3 * r + c] = A[3 * r] * B[c] + A[3 * r + 1] * B[3 + c] + A[3 * r + 2] * B[6 + c];
+    return o;
+  }
+  function solve(A, b, n) { // symmetric positive: gaussian elimination
+    for (var i = 0; i < n; i++) {
+      var d = A[i * n + i]; if (!(Math.abs(d) > 1e-12)) return null;
+      for (var r = i + 1; r < n; r++) {
+        var m = A[r * n + i] / d; if (!m) continue;
+        for (var c = i; c < n; c++) A[r * n + c] -= m * A[i * n + c];
+        b[r] -= m * b[i];
       }
     }
+    for (i = n - 1; i >= 0; i--) { for (c = i + 1; c < n; c++) b[i] -= A[i * n + c] * b[c]; b[i] /= A[i * n + i]; }
+    return b;
   }
-  var videoPromise = (async function () {
-    try {
-      xmasVideoUrl = b64ToBlobUrl(await fetchText('./christmas-video-alpha.mp4.b64'), 'video/mp4');
-      xmasVideoEl = makeVideoEl(xmasVideoUrl);
-      var okAlpha = await waitCanplay(xmasVideoEl, 15000);
-      videoReady = okAlpha && xmasVideoEl.readyState >= 2;
-      if (!videoReady) throw new Error('alpha video did not reach canplay');
-    } catch (e) {
-      if (window.console) console.log('[dalme-vision] Alpha video failed, trying v4 fallback:', e);
-      // FALLBACK: v4 video (proved to play on the real iPhone).
-      // Plain texture, no alpha shader: the black background shows
-      // as a dark rectangle, but Santa, the text and the black boots
-      // are all fully solid and visible — infinitely better than a
-      // page stuck on "Loading animation…".
-      try {
-        fallbackMode = true;
-        xmasVideoUrl = b64ToBlobUrl(await fetchText('./christmas-video.mp4.b64'), 'video/mp4');
-        xmasVideoEl = makeVideoEl(xmasVideoUrl);
-        var okV4 = await waitCanplay(xmasVideoEl, 15000);
-        videoReady = okV4 && xmasVideoEl.readyState >= 2;
-        if (!videoReady) fallbackMode = false;
-      } catch (e2) {
-        if (window.console) console.log('[dalme-vision] v4 fallback also failed:', e2);
-        videoReady = false;
+  function pyramid(gray) {
+    var p = [], im = gray, n = ROI;
+    for (var l = 0; l < 3; l++) { p.push({ n: n, d: blur(im, n, n) }); im = half(im, n, n); n >>= 1; }
+    return p;
+  }
+  // coarse search: shift only, on the 32 px level. Catches fast hand movement.
+  Tracker.prototype.search = function (pose, pyr, win, rad) {
+    var L = this.levels[2], im = pyr[2].d, n = pyr[2].n, k = n / win.s, N = L.X.length, px = new Int32Array(N), py = new Int32Array(N), i;
+    var mT = 0, vT = 0;
+    for (i = 0; i < N; i++) {
+      var q = this.project(pose, L.X[i], L.Y[i]);
+      px[i] = Math.floor((q[0] - win.x) * k); py[i] = Math.floor((q[1] - win.y) * k);
+      mT += L.T[i]; vT += L.T[i] * L.T[i];
+    }
+    mT /= N; vT = vT - N * mT * mT;
+    var best = -2, bx = 0, by = 0;
+    for (var dy = -rad; dy <= rad; dy++) for (var dx = -rad; dx <= rad; dx++) {
+      var s = 0, ss = 0, st = 0, cnt = 0;
+      for (i = 0; i < N; i += 2) {
+        var x = px[i] + dx, y = py[i] + dy;
+        if (x < 0 || y < 0 || x >= n || y >= n) continue;
+        var v = im[y * n + x]; s += v; ss += v * v; st += v * (L.T[i] - mT); cnt++;
       }
+      if (cnt < N * 0.4) continue;
+      var c = 1.41 * st / Math.sqrt(Math.max(1e-6, (ss - s * s / cnt) * 2 * vT / 2)) - 0.002 * Math.hypot(dx, dy);
+      if (c > best) { best = c; bx = dx; by = dy; }
     }
-    finishVideoLoad();
-  })();
-
-  // Video texture with a REAL alpha channel (packed side-by-side).
-  // The old luma-key shader is REMOVED: it deleted everything dark,
-  // so Santa's black boots and belt went see-through in the real
-  // iPhone test (boots ~5/255 luma vs background ~0-8/255 — luminance
-  // cannot tell them apart). This shader reads RGB from the left
-  // 2/3 of the video and alpha from the right 1/3 (the alpha mask
-  // is smooth, so it is stored at half width: 540px RGB + 270px
-  // alpha = 810px total, which also keeps the file small enough
-  // for the GitHub push API). No colour is keyed out, so black
-  // stays solid and the background is truly transparent. UV inset
-  // is 0.96: the video was framed with black margin, so the text
-  // never touches the frame edges.
-  function attachVideoTexture() {
-    var plane = document.querySelector('#xmasVideoPlane');
-    if (!plane || !window.THREE) { if (attachAttempts < 12) { attachAttempts++; setTimeout(attachVideoTexture, 500); } return; }
-    var mesh = plane.getObject3D('mesh');
-    if (!mesh) { if (attachAttempts < 12) { attachAttempts++; setTimeout(attachVideoTexture, 500); } return; }
-    if (!xmasVideoEl || xmasVideoEl.readyState < 2) { if (attachAttempts < 12) { attachAttempts++; setTimeout(attachVideoTexture, 500); } return; }
-    try {
-      var tex = new window.THREE.VideoTexture(xmasVideoEl);
-      tex.colorSpace = window.THREE.SRGBColorSpace;
-      tex.minFilter = window.THREE.LinearFilter;
-      tex.magFilter = window.THREE.LinearFilter;
-      if (fallbackMode) {
-        // v4 fallback: plain video texture, no shader. Black
-        // background visible as a rectangle, but everything in the
-        // scene is solid and the video plays.
-        mesh.material = new window.THREE.MeshBasicMaterial({ map: tex, transparent: false, side: window.THREE.DoubleSide });
-        mesh.material.needsUpdate = true;
-        videoAttached = true;
-        return;
+    var z = pose.t[2];
+    return { R: pose.R.slice(), t: [pose.t[0] + bx / k * z / this.f, pose.t[1] + by / k * z / this.f, z] };
+  };
+  Tracker.prototype.refine = function (pose, pyr, win, li, iters, lockTilt) {
+    var L = this.levels[li], im = pyr[li].d, n = pyr[li].n, k = n / win.s, N = L.X.length, f = this.f;
+    var R = pose.R, t = pose.t.slice(), ncc = 0, prevSig = 1e9, J = new Float64Array(8);
+    for (var it = 0; it < iters; it++) {
+      // pass 1: sample, gain/bias, residual scale
+      var sI = 0, sT = 0, sII = 0, sTT = 0, sIT = 0, c = 0, i, I = this.I, U = this.U;
+      for (i = 0; i < N; i++) {
+        var X = L.X[i], Y = L.Y[i], z = R[6] * X + R[7] * Y + t[2];
+        var u = (f * (R[0] * X + R[1] * Y + t[0]) / z + this.cx - win.x) * k - 0.5;
+        var v = (f * (R[3] * X + R[4] * Y + t[1]) / z + this.cy - win.y) * k - 0.5;
+        if (!(u >= 1 && v >= 1 && u < n - 2 && v < n - 2)) { U[i] = 0; continue; }
+        var x0 = u | 0, y0 = v | 0, a = u - x0, b = v - y0, q = y0 * n + x0;
+        var val = (im[q] * (1 - a) + im[q + 1] * a) * (1 - b) + (im[q + n] * (1 - a) + im[q + n + 1] * a) * b;
+        I[i] = val; U[i] = 1; var T = L.T[i];
+        sI += val; sT += T; sII += val * val; sTT += T * T; sIT += val * T; c++;
       }
-      mesh.material = new window.THREE.ShaderMaterial({
-        uniforms: { map: { value: tex } },
-        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec2 uv = vUv * 0.96 + 0.02; vec4 c = texture2D(map, vec2(uv.x * 0.6667, uv.y)); float a = texture2D(map, vec2(0.6667 + uv.x * 0.3333, uv.y)).r; gl_FragColor = vec4(c.rgb, a); }',
-        transparent: true,
-        side: window.THREE.DoubleSide,
-        depthWrite: false
-      });
-      mesh.material.needsUpdate = true;
-      videoAttached = true;
-    } catch (e) {
-      if (window.console) console.log('[dalme-vision] attachVideoTexture failed:', e);
-      if (attachAttempts < 12) { attachAttempts++; setTimeout(attachVideoTexture, 500); }
-    }
-  }
-
-  // 3) Create the scene only after the target blob exists.
-  // The button stays disabled ("Loading animation…") until the video
-  // is ready or has failed over to the fallback — see finishVideoLoad.
-  // Enabling it on the target alone was the v5 bug: the user could
-  // tap "Open camera" and find the anchor before the video existed.
-  document.querySelector('#ar').innerHTML = window.DALME_SCENE_HTML.replace('__MIND_URL__', mindUrl);
-  if (btn0) { btn0.disabled = true; btn0.textContent = 'Loading animation…'; }
-
-  var params = new URLSearchParams(location.search);
-  var tema = (params.get('tema') || 'natal').toLowerCase();
-  if (tema !== 'namorados' && tema !== 'natal') tema = 'natal';
-
-  var scene = document.querySelector('#scene');
-  var target = document.querySelector('#target');
-  var bubble = document.querySelector('#bubbleGroup');
-  var scan = document.querySelector('#scan');
-  var statusEl = document.querySelector('#status');
-  var gate = document.querySelector('#gate');
-  var btn = document.querySelector('#btnStart');
-  var err = document.querySelector('#gateErr');
-  var stepEl = document.querySelector('#gateStep');
-  function setStep(t) {
-    if (!stepEl) return;
-    if (t) { stepEl.textContent = t; stepEl.style.display = 'block'; }
-    else { stepEl.style.display = 'none'; }
-  }
-  var found = false, started = false, lostTimer = null, videoStatusTimer = null;
-
-  scene.addEventListener('loaded', function () {
-    document.querySelector('#themeNatal').setAttribute('visible', tema === 'natal');
-    document.querySelector('#themeLove').setAttribute('visible', tema === 'namorados');
-    sceneLoaded = true;
-    attachVideoTexture();
-    buildParticles();
-    startSparkles();
-  });
-
-  // Valentine's petals (small, falling inside the real bubble area).
-  function buildParticles() {
-    if (tema !== 'namorados') return;
-    var petParent = document.querySelector('#petals');
-    if (!petParent) return;
-    for (var j = 0; j < 22; j++) {
-      var p = document.createElement('a-sphere');
-      p.setAttribute('color', j % 2 ? '#ff8fab' : '#ffc2d1');
-      p.setAttribute('radius', 0.008 + Math.random() * 0.005);
-      p.setAttribute('data-fall', '1');
-      resetFlake(p, true);
-      petParent.appendChild(p);
-    }
-    setInterval(function () {
-      document.querySelectorAll('[data-fall]').forEach(function (el) {
-        var pos = el.getAttribute('position');
-        var y = pos.y - 0.0011 - Math.random() * 0.0008;
-        if (y < -0.22) { resetFlake(el, false); return; }
-        el.setAttribute('position', { x: pos.x, y: y, z: pos.z });
-      });
-    }, 33);
-  }
-  function resetFlake(el, randomY) {
-    var a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * 0.27;
-    var y = randomY ? (Math.random() * 0.5 - 0.22) : 0.28;
-    el.setAttribute('position', { x: Math.cos(a) * rr, y: y, z: 0.02 + Math.sin(a) * rr });
-  }
-
-  // Christmas shine in AR: small golden sparkles twinkling around the
-  // video plane + a shooting star across the top every ~6 s. Small,
-  // slow, golden — never covering Santa or the text.
-  var sparkleTimer = null, shootTimer = null;
-  function startSparkles() {
-    if (tema !== 'natal' || sparkleTimer) return;
-    var stars = document.querySelectorAll('#sparkles .sparkle');
-    if (!stars.length) return;
-    sparkleTimer = setInterval(function () {
-      stars.forEach(function (el) {
-        el.setAttribute('material', 'opacity', (0.55 + Math.random() * 0.45).toFixed(2));
-      });
-    }, 900);
-    var shoot = document.querySelector('#shootingStar');
-    if (!shoot) return;
-    var runShoot = function () {
-      if (!found) return;
-      shoot.setAttribute('visible', true);
-      shoot.setAttribute('position', '-0.20 0.24 0.16');
-      shoot.setAttribute('animation', 'property: position; to: 0.20 0.11 0.16; dur: 1200; easing: easeOutQuad');
-      setTimeout(function () { shoot.setAttribute('visible', false); shoot.removeAttribute('animation'); }, 1300);
-    };
-    shootTimer = setInterval(runShoot, 6000);
-    setTimeout(runShoot, 2500);
-  }
-
-  // Honest status: "Merry Christmas!" only when the video is REALLY
-  // visible — playing (currentTime advancing) or frozen on the final
-  // frame (ended). Until then it stays "Loading animation…", and
-  // after ~10 s of trying it says so honestly and offers a retry
-  // instead of spinning forever (the v5 failure mode).
-  function videoVisible() {
-    return !!(xmasVideoEl && (xmasVideoEl.ended || (xmasVideoEl.currentTime > 0.05 && !xmasVideoEl.paused)));
-  }
-  // Retry play() while the target is found. Safari blocks play()
-  // outside a user gesture, but a muted video that is fully loaded
-  // may play; if a play() is ever rejected or skipped (e.g. the
-  // video element did not exist yet when the anchor was found), this
-  // is what recovers it — the old code attempted play() exactly once.
-  function attemptPlay() {
-    // v7: only call play() when the video is actually paused. Calling
-    // play() every 200 ms on a playing video is a no-op in theory, but
-    // on iOS it can interrupt the decode pipeline and make playback
-    // stutter / drop to black for a frame. The texture is attached
-    // ONCE (videoAttached guard in checkVideoVisible) and the video
-    // plays ONCE, start to finish, freezing on the final frame.
-    if (!xmasVideoEl || xmasVideoEl.ended || !xmasVideoEl.paused) return;
-    try {
-      var pr = xmasVideoEl.play();
-      if (pr && pr.catch) pr.catch(function () {});
-    } catch (e) {}
-  }
-  function checkVideoVisible() {
-    if (videoStatusTimer) clearInterval(videoStatusTimer);
-    var tries = 0;
-    videoStatusTimer = setInterval(function () {
-      tries++;
-      if (!videoAttached) attachVideoTexture();
-      if (found && tema === 'natal') attemptPlay();
-      if (videoVisible()) {
-        clearInterval(videoStatusTimer); videoStatusTimer = null;
-        if (found && tema === 'natal') statusEl.textContent = 'Merry Christmas!';
-      } else if (tries > 50) { // ~10 s: stop spinning, say so honestly
-        clearInterval(videoStatusTimer); videoStatusTimer = null;
-        if (found && tema === 'natal') {
-          statusEl.textContent = 'Animation did not load — tap to retry';
-          if (btnRescan) { btnRescan.textContent = 'Try again'; btnRescan.style.display = 'block'; }
-        }
+      if (c < N * 0.5) return null;
+      var cov = sIT - sI * sT / c, vT = sTT - sT * sT / c, vI = sII - sI * sI / c;
+      ncc = cov / Math.sqrt(vT * vI + 1e-9);
+      if (ncc < 0.15) return null;
+      var gain = cov / vT, bias = (sI - gain * sT) / c, sig = Math.sqrt(Math.max(0.25, (vI - cov * cov / vT) / c));
+      // pass 2: normal equations, Huber weights
+      var H = new Float64Array(64), g = new Float64Array(8), hub = 1.2 * sig;
+      for (i = 0; i < N; i++) {
+        if (!U[i]) continue;
+        X = L.X[i]; Y = L.Y[i];
+        var ax = R[0] * X + R[1] * Y, ay = R[3] * X + R[4] * Y, az = R[6] * X + R[7] * Y;
+        z = az + t[2]; var iz = 1 / z, xn = (ax + t[0]) * iz, yn = (ay + t[1]) * iz;
+        u = (f * xn + this.cx - win.x) * k - 0.5; v = (f * yn + this.cy - win.y) * k - 0.5;
+        x0 = u | 0; y0 = v | 0; a = u - x0; b = v - y0; q = y0 * n + x0;
+        var a1 = 1 - a, b1 = 1 - b;
+        var gx = ((im[q + 1] - im[q - 1]) * a1 + (im[q + 2] - im[q]) * a) * b1 + ((im[q + n + 1] - im[q + n - 1]) * a1 + (im[q + n + 2] - im[q + n]) * a) * b;
+        var gy = ((im[q + n] - im[q - n]) * a1 + (im[q + n + 1] - im[q - n + 1]) * a) * b1 + ((im[q + 2 * n] - im[q]) * a1 + (im[q + 2 * n + 1] - im[q + 1]) * a) * b;
+        var gX = 0.5 * gx * f * k * iz, gY = 0.5 * gy * f * k * iz, gZ = -(gX * xn + gY * yn);
+        J[0] = -gY * az + gZ * ay; J[1] = gX * az - gZ * ax; J[2] = -gX * ay + gY * ax;
+        J[3] = gX; J[4] = gY; J[5] = gZ; J[6] = -L.T[i] / 128; J[7] = -1;
+        var r = gain * L.T[i] + bias - I[i], w = Math.abs(r) > hub ? hub / Math.abs(r) : 1;
+        for (var m = 0; m < 8; m++) { var wj = w * J[m]; g[m] += wj * r; for (var o = m; o < 8; o++) H[m * 8 + o] += wj * J[o]; }
       }
-    }, 200);
-  }
-
-  // "Scan again" / "Try again" button: NOT a lock button anymore
-  // (v5.2: the world lock is removed — see the header comment).
-  // It only appears after a failed video load (see
-  // checkVideoVisible) as "Try again": it re-attaches the texture
-  // and retries play(). The scene is always a direct child of the
-  // target and always follows the anchor.
-  var btnRescan = document.querySelector('#btnRescan');
-  if (btnRescan) btnRescan.addEventListener('click', function () {
-    attachVideoTexture();
-    attemptPlay();
-    if (found) checkVideoVisible();
-    else statusEl.textContent = 'Point at the Dalme Vision anchor';
-    btnRescan.style.display = 'none';
-  });
-
-  function onFound() {
-    if (lostTimer) { clearTimeout(lostTimer); lostTimer = null; }
-    found = true;
-    scan.classList.add('found');
-    if (tema === 'namorados') {
-      statusEl.textContent = "Happy Valentine's Day!";
-    } else {
-      statusEl.textContent = 'Loading animation…';
-      checkVideoVisible();
+      for (m = 0; m < 8; m++) { for (o = 0; o < m; o++) H[m * 8 + o] = H[o * 8 + m]; H[m * 9] *= 1.0005; }
+      // weak prior on tilt: near-frontal tilt is almost unobservable
+      H[0] += 1e-4 * H[2 * 9]; H[9] += 1e-4 * H[2 * 9];
+      if (lockTilt) { H[0] += 1e9 * H[2 * 9]; H[9] += 1e9 * H[2 * 9]; }
+      var d = solve(H, g, 8); if (!d) return null;
+      var wn = Math.hypot(d[0], d[1], d[2]); if (wn > 0.3) { var sc = 0.3 / wn; d[0] *= sc; d[1] *= sc; d[2] *= sc; }
+      R = expm(R, d); t[0] += d[3]; t[1] += d[4]; t[2] += d[5];
+      if (!(t[2] > 0.5)) return null;
+      if (Math.hypot(d[3], d[4]) * f / t[2] * k < 0.01 && wn < 5e-4) break;
     }
-    var _sc = bubble.getAttribute('scale');
-    if (!_sc || _sc.x < 0.5) bubble.setAttribute('animation', 'property: scale; to: 4 4 4; dur: 600; easing: easeOutBack');
-    if (tema === 'natal') {
-      // Plays once; on 'ended' it pauses on the last frame
-      // ("Merry Christmas") and stays frozen for the photo.
-      // attemptPlay() is retried by checkVideoVisible while found —
-      // a single play() here was the v5 bug when the video element
-      // did not exist yet at detection time.
-      attemptPlay();
+    return { R: R, t: t, ncc: ncc };
+  };
+  Tracker.prototype.track = function (pose, gray, win, rad) {
+    var pyr = this.pyr = pyramid(gray); this.win = win;
+    var p = this.search(pose, pyr, win, rad === undefined ? 6 : rad);
+    p = this.refine(p, pyr, win, 2, 6) || p;
+    p = this.refine(p, pyr, win, 1, 6); if (!p) return null;
+    return this.refine(p, pyr, win, 0, 8);
+  };
+  // second pass: tilt is fixed to the steady value, then position, size and
+  // roll are measured again so they agree with it.
+  Tracker.prototype.settle = function (pose) { return this.refine(pose, this.pyr, this.win, 0, 4, true) || pose; };
+  // pose from 4 projected anchor corners (tl,tr,br,bl) in video px
+  Tracker.prototype.fromCorners = function (c) {
+    var A = [], S = [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]], b = [], i;
+    for (i = 0; i < 4; i++) {
+      var X = S[i][0], Y = S[i][1], x = (c[i][0] - this.cx) / this.f, y = (c[i][1] - this.cy) / this.f;
+      A.push([X, Y, 1, 0, 0, 0, -x * X, -x * Y], [0, 0, 0, X, Y, 1, -y * X, -y * Y]); b.push(x, y);
     }
-  }
-  function onLost() {
-    if (lostTimer) return;
-    // Hysteresis: hold the scene 2 s (v6: was 1 s). If the target
-    // comes back in that time, the scene stays visible without
-    // flickering. The video is NOT paused here — pausing on every
-    // brief loss froze/resumed the video and looked like blinking.
-    lostTimer = setTimeout(function () {
-      lostTimer = null;
-      found = false;
-      if (xmasVideoEl && !xmasVideoEl.ended) { try { xmasVideoEl.pause(); } catch (e) {} }
-      scan.classList.remove('found');
-      statusEl.textContent = 'Point at the Dalme Vision anchor';
-      bubble.setAttribute('scale', '0.001 0.001 0.001');
-      bubble.removeAttribute('animation');
-      if (videoStatusTimer) { clearInterval(videoStatusTimer); videoStatusTimer = null; }
-    }, 2000);
-  }
-  target.addEventListener('targetFound', onFound);
-  target.addEventListener('targetLost', onLost);
-
-  // Test hook (headless verification only): window.DALME_TEST.state()
-  // reports load state; dispatchFound()/dispatchLost() run the exact
-  // same handlers MindAR calls, so the video play / hide flow can be
-  // proven without a camera. It changes nothing in normal use.
-  window.DALME_TEST = {
-    state: function () {
-      return {
-        mindReady: mindReady, videoReady: videoReady, videoAttached: videoAttached,
-        videoSettled: videoSettled, fallbackMode: fallbackMode,
-        sceneLoaded: sceneLoaded, started: started, found: found,
-        videoTime: xmasVideoEl ? xmasVideoEl.currentTime : null,
-        videoPaused: xmasVideoEl ? xmasVideoEl.paused : null,
-        videoEnded: xmasVideoEl ? xmasVideoEl.ended : null,
-        status: statusEl ? statusEl.textContent : null,
-        bubbleScale: bubble ? bubble.getAttribute('scale') : null,
-        bubbleWorldPos: window.DALME_TEST.bubbleWorldPos(),
-        bubbleParent: bubble && bubble.object3D.parent ? bubble.object3D.parent.uuid : null,
-        targetWorldPos: window.DALME_TEST.targetWorldPos()
-      };
-    },
-    dispatchFound: function () { target.dispatchEvent(new Event('targetFound')); },
-    dispatchLost: function () { target.dispatchEvent(new Event('targetLost')); },
-    bubbleWorldPos: function () {
-      if (!bubble) return null;
-      var v = new window.THREE.Vector3();
-      bubble.object3D.getWorldPosition(v);
-      return [v.x, v.y, v.z].map(function (n) { return +n.toFixed(4); });
-    },
-    targetWorldPos: function () {
-      if (!target) return null;
-      var v = new window.THREE.Vector3();
-      target.object3D.getWorldPosition(v);
-      return [v.x, v.y, v.z].map(function (n) { return +n.toFixed(4); });
-    },
-    // Move the target in the world (simulates tracking jitter / the
-    // user moving the phone). The bubble is a direct child of the
-    // target, so its world position MUST move with the target —
-    // that is the proof the scene is anchored to the anchor and
-    // NOT pinned to the camera/phone (the v5 world-lock bug).
-    moveTarget: function (x, y, z) {
-      target.object3D.position.set(x, y, z);
-      target.object3D.updateMatrixWorld(true);
-      scene.object3D.updateMatrixWorld(true);
-    },
+    var N = new Float64Array(64), g = new Float64Array(8);
+    for (var r = 0; r < 8; r++) for (i = 0; i < 8; i++) { g[i] += A[r][i] * b[r]; for (var j = 0; j < 8; j++) N[i * 8 + j] += A[r][i] * A[r][j]; }
+    for (i = 0; i < 8; i++) N[i * 9] += 1e-12;
+    var h = solve(N, g, 8); if (!h) return null;
+    var a = [h[0], h[3], h[6]], e = [h[1], h[4], h[7]], s = 2 / (Math.hypot.apply(0, a) + Math.hypot.apply(0, e));
+    var norm = function (v) { var l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
+    a = norm(a); var d = a[0] * e[0] + a[1] * e[1] + a[2] * e[2]; e = norm([e[0] - d * a[0], e[1] - d * a[1], e[2] - d * a[2]]);
+    var n = [a[1] * e[2] - a[2] * e[1], a[2] * e[0] - a[0] * e[2], a[0] * e[1] - a[1] * e[0]];
+    return { R: [a[0], e[0], n[0], a[1], e[1], n[1], a[2], e[2], n[2]], t: [h[2] * s, h[5] * s, s] };
   };
 
-  // ONE tap opens the camera — never on load (iOS records a refusal
-  // when a page asks for the camera on its own, and the button stops
-  // working afterwards). The gate only disappears when the camera
-  // video is really playing.
-  btn.addEventListener('click', function () {
-    if (started) return;
-    // iOS video unlock (a real user gesture): play + pause at 0 so
-    // the later play() in onFound is not blocked by Safari.
-    if (xmasVideoEl) {
-      try {
-        var up = xmasVideoEl.play();
-        if (up && up.then) up.then(function () { try { xmasVideoEl.pause(); xmasVideoEl.currentTime = 0; } catch (e2) {} }).catch(function () {});
-        else { try { xmasVideoEl.pause(); xmasVideoEl.currentTime = 0; } catch (e2) {} }
-      } catch (e) {}
-    }
-    started = true;
-    btn.disabled = true;
-    setStep('Opening camera…');
-    err.style.display = 'none';
-    var sys;
-    try {
-      sys = scene.systems['mindar-image-system'];
-      if (!sys) throw new Error('MindAR did not load. Check your connection and reload.');
-    } catch (e) {
-      started = false;
-      btn.disabled = false;
-      btn.textContent = 'Try opening the camera again';
-      setStep('');
-      err.innerHTML = '<b>Could not open the camera.</b> ' + (e && e.message ? '(' + e.message + ')' : '');
-      err.style.display = 'block';
-      return;
-    }
-    var readyDone = false;
-    scene.addEventListener('arReady', function onReady() {
-      scene.removeEventListener('arReady', onReady);
-      readyDone = true;
-      setStep('');
-      statusEl.textContent = 'Point at the Dalme Vision anchor';
-    });
-    scene.addEventListener('arError', function onErr() {
-      scene.removeEventListener('arError', onErr);
-      started = false;
-      btn.disabled = false;
-      btn.textContent = 'Try opening the camera again';
-      setStep('');
-      err.innerHTML = '<b>The camera was blocked.</b> Tap the lock next to the address, allow the camera and tap the button again. On iPhone, open in Safari.';
-      err.style.display = 'block';
-    });
-    try {
-      sys.start();
-    } catch (e) {
-      started = false;
-      btn.disabled = false;
-      btn.textContent = 'Try opening the camera again';
-      setStep('');
-      err.innerHTML = '<b>Could not open the camera.</b> ' + (e && e.message ? '(' + e.message + ')' : '');
-      err.style.display = 'block';
-      return;
-    }
-    var t0 = Date.now();
-    var videoShown = false;
-    var iv = setInterval(function () {
-      var v = sys.video;
-      if (v && v.readyState >= 2) {
-        clearInterval(iv);
-        if (videoShown) return;
-        videoShown = true;
-        gate.style.display = 'none';
-        statusEl.textContent = readyDone ? 'Point at the Dalme Vision anchor' : 'Starting tracking…';
-      } else if (Date.now() - t0 > 25000) {
-        clearInterval(iv);
-        if (!videoShown) {
-          started = false;
-          btn.disabled = false;
-          btn.textContent = 'Try opening the camera again';
-          setStep('');
-          err.innerHTML = '<b>The camera took too long to open.</b> Close and reopen the page from the QR, in Safari, and tap the button again.';
-          err.style.display = 'block';
-        }
-      }
-    }, 200);
-  });
-
-  if (window.self !== window.top) {
-    var note = document.createElement('p');
-    note.style.cssText = 'color:#ffd76a;font-size:13px;max-width:320px;margin:0;';
-    note.textContent = 'Tip: if the camera does not open here, tap “Open in browser” in the app menu and open the link directly in Safari/Chrome.';
-    gate.appendChild(note);
-  }
+  // ---- display filter. Units: seconds, Hz. Each quantity has its own strength.
+  function Euro(min, beta, floor) { this.min = min; this.beta = beta; this.floor = floor; this.x = null; this.dx = null; }
+  Euro.prototype.step = function (x, dt) {
+    if (!this.x) { this.x = x.slice(); this.dx = x.map(function () { return 0; }); return this.x; }
+    var al = function (fc) { var r = 2 * Math.PI * fc * dt; return r / (1 + r); }, ad = al(1), sp = 0, i;
+    for (i = 0; i < x.length; i++) { this.dx[i] += ad * ((x[i] - this.x[i]) / dt - this.dx[i]); sp += this.dx[i] * this.dx[i]; }
+    var a = al(this.min + this.beta * Math.max(0, Math.sqrt(sp) - this.floor));
+    for (i = 0; i < x.length; i++) this.x[i] += a * (x[i] - this.x[i]);
+    return this.x;
+  };
+  function tiltM(a, b) { var c = Math.sqrt(Math.max(0.01, 1 - a * a - b * b)), q = 1 / (1 + c); return [1 - a * a * q, -a * b * q, a, -a * b * q, 1 - b * b * q, b, -a, -b, c]; }
+  function Smoother(o) { this.o = Object.assign({ tMin: 0.12, tBeta: 1, tFloor: 0.5, rMin: 0, rBeta: 60, rFloor: 0.004  }, o); this.reset(); }
+  Smoother.prototype.reset = function () {
+    var o = this.o;
+    this.tilt = new Euro(o.tMin, o.tBeta, o.tFloor);   // anchor normal: the noisiest quantity
+    // rest: only when the cup and phone are almost still, a light hold on
+    // screen position, size and roll. Any real movement passes through at once.
+    this.rest = o.rMin > 0 ? new Euro(o.rMin, o.rBeta, o.rFloor) : null;
+  };
+  // Position, size and roll are NOT filtered: they are measured precisely
+  // and drawn over the very same camera frame.
+  Smoother.prototype.step = function (p, dt, tracker) {
+    var R = p.R, S = tiltM(R[2], R[5]);
+    var roll = Math.atan2(S[1] * R[0] + S[4] * R[3] + S[7] * R[6], S[0] * R[0] + S[3] * R[3] + S[6] * R[6]);
+    var m = this.tilt.step([R[2], R[5]], dt), c = Math.cos(roll), s = Math.sin(roll);
+    var q = { R: mul(tiltM(m[0], m[1]), [c, -s, 0, s, c, 0, 0, 0, 1]), t: p.t.slice(), ncc: p.ncc };
+    if (tracker) q = tracker.settle(q);
+    if (!this.rest) return q;
+    var t = q.t, R = q.R, x = [t[0] / t[2], t[1] / t[2], Math.log(t[2]), Math.atan2(R[3], R[0])];
+    if (this.r0 !== undefined) x[3] += 2 * Math.PI * Math.round((this.r0 - x[3]) / (2 * Math.PI));
+    this.r0 = x[3];
+    var y = this.rest.step(x, dt), z = Math.exp(y[2]), dr = y[3] - x[3], c2 = Math.cos(dr), s2 = Math.sin(dr);
+    return { R: mul([c2, -s2, 0, s2, c2, 0, 0, 0, 1], R), t: [y[0] * z, y[1] * z, z], ncc: q.ncc };
+  };
+  return { Tracker: Tracker, Smoother: Smoother, ROI: ROI };
 })();
+</script>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
+import { Controller } from 'https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js';
+
+const $ = s => document.querySelector(s), q = new URLSearchParams(location.search);
+const STATIC = q.get('img') === '1', cam = $('#cam'), go = $('#go');
+if (q.get('diag') !== '1') $('#diag').style.display = 'none';
+const fail = m => { $('#err').textContent = m; go.disabled = false; go.textContent = 'Try again'; go.onclick = () => location.reload(); };
+
+async function b64(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const s = atob((await r.text()).replace(/\s+/g, '')), b = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  return b;
+}
+
+// ---------- load
+const DET = 736, DETH = 752, DETCROP = 512;  // MindAR looks at the central 512 px. Not square: it would turn a square by 90 deg
+let finder, tpl, media;
+try {
+  const [mind, art] = await Promise.all([b64('./ancora-dalme-vision.mind.b64'), b64(STATIC ? './test1-image.png.b64' : './christmas-video-alpha.mp4.b64')]);
+  finder = new Controller({ inputWidth: DET, inputHeight: DETH, maxTrack: 1 });
+  const { trackingDataList } = finder.addImageTargetsFromBuffer(mind.buffer);
+  tpl = trackingDataList[0][0];           // the anchor itself, 256 px grey
+  const url = URL.createObjectURL(new Blob([art], { type: STATIC ? 'image/png' : 'video/mp4' }));
+  if (STATIC) { media = new Image(); media.src = url; await media.decode(); }
+  else {
+    media = document.createElement('video');
+    media.muted = true; media.playsInline = true; media.preload = 'auto';
+    media.setAttribute('muted', ''); media.setAttribute('playsinline', '');
+    await new Promise((ok, no) => { media.oncanplay = ok; media.onerror = () => no(new Error('video')); media.src = url; media.load(); setTimeout(() => no(new Error('video timeout')), 20000); });
+    media.width = media.videoWidth; media.height = media.videoHeight;
+  }
+  go.disabled = false; go.textContent = 'Open camera';
+} catch (e) { console.error(e); fail('Could not load. Check your connection and try again.'); }
+
+// ---------- scene: camera picture + animation in a single canvas
+const gl = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: true, preserveDrawingBuffer: true });
+gl.setPixelRatio(Math.min(2, devicePixelRatio || 1)); gl.autoClear = false;
+const mkTex = src => { const t = new THREE.Texture(src); t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; return t; };
+const camTex = mkTex(cam), artTex = mkTex(media);
+const bg = new THREE.Scene(), world = new THREE.Scene(), eye = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+const bgMat = new THREE.ShaderMaterial({
+  uniforms: { map: { value: camTex }, k: { value: new THREE.Vector2(1, 1) } }, depthTest: false, depthWrite: false,
+  vertexShader: 'uniform vec2 k; varying vec2 v; void main(){ v = (uv - 0.5) * k + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: 'uniform sampler2D map; varying vec2 v; void main(){ gl_FragColor = vec4(texture2D(map, v).rgb, 1.0); }' });
+const bgQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bgMat); bgQuad.frustumCulled = false; bg.add(bgQuad);
+const anchor = new THREE.Group(); anchor.matrixAutoUpdate = false; anchor.visible = false; world.add(anchor);
+// 2.4 x 4.2 cm, centre 4.8 cm above the anchor centre (1 unit = 3 cm), as in v6
+const artMat = new THREE.ShaderMaterial({
+  uniforms: { map: { value: artTex }, o: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: STATIC
+    ? 'uniform sampler2D map; uniform float o; varying vec2 v; void main(){ gl_FragColor = vec4(texture2D(map, v).rgb, o); }'
+    : 'uniform sampler2D map; uniform float o; varying vec2 v; void main(){ vec2 p = v * 0.96 + 0.02; gl_FragColor = vec4(texture2D(map, vec2(p.x * 0.6667, p.y)).rgb, o * texture2D(map, vec2(0.6667 + p.x * 0.3333, p.y)).r); }' });
+const art = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.4), artMat); art.position.set(0, 1.6, 0.05); art.frustumCulled = false; anchor.add(art);
+
+// Golden sparkles made in code: real transparency, additive light, in 3D around the scene
+const NS = 70, sp = new Float32Array(NS * 3), sd = new Float32Array(NS * 2);
+for (let i = 0; i < NS; i++) {
+  const a = Math.random() * 6.283, r = 0.25 + Math.random() * 0.4;
+  sp.set([Math.cos(a) * r, 1.6 + (Math.random() - 0.5) * 1.5, 0.05 + Math.sin(a) * r * 0.6], i * 3);
+  sd.set([Math.random() * 6.283, 0.6 + Math.random() * 1.6], i * 2);
+}
+const spGeo = new THREE.BufferGeometry();
+spGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+spGeo.setAttribute('seed', new THREE.BufferAttribute(sd, 2));
+const spMat = new THREE.ShaderMaterial({
+  uniforms: { time: { value: 0 }, o: { value: 0 }, px: { value: 1 } }, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+  vertexShader: 'attribute vec2 seed; uniform float time, px; varying float tw; void main(){ vec3 p = position; p.y += mod(time * 0.08 * seed.y + seed.x, 0.5) - 0.25; tw = pow(0.5 + 0.5 * sin(time * seed.y * 2.0 + seed.x * 7.0), 3.0); vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = px * (0.012 + 0.02 * tw) / -mv.z; gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'uniform float o; varying float tw; void main(){ vec2 d = gl_PointCoord - 0.5; float r = length(d); float star = max(0.0, 1.0 - r * 2.0); star = pow(star, 2.5) + 0.35 * max(0.0, 1.0 - abs(d.x) * 14.0) * max(0.0, 1.0 - abs(d.y) * 2.0) + 0.35 * max(0.0, 1.0 - abs(d.y) * 14.0) * max(0.0, 1.0 - abs(d.x) * 2.0); gl_FragColor = vec4(vec3(1.0, 0.82, 0.42) * star * o * (0.35 + tw), 1.0); }' });
+const sparkles = new THREE.Points(spGeo, spMat); sparkles.frustumCulled = false; anchor.add(sparkles);
+
+let VW = 0, VH = 0, F = 1, tk, smoother;
+function layout() {
+  const w = innerWidth, h = innerHeight; gl.setSize(w, h, false);
+  if (!VW) return;
+  const s = Math.max(w / VW, h / VH), vw = w / s, vh = h / s;      // visible part of the camera picture
+  bgMat.uniforms.k.value.set(vw / VW, vh / VH);
+  eye.fov = 2 * Math.atan(vh / 2 / F) * 180 / Math.PI; spMat.uniforms.px.value = h * gl.getPixelRatio() / (2 * Math.tan(eye.fov * Math.PI / 360)); eye.aspect = w / h; eye.updateProjectionMatrix();
+}
+addEventListener('resize', layout);
+function setup() {
+  VW = cam.width = cam.videoWidth; VH = cam.height = cam.videoHeight; camTex.dispose();   // three.js sizes the texture from width/height
+  F = 0.78 * Math.max(VW, VH);   // typical phone main camera
+  tk = new DalmeTracker.Tracker(tpl.data, tpl.width, F, VW / 2, VH / 2); smoother = new DalmeTracker.Smoother();
+  pose = prev = shown = null; layout();
+}
+
+// ---------- tracking
+const ROI = DalmeTracker.ROI, rc = document.createElement('canvas'); rc.width = rc.height = ROI;
+const rg = rc.getContext('2d', { willReadFrequently: true }), grey = new Float32Array(ROI * ROI);
+function measure(p, rad) {
+  const w = tk.window(p);
+  if (!(w.s > 20 && w.s < 8 * VW)) return null;
+  // clip by hand: Safari draws nothing when the source rectangle leaves the picture
+  const x0 = Math.max(0, w.x), y0 = Math.max(0, w.y), x1 = Math.min(VW, w.x + w.s), y1 = Math.min(VH, w.y + w.s), k = ROI / w.s;
+  if (x1 - x0 < 8 || y1 - y0 < 8) return null;
+  rg.fillStyle = '#000'; rg.fillRect(0, 0, ROI, ROI);
+  rg.drawImage(cam, x0, y0, x1 - x0, y1 - y0, (x0 - w.x) * k, (y0 - w.y) * k, (x1 - x0) * k, (y1 - y0) * k);
+  const d = rg.getImageData(0, 0, ROI, ROI).data;
+  for (let i = 0, j = 0; i < grey.length; i++, j += 4) grey[i] = (d[j] + d[j + 1] + d[j + 2]) / 3;
+  return tk.track(p, grey, w, rad);
+}
+let pose = null, prev = null, shown = null, misses = 0, seedPose = null, lastT = 0, lostAt = -1e9, fade = 0, fps = 0, cost = 0, ncc = 0;
+const KEEP = 0.45, TAKE = 0.6;
+
+function frame(now) {
+  if (cam.videoWidth !== VW || cam.videoHeight !== VH) setup();
+  const dt = Math.min(0.1, Math.max(0.004, (now - lastT) / 1000)); lastT = now;
+  camTex.needsUpdate = true; gl.initTexture(camTex);               // same frame for picture and measurement
+  const t0 = performance.now();
+  if (pose) {
+    const guess = prev && !misses ? { R: pose.R, t: [2 * pose.t[0] - prev.t[0], 2 * pose.t[1] - prev.t[1], pose.t[2]] } : pose;
+    const r = measure(guess, misses ? 14 : 7);
+    if (r && r.ncc > KEEP) { prev = misses ? null : pose; pose = r; misses = 0; ncc = r.ncc; shown = smoother.step(r, dt, tk); }
+    else if (++misses > 8) { pose = prev = null; lostAt = now; }
+  } else if (seedPose) {
+    let r = measure(seedPose, 14); seedPose = null;
+    if (r && r.ncc > TAKE * 0.85) r = measure(r, 4);
+    if (r && r.ncc > TAKE) {
+      pose = r; prev = null; misses = 0; ncc = r.ncc; smoother.reset(); shown = smoother.step(r, dt, tk);
+      if (!STATIC) { if (media.ended && now - lostAt > 2000) media.currentTime = 0; if (!media.ended) media.play().catch(() => {}); }
+    }
+  }
+  cost += 0.1 * (performance.now() - t0 - cost); fps += 0.1 * (1 / dt - fps);
+
+  fade = Math.max(0, Math.min(1, fade + (pose ? dt / 0.35 : -dt / 0.25)));
+  anchor.visible = fade > 0 && !!shown;
+  if (anchor.visible) {
+    const R = shown.R, t = shown.t;
+    anchor.matrix.set(R[0], -R[1], -R[2], t[0], -R[3], R[4], R[5], -t[1], -R[6], R[7], R[8], -t[2], 0, 0, 0, 1);
+    anchor.matrixWorldNeedsUpdate = true; artMat.uniforms.o.value = fade; spMat.uniforms.o.value = fade; spMat.uniforms.time.value = now / 1000;
+    if (STATIC ? !artTex.version : media.readyState >= 2) artTex.needsUpdate = true;
+  }
+  gl.clear(); gl.render(bg, eye); if (anchor.visible) gl.render(world, eye);
+}
+
+// ---------- finding (MindAR). Three zooms around the centre, plus above and below
+const dc = document.createElement('canvas'); dc.width = DET; dc.height = DETH;
+const dg = dc.getContext('2d', { willReadFrequently: true });
+const LOOK = [[0, 0.5], [0, 0.8], [0, 0.34], [0.35, 0.65], [-0.35, 0.65]];
+async function find(i) {
+  const [oy, side] = LOOK[i % LOOK.length], k = DETCROP / (side * VW), x = VW / 2, y = VH / 2 + oy * VW;
+  dg.fillStyle = '#000'; dg.fillRect(0, 0, DET, DETH);
+  dg.drawImage(cam, DET / 2 - x * k, DETH / 2 - y * k, VW * k, VH * k);
+  const im = dg.getImageData(0, 0, DET, DETH), d = im.data, h = new Uint32Array(256); let n = 0;   // dark bar: stretch the contrast
+  for (let j = 0; j < d.length; j += 64) { h[d[j + 1]]++; n++; }
+  let lo = 0, hi = 255, c = 0; while ((c += h[lo]) < n * 0.02) lo++; c = 0; while ((c += h[hi]) < n * 0.02) hi--;
+  if (hi - lo < 170) {
+    const g = Math.min(5, 220 / Math.max(1, hi - lo));
+    for (let j = 0; j < d.length; j += 4) d[j] = d[j + 1] = d[j + 2] = (d[j + 1] - lo) * g + 10;
+    dg.putImageData(im, 0, 0);
+  }
+  const T = finder.inputLoader.loadInput(dc); let hit;
+  try { const { featurePoints } = finder.cropDetector.detect(T); hit = await finder._workerMatch(featurePoints, [0]); } finally { T.dispose(); }
+  if (!hit || hit.targetIndex === -1) return null;
+  const M = hit.modelViewTransform, f = DETH / 2 / Math.tan(Math.PI / 8), [w, hh] = finder.markerDimensions[0];
+  return tk.fromCorners([[0, 0], [w, 0], [w, hh], [0, hh]].map(([a, b]) => {
+    const z = M[2][0] * a + M[2][1] * b + M[2][3];
+    return [(f * (M[0][0] * a + M[0][1] * b + M[0][3]) / z) / k + x, (f * (M[1][0] * a + M[1][1] * b + M[1][3]) / z) / k + y];
+  }));
+}
+async function findLoop() {
+  for (let i = 0; ; ) {
+    if (pose || seedPose || !VW || document.hidden) { await new Promise(r => setTimeout(r, 60)); continue; }
+    try { const p = await find(i); if (p) seedPose = p; else i++; } catch (e) { console.warn(e); i++; }
+    await new Promise(r => setTimeout(r, 15));
+  }
+}
+
+// ---------- start: one tap
+go.onclick = async () => {
+  go.disabled = true; go.textContent = 'Opening…'; $('#err').textContent = '';
+  if (!STATIC) media.play().then(() => { media.pause(); media.currentTime = 0; }).catch(() => {});   // unlock on iOS
+  try {
+    cam.srcObject = await navigator.mediaDevices.getUserMedia({ audio: false, video: {
+      facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } } });
+    await cam.play();
+  } catch (e) { console.error(e); return fail('The camera did not open. Allow the camera and use Safari on iPhone or Chrome on Android.'); }
+  setup(); $('#gate').style.display = 'none'; findLoop();
+  if (cam.requestVideoFrameCallback) { const f = n => { frame(n); cam.requestVideoFrameCallback(f); }; cam.requestVideoFrameCallback(f); }
+  else { let last = -1; const f = n => { if (cam.currentTime !== last) { last = cam.currentTime; frame(n); } requestAnimationFrame(f); }; requestAnimationFrame(f); }
+  setInterval(() => {
+    const px = pose ? Math.round(tk.size(pose)) : 0;
+    $('#scan').style.opacity = pose ? 0 : 1;
+    $('#status').style.display = pose && px >= 80 ? 'none' : '';
+    $('#status').textContent = pose ? 'Move a little closer' : 'Point at the Dalme Vision anchor';
+    $('#diag').textContent = `v8  camera ${VW}x${VH}\n${fps.toFixed(0)} fps  calc ${cost.toFixed(1)} ms\n` + (pose ? `anchor ${px} px  match ${(ncc * 100).toFixed(0)}%` : 'searching…');
+  }, 250);
+};
+// ---------- photo of the final frame (Santa frozen on "Merry Christmas")
+let photoFile = null;
+setInterval(() => { $('#shot').style.display = pose && (STATIC || media.ended) && $('#photo').style.display !== 'flex' ? 'block' : 'none'; }, 200);
+$('#shot').onclick = () => {
+  const url = $('#view').toDataURL('image/jpeg', 0.92), bin = atob(url.split(',')[1]), b = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+  photoFile = new File([b], 'dalme-vision-christmas.jpg', { type: 'image/jpeg' });
+  $('#photoImg').src = url; $('#photo').style.display = 'flex';
+  $('#share').style.display = navigator.canShare && navigator.canShare({ files: [photoFile] }) ? '' : 'none';
+};
+$('#share').onclick = () => navigator.share({ files: [photoFile], title: 'Dalme Vision' }).catch(() => {});
+$('#close').onclick = () => { $('#photo').style.display = 'none'; };
+
+window.DALME4 = {  state: () => ({ pose, shown, ncc, fps, cost, misses, F, VW, VH, vt: media.currentTime }) };
 </script>
 </body>
 </html>
