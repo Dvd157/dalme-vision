@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Dalme Vision — TEST 2 (static image, jump rejection)</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  #ar { position: fixed; inset: 0; }
+  a-scene { position: absolute; inset: 0; }
+  #scan { position: fixed; left: 50%; top: 46%; width: 62vmin; height: 62vmin;
+    transform: translate(-50%, -50%); pointer-events: none; z-index: 5; }
+  #scan .c { position: absolute; width: 44px; height: 44px; border: 4px solid #3cff8c; }
+  #scan .tl { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 6px 0 0 0; }
+  #scan .tr { top: 0; right: 0; border-left: 0; border-bottom: 0; border-radius: 0 6px 0 0; }
+  #scan .bl { bottom: 0; left: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 6px; }
+  #scan .br { bottom: 0; right: 0; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
+  #scan.found .c { border-color: #ffd76a; }
+  #status { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
+    transform: translateX(-50%); z-index: 6; background: rgba(0,0,0,.62); color: #fff;
+    padding: 10px 18px; border-radius: 999px; font-size: 15px; white-space: nowrap;
+    border: 1px solid rgba(255,255,255,.25); }
+  #testLabel { position: fixed; left: 12px; top: calc(12px + env(safe-area-inset-top)); z-index: 6;
+    background: rgba(0,0,0,.62); color: #ffd76a; padding: 6px 12px; border-radius: 999px;
+    font-size: 13px; font-weight: 700; border: 1px solid rgba(255,215,106,.6); }
+  #gate { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px; background: #05070a; color: #fff;
+    text-align: center; padding: 24px; }
+  #gate .logo { font-size: 13px; letter-spacing: .35em; color: #d4af37; font-weight: 700; }
+  #gate h1 { margin: 0; font-size: 26px; font-weight: 800; }
+  #gate p { margin: 0; color: #c9c9c9; font-size: 15px; line-height: 1.5; max-width: 320px; }
+  #btnStart { background: #d4af37; color: #111; border: 0; border-radius: 999px;
+    padding: 16px 34px; font-size: 18px; font-weight: 800; cursor: pointer; }
+  #btnStart:disabled { opacity: .6; }
+  #gateErr { display: none; color: #ffb3b3; font-size: 14px; line-height: 1.5; max-width: 320px; }
+  #gateErr b { color: #fff; }
+  #gateStep { display: none; color: #ffd76a; font-size: 14px; line-height: 1.5; max-width: 320px; }
+</style>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+</head>
+<body>
+<div id="ar"></div>
+<div id="testLabel">TEST 2 · static image · jump rejection</div>
+<div id="scan"><div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div></div>
+<div id="status">Point at the Dalme Vision anchor</div>
+<div id="gate">
+  <div class="logo">DALME VISION</div>
+  <h1>TEST 2 — static image<br>jump rejection only</h1>
+  <p>Test 2 only: jump rejection inside the anchor. Tap below, allow the camera and point at the Dalme Vision anchor. A static Christmas image appears above the anchor. Large single-frame jumps are held at the last good pose — small shaking is NOT smoothed yet (that is Test 3).</p>
+  <button id="btnStart">Open camera</button>
+  <div id="gateStep"></div>
+  <div id="gateErr"></div>
+</div>
+
+<script>
+/*
+ * DALME VISION — TEST 2 (2026-12-10).
+ * Test 1 + ONE layer only: JUMP REJECTION inside the anchor hierarchy.
+ * This page exists to answer one question before any stabiliser is
+ * built: how much does a plain, unfiltered image shake on the real
+ * device? The other-AI stabiliser plan is implemented ONE TEST AT A
+ * TIME, and this is Test 1 of 5:
+ *   1. Original MindAR scene + static image, NO filter (test1.html).
+ *   2. (THIS PAGE) Jump rejection only, inside the anchor hierarchy,
+ *      static image. No smoothing — that is Test 3, NOT done here.
+ *   3. Position/rotation smoothing only, static image.
+ *   4. Real cup movement, check the image follows without excess lag.
+ *   5. Only after 1-4 pass, replace the static image with the video.
+ * TEST 1 RESULT (user, 2026-12-10 00:08): "Continua tremendo." Even
+ * the static image, with no filter at all, shakes left/right,
+ * up/down, rotates and changes size every frame. So the jitter
+ * is raw tracking noise, not the video/alpha/sparkles. Test 2
+ * adds ONLY jump rejection (see dalme-jump-reject below).
+ * After each test the result is shown to the user BEFORE the
+ * next layer is added. On any regression, revert to the last
+ * working version. Do NOT stack Tests 3-5 on top of this file.
+ *
+ * What is DELIBERATELY absent here (all of it is in index.html):
+ *  - NO smoothing filter: MindAR runs on its DEFAULTS (filterMinCF 0.001 /
+ *    filterBeta 1000, i.e. the OneEuro filter effectively OFF, and
+ *    default missTolerance). The main page tightens these to
+ *    0.25 / 0.03 / missTolerance 20 — this page does not, so the
+ *    shake measured here is the RAW tracking jitter. The ONLY
+ *    stabilisation here is jump rejection on the child
+ *    (dalme-jump-reject): large single-frame jumps are held at the
+ *    last accepted pose; small jitter is NOT smoothed — that is Test 3.
+ *  - NO video, NO alpha shader, NO luma-key, NO sparkles, NO shooting
+ *    star, NO Valentine theme, NO lock, NO smoother, NO overlay.
+ *  - NO hysteresis: on targetLost the image hides immediately, so
+ *    any flicker (found/lost oscillation) is visible as-is.
+ * What is KEPT identical to index.html, so the measurement is
+ * comparable: the same premium anchor .mind (41 tracking points),
+ * the same plane size 0.2 x 0.35 local (2.4 x 4.2 cm in the real
+ * world at scale 4), the same position (centre 4.8 cm above the
+ * anchor centre, Y 1.6), the same -4 deg tilt, the same scan frame
+ * (62vmin), the same gate (camera only after a tap), and the scene
+ * as a DIRECT CHILD of the target — the image stays anchored to
+ * the anchor, 3 cm above it, inside the real bubble.
+ * The static image is the v6 final frame (Santa with the open gift,
+ * "MERRY CHRISTMAS" + "FELIZ NATAL", 540x960), uploaded as
+ * test1-image.png.b64 because the GitHub connector cannot take
+ * binary files. It is shown as a plain opaque texture — no
+ * transparency, so segmentation/keying cannot be blamed for
+ * anything seen here.
+ */
+window.DALME_TEST2_SCENE_HTML = `  <a-scene id="scene"
+    mindar-image="imageTargetSrc: __MIND_URL__; autoStart: false; uiLoading: no; uiError: no; uiScanning: no; maxTrack: 1;"
+    embedded color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights: true"
+    vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+    <a-light type="ambient" intensity="1.0"></a-light>
+    <a-light type="directional" position="0.4 1.2 2.5" intensity="1.2"></a-light>
+    <a-entity id="target" mindar-image-target="targetIndex: 0">
+      <a-entity id="bubbleGroup" dalme-jump-reject="posJump: 0.2; rotJump: 0.26; rebaseAfter: 6" position="0 1.6 0.05" scale="0.001 0.001 0.001">
+        <a-plane id="testPlane" width="0.2" height="0.35" position="0 0 0.10" rotation="-4 0 0"
+          material="transparent: false; side: double"></a-plane>
+      </a-entity>
+    </a-entity>
+  </a-scene>`;
+</script>
+
+<script>
+/*
+ * DALME VISION — TEST 2 jump rejection (2026-12-10).
+ * ONLY layer added on top of Test 1. No smoothing (that is Test 3),
+ * no video, no alpha, no sparkles, no lock, no second scene.
+ *
+ * HOW IT WORKS (inside the anchor hierarchy, nothing separated):
+ *   - Registered on #bubbleGroup, a DIRECT CHILD of #target.
+ *   - Every frame it reads the target's CURRENT world pose (position
+ *     + quaternion, from the matrix MindAR itself writes) and compares
+ *     it with the last ACCEPTED pose.
+ *   - If the pose moved by a physically impossible amount in ONE
+ *     frame, the frame is treated as a TRACKING GLITCH and rejected:
+ *     the bubble's local matrix is set to a counter-offset
+ *     (T_current^-1 * T_lastAccepted * B0) so its WORLD pose stays
+ *     exactly where it was on the last accepted frame. The bubble
+ *     never leaves the target hierarchy — the counter-offset is only
+ *     a local transform on the child, and it is cleared as soon as a
+ *     normal pose returns.
+ *   - If the jump persists for `rebaseAfter` consecutive frames it
+ *     is treated as REAL movement (the cup really moved) and the new
+ *     pose is accepted as the new reference. A one-frame glitch that
+ *     returns to normal is therefore held for one frame and then
+ *     released; a real move is followed after ~100 ms at most.
+ *   - Thresholds (MindAR units: 1 unit = anchor width = 3 cm):
+ *       posJump 0.20 units  = 0.6 cm in one frame (~16 ms)
+ *                             = >36 cm/s instantaneous — impossible
+ *                             for a hand-held cup in a single frame.
+ *                             Slow real movement is ~5-10 cm/s
+ *                             (0.03-0.06 units/frame); brisk movement
+ *                             ~20 cm/s (0.11 units/frame).
+ *       rotJump 0.26 rad    = 15 deg in one frame = >900 deg/s.
+ *     Small jitter BELOW these thresholds is NOT touched here —
+ *     that is the job of Test 3 (smoothing). Test 2 only clips the
+ *     large single-frame jumps that make the image visibly teleport.
+ *   - Rendering / MindAR recognition are untouched: no change to the
+ *     scene, the target, the filter settings (still MindAR defaults),
+ *     or the found/lost logic (still no hysteresis, as in Test 1).
+ */
+AFRAME.registerComponent('dalme-jump-reject', {
+  schema: {
+    posJump: { type: 'number', default: 0.2 },
+    rotJump: { type: 'number', default: 0.26 },
+    rebaseAfter: { type: 'number', default: 6 }
+  },
+  init: function () {
+    this.tracking = false; // set true by targetFound, false by targetLost
+    this.hasLast = false;
+    this.lastPos = new THREE.Vector3();
+    this.lastQuat = new THREE.Quaternion();
+    this.lastWorld = new THREE.Matrix4();
+    this.rejections = 0;       // consecutive rejected frames
+    this.rejectedTotal = 0;    // all rejected frames so far
+    this.rebasedTotal = 0;     // times a sustained move was accepted
+    this.held = false;
+    this._curPos = new THREE.Vector3();
+    this._curQuat = new THREE.Quaternion();
+    this._b0 = new THREE.Matrix4();
+    this._desired = new THREE.Matrix4();
+    this._local = new THREE.Matrix4();
+    this._inv = new THREE.Matrix4();
+  },
+  tick: function () {
+    var targetEl = this.el.parentEl;
+    if (!targetEl || !targetEl.object3D) return;
+    var targetObj = targetEl.object3D;
+    var obj = this.el.object3D;
+    // Only act while MindAR reports the target as found (the flag is
+    // set by the targetFound/targetLost handlers, the exact events
+    // MindAR fires — NOT by target.visible, which MindAR rewrites
+    // every frame and which stays false in headless with no camera).
+    // While lost there is nothing to hold: reset and let the normal
+    // local transform (position/scale, incl. the found scale
+    // animation) apply again.
+    if (!this.tracking) {
+      this.hasLast = false;
+      this.rejections = 0;
+      this._clearHold();
+      return;
+    }
+    targetObj.getWorldPosition(this._curPos);
+    targetObj.getWorldQuaternion(this._curQuat);
+    if (!this.hasLast) {
+      this.lastPos.copy(this._curPos);
+      this.lastQuat.copy(this._curQuat);
+      this.lastWorld.copy(targetObj.matrixWorld);
+      this.hasLast = true;
+      this._clearHold();
+      return;
+    }
+    var dPos = this._curPos.distanceTo(this.lastPos);
+    var angle = 2 * Math.acos(Math.min(1, Math.abs(this._curQuat.dot(this.lastQuat))));
+    this.lastDeltaPos = dPos;
+    this.lastDeltaRot = angle;
+    var isJump = dPos > this.data.posJump || angle > this.data.rotJump;
+    if (!isJump) {
+      this.lastPos.copy(this._curPos);
+      this.lastQuat.copy(this._curQuat);
+      this.lastWorld.copy(targetObj.matrixWorld);
+      this.rejections = 0;
+      this._clearHold();
+      return;
+    }
+    this.rejections++;
+    this.rejectedTotal++;
+    if (this.rejections >= this.data.rebaseAfter) {
+      // Sustained displacement = real movement. Accept the new pose.
+      this.lastPos.copy(this._curPos);
+      this.lastQuat.copy(this._curQuat);
+      this.lastWorld.copy(targetObj.matrixWorld);
+      this.rejections = 0;
+      this.rebasedTotal++;
+      this._clearHold();
+      return;
+    }
+    // Single-frame glitch: hold the bubble's WORLD pose at the last
+    // accepted target pose by counter-offsetting its LOCAL matrix.
+    // B0 is the bubble's own local transform as A-Frame sets it
+    // (position 0 1.6 0.05 + the current scale from the found
+    // animation), so the scale animation keeps working while held.
+    this._b0.compose(obj.position, obj.quaternion, obj.scale);
+    this._desired.multiplyMatrices(this.lastWorld, this._b0);
+    this._inv.copy(targetObj.matrixWorld).invert();
+    this._local.multiplyMatrices(this._inv, this._desired);
+    obj.matrix.copy(this._local);
+    obj.matrixAutoUpdate = false;
+    obj.matrixWorldNeedsUpdate = true;
+    this.held = true;
+  },
+  _clearHold: function () {
+    if (this.held) {
+      this.el.object3D.matrixAutoUpdate = true;
+      this.el.object3D.updateMatrix();
+      this.held = false;
+    }
+  }
+});
+</script>
+
+<script>
+(async function () {
+  var btn0 = document.querySelector('#btnStart');
+  if (btn0) { btn0.disabled = true; btn0.textContent = 'Loading…'; }
+
+  function b64ToBlobUrl(b64, type) {
+    var bin = atob(b64.replace(/\s+/g, ''));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return URL.createObjectURL(new Blob([bytes], { type: type }));
+  }
+  async function fetchText(url) {
+    var r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + url);
+    return r.text();
+  }
+
+  var mindUrl = null, imageUrl = null, imageReady = false, mindReady = false, sceneLoaded = false;
+  try {
+    mindUrl = b64ToBlobUrl(await fetchText('./ancora-dalme-vision.mind.b64'), 'application/octet-stream');
+    mindReady = true;
+  } catch (e) {
+    var err0 = document.querySelector('#gateErr');
+    if (err0) {
+      err0.innerHTML = '<b>Could not load the tracking target.</b> Check your connection and reload the page.';
+      err0.style.display = 'block';
+    }
+    if (btn0) { btn0.disabled = false; btn0.textContent = 'Try again'; btn0.addEventListener('click', function () { location.reload(); }, { once: true }); }
+    return;
+  }
+
+  // Static image (v6 final frame, 540x960). Loaded as an <img> first
+  // so the button only enables once the texture really exists.
+  try {
+    imageUrl = b64ToBlobUrl(await fetchText('./test1-image.png.b64'), 'image/png');
+    await new Promise(function (res, rej) {
+      var im = new Image();
+      im.onload = function () { res(); };
+      im.onerror = function () { rej(new Error('image failed to load')); };
+      im.src = imageUrl;
+    });
+    imageReady = true;
+  } catch (e) {
+    var err1 = document.querySelector('#gateErr');
+    if (err1) {
+      err1.innerHTML = '<b>Could not load the test image.</b> Check your connection and reload the page.';
+      err1.style.display = 'block';
+    }
+    if (btn0) { btn0.disabled = false; btn0.textContent = 'Try again'; btn0.addEventListener('click', function () { location.reload(); }, { once: true }); }
+    return;
+  }
+
+  // Create the scene only after the target blob exists.
+  document.querySelector('#ar').innerHTML = window.DALME_TEST2_SCENE_HTML.replace('__MIND_URL__', mindUrl);
+
+  var scene = document.querySelector('#scene');
+  var target = document.querySelector('#target');
+  var bubble = document.querySelector('#bubbleGroup');
+  var scan = document.querySelector('#scan');
+  var statusEl = document.querySelector('#status');
+  var gate = document.querySelector('#gate');
+  var btn = document.querySelector('#btnStart');
+  var err = document.querySelector('#gateErr');
+  var stepEl = document.querySelector('#gateStep');
+  function setStep(t) {
+    if (!stepEl) return;
+    if (t) { stepEl.textContent = t; stepEl.style.display = 'block'; }
+    else { stepEl.style.display = 'none'; }
+  }
+  var found = false, started = false;
+
+  // Attach the static image with a direct THREE texture, the same
+  // pattern index.html uses for its video texture. Setting the
+  // A-Frame material 'src' to the blob URL was tried first: A-Frame
+  // accepted the attribute but never created the texture map
+  // (mesh.material.map stayed null in the headless test), so the
+  // plane would have stayed blank. Direct assignment works.
+  var attachAttempts = 0;
+  function attachImageTexture() {
+    var plane = document.querySelector('#testPlane');
+    if (!plane || !window.THREE) { if (attachAttempts < 12) { attachAttempts++; setTimeout(attachImageTexture, 500); } return; }
+    var mesh = plane.getObject3D('mesh');
+    if (!mesh) { if (attachAttempts < 12) { attachAttempts++; setTimeout(attachImageTexture, 500); } return; }
+    try {
+      var tex = new window.THREE.TextureLoader().load(imageUrl);
+      tex.colorSpace = window.THREE.SRGBColorSpace;
+      mesh.material = new window.THREE.MeshBasicMaterial({ map: tex, side: window.THREE.DoubleSide });
+      mesh.material.needsUpdate = true;
+    } catch (e) {
+      if (attachAttempts < 12) { attachAttempts++; setTimeout(attachImageTexture, 500); }
+    }
+  }
+
+  scene.addEventListener('loaded', function () {
+    sceneLoaded = true;
+    attachImageTexture();
+    if (btn0) { btn0.disabled = false; btn0.textContent = 'Open camera'; }
+  });
+
+  function onFound() {
+    found = true;
+    var jr = bubble.components && bubble.components['dalme-jump-reject'];
+    if (jr) jr.tracking = true;
+    scan.classList.add('found');
+    statusEl.textContent = 'Found — TEST 2 (static image, jump rejection)';
+    var sc = bubble.getAttribute('scale');
+    if (!sc || sc.x < 0.5) bubble.setAttribute('animation', 'property: scale; to: 4 4 4; dur: 600; easing: easeOutBack');
+  }
+  function onLost() {
+    // TEST 2: same as TEST 1 — NO hysteresis on purpose, the image hides at once,
+    // so found/lost flicker is visible in the reference measurement.
+    found = false;
+    var jr2 = bubble.components && bubble.components['dalme-jump-reject'];
+    if (jr2) jr2.tracking = false;
+    scan.classList.remove('found');
+    statusEl.textContent = 'Point at the Dalme Vision anchor';
+    bubble.setAttribute('scale', '0.001 0.001 0.001');
+    bubble.removeAttribute('animation');
+  }
+  target.addEventListener('targetFound', onFound);
+  target.addEventListener('targetLost', onLost);
+
+  // Test hook (headless verification only): reports load state and
+  // runs the exact handlers MindAR calls. Changes nothing in use.
+  window.DALME_TEST2 = {
+    state: function () {
+      return {
+        mindReady: mindReady, imageReady: imageReady, sceneLoaded: sceneLoaded,
+        started: started, found: found,
+        status: statusEl ? statusEl.textContent : null,
+        jumpReject: window.DALME_TEST2.jumpRejectState(),
+        bubbleScale: bubble ? bubble.getAttribute('scale') : null,
+        bubbleParent: bubble && bubble.object3D.parent ? bubble.object3D.parent.uuid : null,
+        targetUuid: target ? target.object3D.uuid : null,
+        bubbleWorldPos: window.DALME_TEST2.bubbleWorldPos(),
+        targetWorldPos: window.DALME_TEST2.targetWorldPos()
+      };
+    },
+    dispatchFound: function () { target.dispatchEvent(new Event('targetFound')); },
+    dispatchLost: function () { target.dispatchEvent(new Event('targetLost')); },
+    jumpRejectState: function () {
+      var c = bubble && bubble.components ? bubble.components['dalme-jump-reject'] : null;
+      if (!c) return null;
+      return {
+        tracking: !!c.tracking, held: !!c.held, hasLast: !!c.hasLast,
+        rejections: c.rejections, rejectedTotal: c.rejectedTotal,
+        rebasedTotal: c.rebasedTotal,
+        lastDeltaPos: c.lastDeltaPos == null ? null : +c.lastDeltaPos.toFixed(4),
+        lastDeltaRot: c.lastDeltaRot == null ? null : +c.lastDeltaRot.toFixed(4),
+        matrixAutoUpdate: bubble.object3D.matrixAutoUpdate
+      };
+    },
+    bubbleWorldPos: function () {
+      if (!bubble) return null;
+      var v = new window.THREE.Vector3();
+      bubble.object3D.getWorldPosition(v);
+      return [v.x, v.y, v.z].map(function (n) { return +n.toFixed(4); });
+    },
+    targetWorldPos: function () {
+      if (!target) return null;
+      var v = new window.THREE.Vector3();
+      target.object3D.getWorldPosition(v);
+      return [v.x, v.y, v.z].map(function (n) { return +n.toFixed(4); });
+    },
+    moveTarget: function (x, y, z) {
+      // MindAR sets matrixAutoUpdate=false on the target and writes
+      // its matrix itself every frame, so updateMatrixWorld() alone
+      // does NOT recompose the matrix from the position — the pose
+      // would look frozen. updateMatrix() first is required here.
+      // (Test hook only: in real use MindAR writes the matrix.)
+      target.object3D.position.set(x, y, z);
+      target.object3D.updateMatrix();
+      target.object3D.updateMatrixWorld(true);
+      scene.object3D.updateMatrixWorld(true);
+    }
+  };
+
+  // ONE tap opens the camera — never on load (iOS records a refusal
+  // when a page asks for the camera on its own). The gate only
+  // disappears when the camera video is really playing.
+  btn.addEventListener('click', function () {
+    if (started) return;
+    started = true;
+    btn.disabled = true;
+    setStep('Opening camera…');
+    err.style.display = 'none';
+    var sys;
+    try {
+      sys = scene.systems['mindar-image-system'];
+      if (!sys) throw new Error('MindAR did not load. Check your connection and reload.');
+    } catch (e) {
+      started = false;
+      btn.disabled = false;
+      btn.textContent = 'Try opening the camera again';
+      setStep('');
+      err.innerHTML = '<b>Could not open the camera.</b> ' + (e && e.message ? '(' + e.message + ')' : '');
+      err.style.display = 'block';
+      return;
+    }
+    var readyDone = false;
+    scene.addEventListener('arReady', function onReady() {
+      scene.removeEventListener('arReady', onReady);
+      readyDone = true;
+      setStep('');
+      statusEl.textContent = 'Point at the Dalme Vision anchor';
+    });
+    scene.addEventListener('arError', function onErr() {
+      scene.removeEventListener('arError', onErr);
+      started = false;
+      btn.disabled = false;
+      btn.textContent = 'Try opening the camera again';
+      setStep('');
+      err.innerHTML = '<b>The camera was blocked.</b> Tap the lock next to the address, allow the camera and tap the button again. On iPhone, open in Safari.';
+      err.style.display = 'block';
+    });
+    try {
+      sys.start();
+    } catch (e) {
+      started = false;
+      btn.disabled = false;
+      btn.textContent = 'Try opening the camera again';
+      setStep('');
+      err.innerHTML = '<b>Could not open the camera.</b> ' + (e && e.message ? '(' + e.message + ')' : '');
+      err.style.display = 'block';
+      return;
+    }
+    var t0 = Date.now();
+    var videoShown = false;
+    var iv = setInterval(function () {
+      var v = sys.video;
+      if (v && v.readyState >= 2) {
+        clearInterval(iv);
+        if (videoShown) return;
+        videoShown = true;
+        gate.style.display = 'none';
+        statusEl.textContent = readyDone ? 'Point at the Dalme Vision anchor' : 'Starting tracking…';
+      } else if (Date.now() - t0 > 25000) {
+        clearInterval(iv);
+        if (!videoShown) {
+          started = false;
+          btn.disabled = false;
+          btn.textContent = 'Try opening the camera again';
+          setStep('');
+          err.innerHTML = '<b>The camera took too long to open.</b> Close and reopen the page from the QR, in Safari, and tap the button again.';
+          err.style.display = 'block';
+        }
+      }
+    }, 200);
+  });
+
+  if (window.self !== window.top) {
+    var note = document.createElement('p');
+    note.style.cssText = 'color:#ffd76a;font-size:13px;max-width:320px;margin:0;';
+    note.textContent = 'Tip: if the camera does not open here, tap “Open in browser” in the app menu and open the link directly in Safari/Chrome.';
+    gate.appendChild(note);
+  }
+})();
+</script>
+</body>
+</html>

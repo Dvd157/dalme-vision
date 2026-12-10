@@ -13,6 +13,7 @@ painel, sem foto, sem moldura da Muse.
 |---|---|
 | `index.html` | Página WebAR standalone (MindAR 1.2.5 + A-Frame 1.5.0 via CDN). Só câmera em tela cheia + mira de escaneamento. |
 | `test1.html` | TESTE 1 do estabilizador (2026-12-09): página mínima, MindAR + imagem estática, sem filtro — ver seção "TESTE 1" abaixo. Não toca no `index.html`. |
+| `test2.html` | TESTE 2 do estabilizador (2026-12-10): Test 1 + SOMENTE rejeição de saltos dentro da hierarquia da âncora (componente `dalme-jump-reject` na filha direta do alvo) — ver seção "TESTE 2" abaixo. Não toca no `test1.html` nem no `index.html`. Reusa `test1-image.png.b64`. |
 | `test1-image.png.b64` | Imagem estática do Teste 1 em base64 (quadro final da arte v6, 540×960). |
 | `christmas-video-alpha.mp4.b64` | Vídeo de Natal em base64 (texto) — empacotado RGB+alpha (ver "VÍDEO TRANSPARENTE + WORLD LOCK (v5)" abaixo). **Atual: v6** (arte bonita de IA, reenquadrada a 75%); SHA256 do MP4 v6: `75eaeae0bb1c542d304837a5f71d673ae4c6da31953e5d8e84b3964efb100b5a`. A v7 (render 3D GLB, SHA `c830086d…`) foi REVERTIDA em 2026-12-09 porque a arte era horrível — preservada localmente como `christmas-video-alpha-v7-glb.mp4`. O `christmas-video.mp4.b64` (v4, luma-key) é só o fallback se o alpha falhar. |
 | `christmas-video.mp4` | Vídeo de Natal v4 (2026-12-08): arte nova do zero, feita com o prompt exato do usuário — Papai Noel sai da chaminé, cai, levanta, abre o presente com partículas douradas, textos "MERRY CHRISTMAS" (topo) e "FELIZ NATAL" (embaixo) compostos em pós-produção. H.264 720x1280, 10 s, 2,4 MB, sem áudio. Versões anteriores em `christmas-video-v3.mp4` (v3) e `christmas-video-v1-original.mp4` (vídeo original do usuário, só local). Vai ao repo o .b64. |
@@ -79,6 +80,47 @@ detectar de verdade — com `visible=true` (o que o MindAR faz na
 detecção real) a imagem aparece centrada. **Teste no iPhone real
 pendente — é o teste que decide.** Não avançar para o Teste 2 sem o
 resultado do Teste 1 no dispositivo.
+
+**TESTE 1 — RESULTADO (usuário, 2026-12-10 00:08): "Continua tremendo."**
+Mesmo a imagem estática, sem filtro nenhum, balança esquerda/direita,
+cima/baixo, gira e muda de tamanho a cada quadro, mesmo com o celular
+relativamente parado — e com a âncora na tela do outro celular (não
+impressa), luz baixa. Conclusão: o tremor é ruído bruto do rastreador,
+não do vídeo/alpha/sparkles. Próximo passo: Teste 2.
+
+## TESTE 2 — só rejeição de saltos, dentro da hierarquia (2026-12-10)
+
+`test2.html` — `https://dvd157.github.io/dalme-vision/test2.html`.
+Cópia do Teste 1 + UMA camada só: o componente `dalme-jump-reject`,
+registrado na `#bubbleGroup`, **filha direta do `#target`**. A cada
+quadro ele compara a pose mundial atual do alvo com a última pose
+ACEITA: se a pose saltou uma quantidade impossível num só quadro, o
+quadro é tratado como erro de tracking e a bolha fica parada na última
+pose boa, por um contra-deslocamento na sua matriz LOCAL
+(`T_atual⁻¹ · T_últimoAceito · B0`) — sem segunda cena, sem separar o
+objeto da âncora, sem coordenadas independentes. Se o salto persistir
+por 6 quadros seguidos (~100 ms) é movimento real e a nova pose é
+aceita (rebase). Limiares (1 unidade MindAR = largura da âncora =
+3 cm): posição **0,20** (0,6 cm num quadro = >36 cm/s instantâneos,
+impossível para um copo segurado na mão; movimento real lento é
+0,03–0,06 por quadro) e rotação **0,26 rad (15°)** num quadro
+(>900°/s). O tremor PEQUENO, abaixo do limiar, NÃO é tocado aqui —
+isso é o Teste 3 (suavização). O flag de tracking vem dos eventos
+`targetFound`/`targetLost` do MindAR (não de `target.visible`, que o
+MindAR reescreve a cada quadro). Sem vídeo, sem alpha, sem sparkles,
+sem histerese (igual ao Teste 1), sem lock, sem smoother, sem overlay.
+O `index.html` principal (v6) e o `test1.html` **NÃO foram tocados**.
+Provado em headless com as bibliotecas reais: ALL TESTS PASSED, zero
+erros de JS — carrega, textura 540×960, found → escala 4, movimento
+pequeno (0,05/eixo) é seguido sem rejeição, salto grande (+0,8 num
+quadro) é SEGURADO na pose anterior (delta 0,000 enquanto
+`held=true`, `rejectedTotal` sobe), movimento grande sustentado é
+aceito após o rebase e a bolha volta à pose anterior ao retornar,
+lost esconde na hora. Limite honesto: o salto aparece por 1 quadro
+antes da rejeição agir (a rejeição corre no tick seguinte à chegada
+da pose), e o Teste 2 não tira o tremor pequeno — só os teletransportes.
+**Teste no iPhone real pendente — é o teste que decide.** Não avançar
+para o Teste 3 sem o resultado do Teste 2 no dispositivo.
 
 ## REVERT v7 → v6 — arte bonita de volta (2026-12-09)
 
