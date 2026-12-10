@@ -12,6 +12,8 @@ painel, sem foto, sem moldura da Muse.
 | Arquivo | O que é |
 |---|---|
 | `index.html` | Página WebAR standalone (MindAR 1.2.5 + A-Frame 1.5.0 via CDN). Só câmera em tela cheia + mira de escaneamento. |
+| `test1.html` | TESTE 1 do estabilizador (2026-12-09): página mínima, MindAR + imagem estática, sem filtro — ver seção "TESTE 1" abaixo. Não toca no `index.html`. |
+| `test1-image.png.b64` | Imagem estática do Teste 1 em base64 (quadro final da arte v6, 540×960). |
 | `christmas-video-alpha.mp4.b64` | Vídeo de Natal em base64 (texto) — empacotado RGB+alpha (ver "VÍDEO TRANSPARENTE + WORLD LOCK (v5)" abaixo). **Atual: v6** (arte bonita de IA, reenquadrada a 75%); SHA256 do MP4 v6: `75eaeae0bb1c542d304837a5f71d673ae4c6da31953e5d8e84b3964efb100b5a`. A v7 (render 3D GLB, SHA `c830086d…`) foi REVERTIDA em 2026-12-09 porque a arte era horrível — preservada localmente como `christmas-video-alpha-v7-glb.mp4`. O `christmas-video.mp4.b64` (v4, luma-key) é só o fallback se o alpha falhar. |
 | `christmas-video.mp4` | Vídeo de Natal v4 (2026-12-08): arte nova do zero, feita com o prompt exato do usuário — Papai Noel sai da chaminé, cai, levanta, abre o presente com partículas douradas, textos "MERRY CHRISTMAS" (topo) e "FELIZ NATAL" (embaixo) compostos em pós-produção. H.264 720x1280, 10 s, 2,4 MB, sem áudio. Versões anteriores em `christmas-video-v3.mp4` (v3) e `christmas-video-v1-original.mp4` (vídeo original do usuário, só local). Vai ao repo o .b64. |
 | `models/santa-claus.glb.b64` | Papai Noel 3D em base64 — NÃO é mais usado na cena (substituído pelo vídeo); arquivo mantido no repo. |
@@ -39,6 +41,44 @@ painel, sem foto, sem moldura da Muse.
   coração vermelho pulsando dentro da bolha real + texto grande **"I love you"**.
 - Para trocar o tema do QR, basta trocar o parâmetro `?tema=` no link e gerar
   o QR de novo. A âncora impressa é a mesma o ano todo.
+
+## TESTE 1 — estabilizador, uma camada por vez (2026-12-09)
+
+O usuário (e a outra IA) concordaram: estabilizar o rastreamento DENTRO
+da hierarquia da âncora do MindAR, uma camada por vez, sem segunda cena,
+sem separar o objeto da âncora, sem sistema de coordenadas independente.
+Ordem obrigatória: (1) cena original + imagem estática, sem filtro;
+(2) só rejeição de saltos; (3) só suavização de posição/rotação;
+(4) movimento real do copo; (5) só depois de 1–4 aprovados, voltar o
+vídeo. Após cada teste o resultado é apresentado ANTES da próxima
+camada; em regressão, volta-se à última versão funcional.
+
+**TESTE 1 (esta etapa, SÓ ele):** `test1.html` — página mínima separada,
+`https://dvd157.github.io/dalme-vision/test1.html`. MindAR 1.2.5 +
+A-Frame 1.5.0, mesmo `.mind` da âncora premium, UMA imagem estática
+(quadro final da arte v6, `test1-image.png.b64`, 540×960) como filha
+direta do alvo, plano 2,4 × 4,2 cm, centro 4,8 cm acima da âncora —
+mesmo tamanho/posição do vídeo atual. **Sem filtro** (MindAR nos
+defaults: filterMinCF 0,001 / filterBeta 1000, OneEuro efetivamente
+desligado), sem vídeo, sem alpha, sem sparkles, sem histerese (some na
+hora ao perder o alvo, para o piscar aparecer na referência), sem lock,
+sem smoother, sem overlay. Objetivo: registrar a referência — quanto
+treme a imagem estática pura. **O `index.html` principal (v6) NÃO foi
+tocado.** Provado em headless com as bibliotecas reais: ALL TESTS
+PASSED, zero erros de JS — carrega (mind/imagem/cena), textura 540×960
+anexada, found → escala 4 + status "Found — TEST 1", a bolha SEGUE o
+alvo ao movê-lo (delta 0,3/0,2/0,3, não presa à câmera), lost esconde
+na hora. Dois bugs do gancho de teste foram achados e corrigidos no
+caminho (documentados em `test1.html`): o A-Frame aceita o `material
+src` mas não cria o `map` para blob URL — textura via TextureLoader
+direto, como no `index.html`; e o MindAR põe `matrixAutoUpdate=false`
+no alvo, então `moveTarget` precisa de `updateMatrix()` antes do
+`updateMatrixWorld()`. O screenshot headless ficou preto até se
+descobrir que o grupo do alvo fica `visible=false` até o MindAR
+detectar de verdade — com `visible=true` (o que o MindAR faz na
+detecção real) a imagem aparece centrada. **Teste no iPhone real
+pendente — é o teste que decide.** Não avançar para o Teste 2 sem o
+resultado do Teste 1 no dispositivo.
 
 ## REVERT v7 → v6 — arte bonita de volta (2026-12-09)
 
