@@ -15,6 +15,7 @@ painel, sem foto, sem moldura da Muse.
 | `test1.html` | TESTE 1 do estabilizador (2026-12-09): página mínima, MindAR + imagem estática, sem filtro — ver seção "TESTE 1" abaixo. Não toca no `index.html`. |
 | `test2.html` | TESTE 2 do estabilizador (2026-12-10): Test 1 + SOMENTE rejeição de saltos dentro da hierarquia da âncora (componente `dalme-jump-reject` na filha direta do alvo) — ver seção "TESTE 2" abaixo. Não toca no `test1.html` nem no `index.html`. Reusa `test1-image.png.b64`. |
 | `test1-image.png.b64` | Imagem estática do Teste 1 em base64 (quadro final da arte v6, 540×960). |
+| `test3.html` | TESTE 3 do estabilizador (2026-12-10): Teste 2 + SOMENTE suavização de posição/rotação dentro da hierarquia da âncora (componente `dalme-stabilizer`) + rebase GRADUAL — ver seção "TESTE 3" abaixo. Não toca no `test1.html`, no `test2.html` nem no `index.html`. Reusa `test1-image.png.b64`. |
 | `christmas-video-alpha.mp4.b64` | Vídeo de Natal em base64 (texto) — empacotado RGB+alpha (ver "VÍDEO TRANSPARENTE + WORLD LOCK (v5)" abaixo). **Atual: v6** (arte bonita de IA, reenquadrada a 75%); SHA256 do MP4 v6: `75eaeae0bb1c542d304837a5f71d673ae4c6da31953e5d8e84b3964efb100b5a`. A v7 (render 3D GLB, SHA `c830086d…`) foi REVERTIDA em 2026-12-09 porque a arte era horrível — preservada localmente como `christmas-video-alpha-v7-glb.mp4`. O `christmas-video.mp4.b64` (v4, luma-key) é só o fallback se o alpha falhar. |
 | `christmas-video.mp4` | Vídeo de Natal v4 (2026-12-08): arte nova do zero, feita com o prompt exato do usuário — Papai Noel sai da chaminé, cai, levanta, abre o presente com partículas douradas, textos "MERRY CHRISTMAS" (topo) e "FELIZ NATAL" (embaixo) compostos em pós-produção. H.264 720x1280, 10 s, 2,4 MB, sem áudio. Versões anteriores em `christmas-video-v3.mp4` (v3) e `christmas-video-v1-original.mp4` (vídeo original do usuário, só local). Vai ao repo o .b64. |
 | `models/santa-claus.glb.b64` | Papai Noel 3D em base64 — NÃO é mais usado na cena (substituído pelo vídeo); arquivo mantido no repo. |
@@ -121,6 +122,61 @@ antes da rejeição agir (a rejeição corre no tick seguinte à chegada
 da pose), e o Teste 2 não tira o tremor pequeno — só os teletransportes.
 **Teste no iPhone real pendente — é o teste que decide.** Não avançar
 para o Teste 3 sem o resultado do Teste 2 no dispositivo.
+
+**TESTE 2 — RESULTADO (usuário, 2026-12-10 00:16): "Continua tremendo só
+que com tremor mais largos."** A imagem estática continua tremendo, mas
+agora com balanços MAIORES e mais lentos: cresce/encolhe, sobe/desce e
+gira em arcos largos, em vez do tremor miúdo e rápido do Teste 1. No
+vídeo dele a âncora está na tela do outro celular (Instagram in-app
+browser, não Safari), com um QR acima dela, luz baixa — e o retângulo
+branco/cinza atrás do Papai Noel É a própria imagem de teste (cantos
+medidos RGB 200,200,200, sem canal alpha), não um bug de plano/material.
+Posição/tamanho re-conferidos: plano 0,2 × 0,35 local × escala 4 =
+2,4 × 4,2 cm, centro Y 1,6 = 4,8 cm acima da âncora. Diagnóstico: a
+rejeição de saltos segurava a pose por 6 quadros e depois fazia REBASE
+direto para a pose nova (ruidosa) — segurar-e-soltar criou saltos
+maiores, não menores. Próximo passo: Teste 3.
+
+## TESTE 3 — só suavização de posição/rotação + rebase gradual, dentro da hierarquia (2026-12-10)
+
+`test3.html` — `https://dvd157.github.io/dalme-vision/test3.html`.
+Cópia do Teste 2 + UMA camada só: o componente `dalme-stabilizer`,
+registrado na `#bubbleGroup`, **filha direta do `#target`**. Duas
+mudanças em relação ao Teste 2, ambas dentro da hierarquia da âncora:
+(a) a pose exibida é uma pose SUAVIZADA (filtro OneEuro por eixo na
+posição — minCutoff 1,2 Hz, beta 0,08, dCutoff 1,0 — e slerp fixo 0,15
+na rotação), atualizada a cada quadro a partir da pose crua do alvo —
+o tremor miúdo é filtrado antes de chegar na imagem, incluindo a
+profundidade (então os balanços de escala, o plano crescendo/encolhendo
+do vídeo do Teste 2, também são suavizados); (b) o REBASE É GRADUAL:
+depois de 6 quadros segurados a pose suavizada move-se em direção à
+pose crua com fator 0,30 por quadro (~10 quadros para convergir) em
+vez de teleportar para ela — o pior caso é um catch-up suave de ~270 ms,
+nunca um teleporte. A rejeição de saltos do Teste 2 foi mantida, mas
+agora compara a pose crua com a pose SUAVIZADA (não com a última pose
+crua). Mesma imagem estática, mesmo tamanho/posição, sem vídeo, sem
+alpha, sem sparkles, sem histerese (igual ao Teste 1/2), sem lock, sem
+smoother, sem overlay. O `index.html` principal (v6), o `test1.html` e
+o `test2.html` **NÃO foram tocados**.
+Provado em headless com as bibliotecas reais (cópias locais
+byte-idênticas ao CDN — o Chrome deste ambiente não alcança a
+internet, e a primeira tentativa falhou justamente por isso: a cópia
+de teste apontava para o CDN): ALL TESTS PASSED, zero erros de JS —
+carrega (mind/imagem/cena), textura 540×960 anexada, found → escala 4,
+movimento pequeno (0,05/eixo) é seguido sem rejeição; simulação de
+jitter (30 poses aleatórias ±0,05): desvio-padrão da bolha 0,0096
+contra 0,0259 do alvo (**razão 0,37 — o tremor cai ~63%**), maior passo
+entre amostras 0,025; salto grande (+0,8 num quadro) é segurado e o
+rebase é gradual (maior passo por quadro 0,235, espalhado por 4
+quadros, sem teleporte — medido por amostragem a cada quadro DENTRO
+da página, porque os polls via CDP são lentos demais e um ciclo
+inteiro de segurar+rebasar cabia entre dois polls, parecendo um salto
+de 0,79); após o rebase a bolha volta exatamente à pose anterior
+(delta 0,000) e `held` volta a false ao assentar; lost esconde na hora.
+Limites honestos: a suavização tem atraso de ~100 ms para movimentos
+reais (é o Teste 4 que vai medir isso no copo), e o teste no iPhone
+real continua pendente — é o teste que decide. **Não avançar para o
+Teste 4 sem o resultado do Teste 3 no dispositivo.**
 
 ## REVERT v7 → v6 — arte bonita de volta (2026-12-09)
 
