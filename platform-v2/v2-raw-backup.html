@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Dalme Vision v2 — Own Platform Prototype</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  #bg,#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #gl{pointer-events:none}
+  #gate{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(0,0,0,.82);color:#fff;z-index:10;text-align:center;padding:24px;box-sizing:border-box}
+  #gate h1{margin:0;font-size:22px;letter-spacing:.14em;font-weight:600}
+  #gate p{margin:0;font-size:14px;opacity:.85;max-width:320px;line-height:1.5}
+  #openBtn{margin-top:6px;padding:14px 30px;font-size:17px;font-weight:700;color:#111;background:#f5c518;border:0;border-radius:999px;cursor:pointer}
+  #openBtn:disabled{opacity:.45;cursor:default}
+  #status{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:5;background:rgba(0,0,0,.55);color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;white-space:nowrap}
+  #frame{position:fixed;left:50%;top:50%;width:62vmin;height:62vmin;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.75);border-radius:14px;z-index:4;pointer-events:none}
+  #frame.found{border-color:#f5c518}
+  #debug{position:fixed;left:10px;bottom:10px;z-index:5;color:#8f8;font:11px/1.5 monospace;background:rgba(0,0,0,.5);padding:6px 8px;border-radius:6px;white-space:pre}
+  #tag{position:fixed;right:10px;bottom:10px;z-index:5;color:#fff;opacity:.6;font:11px sans-serif}
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" } }
+</script>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<canvas id="gl"></canvas>
+<div id="status">Loading Dalme Vision v2…</div>
+<div id="frame"></div>
+<div id="debug"></div>
+<div id="tag">DALME VISION v2 · own platform · KPM core</div>
+<div id="gate">
+  <h1>DALME VISION</h1>
+  <p>Augmented reality on your drink.<br>Point your camera at the Dalme Vision anchor (3&nbsp;cm) on the cup.</p>
+  <button id="openBtn" disabled>Loading…</button>
+  <p style="font-size:12px;opacity:.6">Prototype v2 — static image, no video, no effects.<br>Own tracker core: WebARKitLib KPM (AR2 disabled — see README).</p>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import initWasm, { WasmKpmHandle } from './webarkitlib_wasm.js';
+
+// ---- Dalme Vision v2 constants (metres in the 3D scene, mm in the tracker) ----
+// Processing frame 320x240: KPM detect measured ~29 ms/call headless (vs ~72 ms at
+// 640x480), 10/10 detections, error 0.11. The WASM handle scales the 640x480
+// camera_para.dat intrinsics to the frame size, so the 43.18 deg vertical FOV
+// below stays exact at any processing size.
+const PROC_W = 320, PROC_H = 240;
+const FOV_V = 43.18;                        // from camera_para.dat: 2*atan(240/606.52)
+const MARKER_MM = 30;                       // printed anchor width/height (3 cm), dpi 867
+const PLANE_W = 0.024, PLANE_H = 0.042;     // static image plane: 2.4 x 4.2 cm (same as MindAR v6)
+const PLANE_ABOVE_MM = 48;                  // image centre 4.8 cm above the anchor centre
+const LOST_HIDE_MS = 1000;                  // hysteresis: hide 1 s after detection is lost
+// Pose smoothing (OPT-IN, off by default): KPM re-detects from scratch every
+// frame, so it has no temporal continuity of its own (AR2 would normally
+// provide it — disabled, see README). Headless, the RAW KPM pose is already
+// extremely repeatable (plane-centre stddev 0.48 mm on a static noisy anchor),
+// and the smoother made it WORSE in that static test (0.91 mm) — so the
+// prototype ships raw. The smoother (OneEuro on translation, slerp on
+// rotation, applied ONLY to the 12 pose numbers) is kept behind ?smooth=1
+// for an A/B test on the real phone. The scene stays a direct child of the
+// marker root — nothing is separated from the anchor, unlike the failed
+// MindAR smoother / world lock.
+const SMOOTH = new URLSearchParams(location.search).has('smooth');
+
+const $ = (id) => document.getElementById(id);
+const statusEl = $('status'), frameEl = $('frame'), debugEl = $('debug');
+const bgCanvas = $('bg'), glCanvas = $('gl');
+const bgCtx = bgCanvas.getContext('2d');
+const openBtn = $('openBtn');
+
+function setStatus(t){ statusEl.textContent = t; }
+
+// base64 text file (repo stores binary as .b64) -> Uint8Array
+async function loadBytes(url){
+  const txt = await (await fetch(url)).text();
+  const clean = txt.replace(/\s+/g, '');
+  const bin = atob(clean);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+// ---- ARToolKit pose (12 floats row-major [R|t], mm) -> THREE matrix (metres, OpenGL RH) ----
+// Exact conversion from ARnft (dist/ARnft.mjs): transMatToGLMat then arglCameraViewRHf.
+// transMatToGLMat: row-major 3x4 -> column-major 4x4 (with scale on translation).
+// arglCameraViewRHf: negate the Y and Z rows (ARToolKit camera coords -> OpenGL right-handed).
+const _m4 = new THREE.Matrix4();
+function poseToMatrix(pose12){
+  const e = pose12, s = 0.001; // mm -> m
+  const g = new Float64Array(16);
+  g[0]=e[0];  g[4]=e[1];  g[8]=e[2];   g[12]=e[3]*s;
+  g[1]=e[4];  g[5]=e[5];  g[9]=e[6];   g[13]=e[7]*s;
+  g[2]=e[8];  g[6]=e[9];  g[10]=e[10]; g[14]=e[11]*s;
+  g[3]=0;     g[7]=0;     g[11]=0;     g[15]=1;
+  const r = new Float64Array(16);
+  r[0]=g[0];  r[4]=g[4];  r[8]=g[8];   r[12]=g[12];
+  r[1]=-g[1]; r[5]=-g[5]; r[9]=-g[9];  r[13]=-g[13];
+  r[2]=-g[2]; r[6]=-g[6]; r[10]=-g[10];r[14]=-g[14];
+  r[3]=0;     r[7]=0;     r[11]=0;     r[15]=1;
+  _m4.fromArray(r);
+  return _m4;
+}
+
+// ---- OneEuro filter (translation) + slerp (rotation), on the pose numbers only ----
+class OneEuro {
+  constructor(minCutoff = 1.0, beta = 0.02, dCutoff = 1.0){
+    this.minCutoff = minCutoff; this.beta = beta; this.dCutoff = dCutoff;
+    this.xPrev = null; this.dxPrev = 0; this.tPrev = null;
+  }
+  alpha(cutoff, dt){ const tau = 1 / (2 * Math.PI * cutoff); return 1 / (1 + tau / dt); }
+  filter(x, t){
+    if (this.tPrev === null){ this.tPrev = t; this.xPrev = x; return x; }
+    const dt = Math.max((t - this.tPrev) / 1000, 1e-3);
+    const dx = (x - this.xPrev) / dt;
+    const aD = this.alpha(this.dCutoff, dt);
+    const dxHat = aD * dx + (1 - aD) * this.dxPrev;
+    const cutoff = this.minCutoff + this.beta * Math.abs(dxHat);
+    const a = this.alpha(cutoff, dt);
+    const out = a * x + (1 - a) * this.xPrev;
+    this.xPrev = out; this.dxPrev = dxHat; this.tPrev = t;
+    return out;
+  }
+}
+const _q = new THREE.Quaternion(), _qSmooth = new THREE.Quaternion(), _m3 = new THREE.Matrix3();
+const _v = new THREE.Vector3();
+const euroX = new OneEuro(), euroY = new OneEuro(), euroZ = new OneEuro();
+let smoothInit = false;
+function smoothPose(pose12, nowMs){
+  if (!SMOOTH) return pose12;
+  _m3.set(pose12[0], pose12[1], pose12[2], pose12[4], pose12[5], pose12[6], pose12[8], pose12[9], pose12[10]);
+  _q.setFromRotationMatrix(new THREE.Matrix4().setFromMatrix3(_m3));
+  if (!smoothInit){ _qSmooth.copy(_q); smoothInit = true; }
+  else _qSmooth.slerp(_q, 0.4);
+  const tx = euroX.filter(pose12[3], nowMs);
+  const ty = euroY.filter(pose12[7], nowMs);
+  const tz = euroZ.filter(pose12[11], nowMs);
+  const m = new THREE.Matrix4().makeRotationFromQuaternion(_qSmooth);
+  const e = m.elements; // column-major
+  return [e[0], e[4], e[8], tx, e[1], e[5], e[9], ty, e[2], e[6], e[10], tz];
+}
+
+// ---- Three.js scene: one marker root, one static-image plane as its child ----
+const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, alpha: true, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(FOV_V, 1, 0.01, 10);
+const markerRoot = new THREE.Object3D();
+markerRoot.matrixAutoUpdate = false;
+markerRoot.visible = false;
+scene.add(markerRoot);
+// Marker origin is the bottom-left corner of the anchor image (ARToolKit NFT
+// convention — verified from the KPM pose: a centred anchor reports
+// t=(-15.5,+15.3,+91.3) mm, i.e. the origin is the corner, not the centre).
+// Same offset ARnft applies: child at +width/2, +height/2. The plane centre sits
+// 48 mm above the anchor centre, i.e. local (15, 15+48, 1.5) mm.
+const planeHolder = new THREE.Object3D();
+planeHolder.position.set(MARKER_MM/2/1000, (MARKER_MM/2 + PLANE_ABOVE_MM)/1000, 0.0015);
+markerRoot.add(planeHolder);
+let plane = null;
+
+function resize(){
+  const w = window.innerWidth, h = window.innerHeight;
+  bgCanvas.width = w; bgCanvas.height = h;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ---- Load everything before enabling the button (no race: camera opens only when ready) ----
+let kpm, video, procCanvas, procCtx, rgba;
+let lastFoundAt = 0, frameCount = 0, detectMs = 0, detects = 0;
+
+async function boot(){
+  try {
+    setStatus('Loading tracker…');
+    const [wasmBytes, camPara, fset3, imgB64] = await Promise.all([
+      loadBytes('webarkitlib_wasm_bg.wasm.b64'),
+      loadBytes('camera_para.dat.b64'),
+      loadBytes('ancora-dalme-vision.fset3.b64'),
+      loadBytes('../test1-image.png.b64'),
+    ]);
+    await initWasm(wasmBytes);
+    kpm = new WasmKpmHandle(camPara, PROC_W, PROC_H);
+    kpm.load_ref_data(fset3);
+    // Static test image (v6 final frame) as the plane texture.
+    const imgBlob = new Blob([imgB64], { type: 'image/png' });
+    const imgUrl = URL.createObjectURL(imgBlob);
+    const tex = await new THREE.TextureLoader().loadAsync(imgUrl);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    plane = new THREE.Mesh(
+      new THREE.PlaneGeometry(PLANE_W, PLANE_H),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: false })
+    );
+    planeHolder.add(plane);
+    procCanvas = document.createElement('canvas');
+    procCanvas.width = PROC_W; procCanvas.height = PROC_H;
+    procCtx = procCanvas.getContext('2d', { willReadFrequently: true });
+    rgba = new Uint8Array(PROC_W * PROC_H * 4);
+    openBtn.disabled = false;
+    openBtn.textContent = 'Open camera';
+    setStatus('Ready — tap Open camera');
+  } catch (err) {
+    console.error(err);
+    setStatus('Failed to load: ' + err.message);
+    openBtn.textContent = 'Failed to load';
+  }
+}
+
+openBtn.addEventListener('click', async () => {
+  openBtn.disabled = true;
+  $('gate').style.display = 'none';
+  setStatus('Opening camera…');
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: false,
+    });
+    video = document.createElement('video');
+    video.muted = true; video.playsInline = true;
+    video.srcObject = stream;
+    await video.play();
+    setStatus('Point at the Dalme Vision anchor');
+    requestAnimationFrame(loop);
+  } catch (err) {
+    console.error(err);
+    setStatus('Camera error: ' + err.message + ' — tap to retry');
+    openBtn.disabled = false;
+    $('gate').style.display = 'flex';
+  }
+});
+
+function drawBackground(){
+  // Cover-fit the camera frame into the fullscreen canvas.
+  const cw = bgCanvas.width, ch = bgCanvas.height;
+  const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+  const s = Math.max(cw / vw, ch / vh);
+  const dw = vw * s, dh = vh * s;
+  bgCtx.drawImage(video, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+}
+
+function loop(){
+  requestAnimationFrame(loop);
+  if (!video || video.readyState < 2) return;
+  frameCount++;
+  drawBackground();
+  procCtx.drawImage(video, 0, 0, PROC_W, PROC_H);
+  const img = procCtx.getImageData(0, 0, PROC_W, PROC_H);
+  rgba.set(img.data);
+  const now = performance.now();
+  const t0 = performance.now();
+  const found = kpm.detect(rgba);
+  detectMs = performance.now() - t0;
+  if (found && found.pose) {
+    detects++;
+    lastFoundAt = now;
+    markerRoot.matrix.copy(poseToMatrix(smoothPose(found.pose, now)));
+    markerRoot.matrixWorldNeedsUpdate = true;
+    if (!markerRoot.visible) {
+      markerRoot.visible = true;
+      frameEl.classList.add('found');
+      setStatus('Found — Dalme Vision v2' + (SMOOTH ? '' : ' (raw)'));
+    }
+  } else if (markerRoot.visible && now - lastFoundAt > LOST_HIDE_MS) {
+    markerRoot.visible = false;
+    frameEl.classList.remove('found');
+    setStatus('Point at the Dalme Vision anchor');
+  }
+  if (frameCount % 15 === 0) {
+    debugEl.textContent = `KPM ${SMOOTH ? 'smoothed' : 'raw'}  detect=${detectMs.toFixed(0)}ms  found=${detects}/${frameCount}`;
+  }
+  renderer.render(scene, camera);
+}
+
+boot();
+</script>
+</body>
+</html>

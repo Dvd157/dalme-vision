@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Dalme Vision v2 — Own Platform Prototype</title>
+<title>Dalme Vision v2.1 — Own Platform Prototype</title>
 <style>
   html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
   #bg,#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -26,42 +26,51 @@
 <body>
 <canvas id="bg"></canvas>
 <canvas id="gl"></canvas>
-<div id="status">Loading Dalme Vision v2…</div>
+<div id="status">Loading Dalme Vision v2.1…</div>
 <div id="frame"></div>
 <div id="debug"></div>
-<div id="tag">DALME VISION v2 · own platform · KPM core</div>
+<div id="tag">DALME VISION v2.1 · own platform · KPM core</div>
 <div id="gate">
   <h1>DALME VISION</h1>
   <p>Augmented reality on your drink.<br>Point your camera at the Dalme Vision anchor (3&nbsp;cm) on the cup.</p>
   <button id="openBtn" disabled>Loading…</button>
-  <p style="font-size:12px;opacity:.6">Prototype v2 — static image, no video, no effects.<br>Own tracker core: WebARKitLib KPM (AR2 disabled — see README).</p>
+  <p style="font-size:12px;opacity:.6">Prototype v2.1 — static image, no video, no effects.<br>Own tracker core: WebARKitLib KPM (AR2 disabled — see README).</p>
 </div>
 
 <script type="module">
 import * as THREE from 'three';
 import initWasm, { WasmKpmHandle } from './webarkitlib_wasm.js';
 
-// ---- Dalme Vision v2 constants (metres in the 3D scene, mm in the tracker) ----
-// Processing frame 320x240: KPM detect measured ~29 ms/call headless (vs ~72 ms at
-// 640x480), 10/10 detections, error 0.11. The WASM handle scales the 640x480
-// camera_para.dat intrinsics to the frame size, so the 43.18 deg vertical FOV
-// below stays exact at any processing size.
-const PROC_W = 320, PROC_H = 240;
-const FOV_V = 43.18;                        // from camera_para.dat: 2*atan(240/606.52)
+// ---- Dalme Vision v2.1 constants (metres in the 3D scene, mm in the tracker) ----
+// v2.1 fixes the v2.0 portrait failure (see README §11). The iPhone delivers a
+// PORTRAIT video frame (e.g. 720x1280); v2.0 squashed it with
+// drawImage(video, 0, 0, 320, 240) into a 4:3 landscape frame — a 2.4x aspect
+// distortion that made KPM detect the anchor 0/10 headless (9% on the real
+// phone) and returned a tilted pose. v2.1 rotates the portrait frame 90 deg CW
+// into a true 4:3 landscape tracking frame (aspect preserved, centre crop),
+// then rotates the pose back (Rz +90 deg) for portrait rendering. Headless:
+// rotate-CW detects 10/10 in low light (mean KPM error 0.078 at 480x360),
+// and the plane lands at (362,257) px in the portrait frame vs (360,260)
+// expected — upright, 327x572 px vs ~320x560 expected.
+// Processing is 480x360 by default (err 0.078 vs 0.239 at 320x240 in low
+// light); ?fast=1 uses 320x240. The WASM handle scales the 640x480
+// camera_para.dat intrinsics to the processing size.
+const FAST = new URLSearchParams(location.search).has('fast');
+const PROC_W = FAST ? 320 : 480, PROC_H = FAST ? 240 : 360;
+// camera_para.dat intrinsics (640x480): fx 609.365, fy 606.521 — used to derive
+// the render camera's vertical FOV for the actual video frame (see computeFovV).
+const FX_PARA = 609.365, FY_PARA = 606.521;
 const MARKER_MM = 30;                       // printed anchor width/height (3 cm), dpi 867
 const PLANE_W = 0.024, PLANE_H = 0.042;     // static image plane: 2.4 x 4.2 cm (same as MindAR v6)
 const PLANE_ABOVE_MM = 48;                  // image centre 4.8 cm above the anchor centre
-const LOST_HIDE_MS = 1000;                  // hysteresis: hide 1 s after detection is lost
+const LOST_HIDE_MS = 2000;                  // hysteresis: hold last pose 2 s after detection is lost
 // Pose smoothing (OPT-IN, off by default): KPM re-detects from scratch every
 // frame, so it has no temporal continuity of its own (AR2 would normally
-// provide it — disabled, see README). Headless, the RAW KPM pose is already
-// extremely repeatable (plane-centre stddev 0.48 mm on a static noisy anchor),
-// and the smoother made it WORSE in that static test (0.91 mm) — so the
-// prototype ships raw. The smoother (OneEuro on translation, slerp on
-// rotation, applied ONLY to the 12 pose numbers) is kept behind ?smooth=1
-// for an A/B test on the real phone. The scene stays a direct child of the
-// marker root — nothing is separated from the anchor, unlike the failed
-// MindAR smoother / world lock.
+// provide it — disabled, see README). Headless evidence says the smoother
+// does NOT help here: static test 0.48 -> 0.91 mm, and under 1-in-3 dropout
+// on a drifting anchor the smoothed-hold RMS plane error was 17.4 px vs
+// 13.8 px raw-hold (OneEuro lags real movement). The flicker fix is the
+// detection rate (0/10 -> 10/10), not smoothing. Kept behind ?smooth=1 for A/B.
 const SMOOTH = new URLSearchParams(location.search).has('smooth');
 
 const $ = (id) => document.getElementById(id);
@@ -102,6 +111,11 @@ function poseToMatrix(pose12){
   _m4.fromArray(r);
   return _m4;
 }
+// Portrait fix: the tracking frame is the portrait video rotated 90 deg CW, so
+// its eye coordinates are the portrait eye coordinates rotated -90 deg about
+// the viewing axis. Pre-multiplying the pose by Rz(+90 deg) rotates the pose
+// back into portrait eye coordinates. Verified headless (see header comment).
+const _rz90 = new THREE.Matrix4().makeRotationZ(Math.PI / 2);
 
 // ---- OneEuro filter (translation) + slerp (rotation), on the pose numbers only ----
 class OneEuro {
@@ -124,7 +138,6 @@ class OneEuro {
   }
 }
 const _q = new THREE.Quaternion(), _qSmooth = new THREE.Quaternion(), _m3 = new THREE.Matrix3();
-const _v = new THREE.Vector3();
 const euroX = new OneEuro(), euroY = new OneEuro(), euroZ = new OneEuro();
 let smoothInit = false;
 function smoothPose(pose12, nowMs){
@@ -145,7 +158,7 @@ function smoothPose(pose12, nowMs){
 const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, alpha: true, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(FOV_V, 1, 0.01, 10);
+const camera = new THREE.PerspectiveCamera(43.18, 1, 0.01, 10);
 const markerRoot = new THREE.Object3D();
 markerRoot.matrixAutoUpdate = false;
 markerRoot.visible = false;
@@ -160,32 +173,65 @@ planeHolder.position.set(MARKER_MM/2/1000, (MARKER_MM/2 + PLANE_ABOVE_MM)/1000, 
 markerRoot.add(planeHolder);
 let plane = null;
 
+// State used by layoutGL/resize (declared here, before the first resize()
+// call below — `let` declarations are not hoisted usable).
+let kpm, video, procCanvas, procCtx, rgba, camParaBytes;
+let isPortrait = false;
+let lastFoundAt = 0, frameCount = 0, detectMs = 0, detects = 0;
+
+// Render projection must match the DISPLAYED video, not the 640x480
+// calibration frame. The tracking frame is a centre-cropped 4:3 band of the
+// (possibly rotated) video; the band's focal length in source pixels follows
+// from the para intrinsics scaled to the processing size and un-scaled by the
+// cover factor. Rotating swaps fx/fy. The full video frame shares the band's
+// pixel scale (a crop does not change f/px), so:
+//   fyFull = (portrait ? fxBand : fyBand);  FOV_V = 2*atan((vh/2)/fyFull).
+// Checks: 720x1280 portrait @480x360 -> 70.0 deg; 1280x720 landscape -> 43.2 deg;
+// 640x480 landscape -> 43.18 deg (the original v2 value).
+function computeFovV(vw, vh, portrait){
+  const rotW = portrait ? vh : vw, rotH = portrait ? vw : vh;
+  const sc = Math.max(PROC_W / rotW, PROC_H / rotH); // cover scale into PROC frame
+  const fxBand = (FX_PARA * PROC_W / 640) / sc;
+  const fyBand = (FY_PARA * PROC_H / 480) / sc;
+  const fyFull = portrait ? fxBand : fyBand;
+  return 2 * Math.atan((vh / 2) / fyFull) * 180 / Math.PI;
+}
+
+// The GL canvas is cover-fit over the screen with the VIDEO aspect (same
+// transform as the background canvas), so the rendered plane aligns with the
+// video pixels. Before the video starts it is simply fullscreen.
+function layoutGL(){
+  const cw = window.innerWidth, ch = window.innerHeight;
+  if (!video) { renderer.setSize(cw, ch, false); camera.aspect = cw / ch; camera.updateProjectionMatrix(); return; }
+  const vw = video.videoWidth, vh = video.videoHeight;
+  const s = Math.max(cw / vw, ch / vh);
+  const dw = vw * s, dh = vh * s;
+  glCanvas.style.width = dw + 'px'; glCanvas.style.height = dh + 'px';
+  glCanvas.style.left = ((cw - dw) / 2) + 'px'; glCanvas.style.top = ((ch - dh) / 2) + 'px';
+  renderer.setSize(dw, dh, false);
+  camera.aspect = vw / vh;
+  camera.fov = computeFovV(vw, vh, vh > vw);
+  camera.updateProjectionMatrix();
+}
 function resize(){
   const w = window.innerWidth, h = window.innerHeight;
   bgCanvas.width = w; bgCanvas.height = h;
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
+  layoutGL();
 }
 window.addEventListener('resize', resize);
 resize();
 
 // ---- Load everything before enabling the button (no race: camera opens only when ready) ----
-let kpm, video, procCanvas, procCtx, rgba;
-let lastFoundAt = 0, frameCount = 0, detectMs = 0, detects = 0;
-
 async function boot(){
   try {
     setStatus('Loading tracker…');
-    const [wasmBytes, camPara, fset3, imgB64] = await Promise.all([
+    const [wasmBytes, camPara, imgB64] = await Promise.all([
       loadBytes('webarkitlib_wasm_bg.wasm.b64'),
       loadBytes('camera_para.dat.b64'),
-      loadBytes('ancora-dalme-vision.fset3.b64'),
       loadBytes('../test1-image.png.b64'),
     ]);
     await initWasm(wasmBytes);
-    kpm = new WasmKpmHandle(camPara, PROC_W, PROC_H);
-    kpm.load_ref_data(fset3);
+    camParaBytes = camPara;
     // Static test image (v6 final frame) as the plane texture.
     const imgBlob = new Blob([imgB64], { type: 'image/png' });
     const imgUrl = URL.createObjectURL(imgBlob);
@@ -216,13 +262,18 @@ openBtn.addEventListener('click', async () => {
   setStatus('Opening camera…');
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } },
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
       audio: false,
     });
     video = document.createElement('video');
     video.muted = true; video.playsInline = true;
     video.srcObject = stream;
     await video.play();
+    isPortrait = video.videoHeight > video.videoWidth;
+    // KPM handle is created now that the video orientation is known.
+    kpm = new WasmKpmHandle(camParaBytes, PROC_W, PROC_H);
+    kpm.load_ref_data(await loadBytes('ancora-dalme-vision.fset3.b64'));
+    layoutGL();
     setStatus('Point at the Dalme Vision anchor');
     requestAnimationFrame(loop);
   } catch (err) {
@@ -242,12 +293,32 @@ function drawBackground(){
   bgCtx.drawImage(video, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
 }
 
+function drawProcFrame(){
+  // Aspect-preserving tracking frame, always 4:3 landscape. NEVER squash:
+  // v2.0 drawImage(video, 0, 0, 320, 240) stretched a portrait frame 2.4x and
+  // KPM found the anchor 0/10 headless (9% on the real phone).
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (isPortrait) {
+    // Rotate 90 deg CW: rotated frame is vh wide x vw tall; cover into PROC.
+    const sc = Math.max(PROC_W / vh, PROC_H / vw);
+    procCtx.save();
+    procCtx.translate(PROC_W / 2, PROC_H / 2);
+    procCtx.rotate(Math.PI / 2);
+    procCtx.drawImage(video, -vw * sc / 2, -vh * sc / 2, vw * sc, vh * sc);
+    procCtx.restore();
+  } else {
+    const sc = Math.max(PROC_W / vw, PROC_H / vh);
+    procCtx.drawImage(video, (PROC_W - vw * sc) / 2, (PROC_H - vh * sc) / 2, vw * sc, vh * sc);
+  }
+}
+
+const _poseM = new THREE.Matrix4();
 function loop(){
   requestAnimationFrame(loop);
   if (!video || video.readyState < 2) return;
   frameCount++;
   drawBackground();
-  procCtx.drawImage(video, 0, 0, PROC_W, PROC_H);
+  drawProcFrame();
   const img = procCtx.getImageData(0, 0, PROC_W, PROC_H);
   rgba.set(img.data);
   const now = performance.now();
@@ -257,12 +328,14 @@ function loop(){
   if (found && found.pose) {
     detects++;
     lastFoundAt = now;
-    markerRoot.matrix.copy(poseToMatrix(smoothPose(found.pose, now)));
+    _poseM.copy(poseToMatrix(smoothPose(found.pose, now)));
+    if (isPortrait) _poseM.premultiply(_rz90);
+    markerRoot.matrix.copy(_poseM);
     markerRoot.matrixWorldNeedsUpdate = true;
     if (!markerRoot.visible) {
       markerRoot.visible = true;
       frameEl.classList.add('found');
-      setStatus('Found — Dalme Vision v2' + (SMOOTH ? '' : ' (raw)'));
+      setStatus('Found — Dalme Vision v2.1' + (SMOOTH ? '' : ' (raw)'));
     }
   } else if (markerRoot.visible && now - lastFoundAt > LOST_HIDE_MS) {
     markerRoot.visible = false;
@@ -270,7 +343,7 @@ function loop(){
     setStatus('Point at the Dalme Vision anchor');
   }
   if (frameCount % 15 === 0) {
-    debugEl.textContent = `KPM ${SMOOTH ? 'smoothed' : 'raw'}  detect=${detectMs.toFixed(0)}ms  found=${detects}/${frameCount}`;
+    debugEl.textContent = `KPM ${SMOOTH ? 'smoothed' : 'raw'} ${isPortrait ? 'portrait' : 'landscape'} ${PROC_W}x${PROC_H}  detect=${detectMs.toFixed(0)}ms  found=${detects}/${frameCount}`;
   }
   renderer.render(scene, camera);
 }

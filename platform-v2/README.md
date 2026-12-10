@@ -1,9 +1,11 @@
 # Dalme Vision v2 — Own Platform (prototype)
 
-**Status: prototype, 2026-12-10.** A minimal WebAR page built on Dalme's own
-tracking core — not a MindAR patch, not rented MyWebAR/8th Wall, not a
-fixed-screen filter. Live at
-`https://dvd157.github.io/dalme-vision/platform-v2/v2.html`.
+**Status: v2.1, 2026-12-10** (v2.0 failed on the real iPhone — see §11 for the
+fix). A minimal WebAR page built on Dalme's own tracking core — not a MindAR
+patch, not rented MyWebAR/8th Wall, not a fixed-screen filter. Live at
+`https://dvd157.github.io/dalme-vision/platform-v2/v2.html` (black anchor)
+and `https://dvd157.github.io/dalme-vision/platform-v2/v2-white.html`
+(white anchor, for dark restaurants — see §12).
 
 The prototype shows ONE static image (the v6 Christmas final frame) 4.8 cm
 above the current premium 3 cm anchor, as if inside the customer's real
@@ -98,8 +100,11 @@ Files in `platform-v2/`:
 
 | File | What it is |
 |---|---|
-| `v2.html` | The prototype page (Three.js r160 from CDN, own code) |
+| `v2.html` | The prototype page (Three.js r160 from CDN, own code) — v2.1 |
+| `v2-white.html` | Same v2.1 page, but tracking the **white** anchor (§12) |
+| `v2-raw-backup.html` | v2.0 page as shipped (pre-fix backup, for rollback) |
 | `webarkitlib_wasm.js` | WASM glue (25 KB, from `@webarkit/webarkitlib-wasm` 0.8.1) |
+| `ancora-dalme-vision-white.iset.b64` / `.fset.b64` / `.fset3.b64` | NFT marker files for the white anchor (§12) |
 | `webarkitlib_wasm_bg.wasm.b64` | WASM engine, base64 (445 KB → 607 KB) |
 | `ancora-dalme-vision.iset.b64` / `.fset.b64` / `.fset3.b64` | NFT marker files for the premium anchor (1024 px, 867 DPI = 30 mm), base64. `.fset3` is the KPM reference data used by v2. |
 | `camera_para.dat.b64` | Camera calibration (640×480, fx≈609.4, fy≈606.5) |
@@ -169,14 +174,127 @@ NOT proved — needs a real iPhone:
 ## 8. How to test (user)
 
 1. Print the current premium anchor at **3 cm** wide, matte paper, flat on
-   the cup at the mouth (same anchor as the MindAR version).
+   the cup at the mouth (same anchor as the MindAR version). For a dark
+   restaurant, print the **white** anchor instead (§12) and use the white URL.
 2. On the iPhone, open Safari (not the Instagram browser) and go to
-   `https://dvd157.github.io/dalme-vision/platform-v2/v2.html`.
+   `https://dvd157.github.io/dalme-vision/platform-v2/v2.html`
+   (black anchor) or `.../platform-v2/v2-white.html` (white anchor).
+   Close the tab and reopen the link first — Safari caches the old version.
 3. Tap **Open camera**, point at the anchor from ~25–30 cm, phone still.
 4. Watch: does the Christmas image appear above the anchor, follow it, and
    shake materially less than the MindAR version?
-5. A/B: add `?smooth=1` to the URL and compare with the default (raw).
+5. A/B: add `?smooth=1` to the URL and compare with the default (raw);
+   `?fast=1` uses the smaller 320×240 tracking frame.
 6. Report: appears? follows? shakes? (a lot / a little / not at all?)
+   And the debug line's `found=` rate (e.g. `found=120/300`).
+
+## 11. v2.1 — the portrait fix (2026-12-10)
+
+### What the real iPhone test showed (v2.0, 2026-12-10 00:57)
+
+- Detection rate only **~9%** (`found 19/738` → `138/1490` in the debug line).
+- The Santa image flickered: visible for a moment, gone for seconds.
+- When visible it was tilted back like a flat sheet, too far above the
+  anchor, sometimes out of the top of the frame.
+- Conditions: anchor on another phone's screen, low light, both phones
+  hand-held, in-app browser. Hard, but real — the fix must be robust to it.
+
+### Root cause 1 — aspect squash (the killer, proven headless)
+
+v2.0 did `procCtx.drawImage(video, 0, 0, 320, 240)`. The iPhone delivers a
+**portrait** video frame (~720×1280, 9:16); squashing it into 320×240
+landscape stretches the anchor ~2.4× horizontally. KPM matches a square
+template against a stretched anchor, so it almost never matches — and when it
+does, the homography/pose is wrong (hence the tilt).
+
+Headless reproduction (real WASM, synthetic portrait frames with the real
+anchor art, low light + noise, `/tmp/v2-proof/exp21.mjs`):
+
+| Pipeline | Detection | Mean KPM error |
+|---|---|---|
+| A. squash 320×240 (v2.0) | **0/10** | — |
+| B. rotate 90° CW + cover-crop 320×240 | 10/10 | 0.239 |
+| C. rotate 90° CCW + cover-crop 320×240 | 10/10 | 0.239 |
+| D. portrait-native 240×320 (original para) | 10/10 | **5.289** (pose garbage — wrong calibration) |
+| E. rotate CW + cover 480×360 | 10/10 | **0.078** |
+| F. rotate CW + cover 384×288 | 10/10 | 0.163 |
+
+### Root cause 2 — render projection mismatch
+
+v2.0 rendered with the landscape calibration FOV (43.18° vertical) and the
+portrait screen aspect, while the displayed video is a portrait frame
+(vertical FOV ≈ 70° for the full frame) cover-cropped. That magnifies and
+exaggerates the plane's size and height — the "too big / too far above" look.
+
+### What v2.1 changes (all in `v2.html` / `v2-white.html` only)
+
+1. **Rotate, never squash.** Portrait video is rotated 90° CW into a true
+   4:3 landscape tracking frame (aspect-preserving centre crop). The pose is
+   rotated back with Rz(+90°) before rendering — verified headless: the plane
+   lands at (363,250) px in the portrait frame vs (360,260) expected,
+   upright, 334×586 px vs ~320×560 expected (`/tmp/v2-proof/proof21.mjs`,
+   15/15 checks). The CCW variant also works; CW was marginally closer.
+2. **Tracking at 480×360** (default; `?fast=1` → 320×240). Error 0.078 vs
+   0.239 at 320×240 in low light; headless detect ~103 ms/call (16–17 ms in
+   the browser smoke test with a fake camera).
+3. **Render camera derived from the real video frame.** Vertical FOV is
+   computed from the `camera_para.dat` intrinsics, the tracking band and the
+   video size: portrait 720×1280 → 70.0°, landscape 1280×720 → 43.2°,
+   640×480 → 43.18°. The WebGL canvas is cover-fit over the screen with the
+   video aspect, exactly like the background canvas, so the plane aligns
+   with the video pixels.
+4. **Hold-last-pose 2 s** (was 1 s): when detection drops briefly, the image
+   stays frozen at the last anchor pose instead of vanishing. This is
+   hysteresis on the last *anchor* pose, not a world lock or screen overlay.
+5. **Smoothing stays OFF by default** — re-evaluated, not assumed: under
+   1-in-3 dropout on a drifting anchor, smoothed-hold RMS plane error was
+   **17.4 px vs 13.8 px raw-hold** (OneEuro lags real movement). `?smooth=1`
+   still available for A/B.
+6. **Smoke-test bug fixed:** the first v2.1 build called `resize()` before
+   the `let video` declaration (temporal dead zone) and the page never left
+   "Loading…". Caught by the headless-Chromium smoke test; state
+   declarations moved above the first `resize()` call.
+
+### v2.1 headless proof (2026-12-10)
+
+- `proof21.mjs` (real WASM, synthetic portrait low-light frames): **15/15
+  checks** — blank rejected, black and white anchors both 10/10 at 480×360
+  (mean err 0.084 black / 0.106 white), plane centre within 10 px of
+  expected, upright, correct size.
+- Headless-Chromium smoke test (real browser, fake camera, local three.js
+  stand-in because the sandbox proxy blocks the CDN in Chrome): both pages
+  reach "Ready — tap Open camera", camera opens, loop runs at 16–17 ms
+  detect, **zero JS errors**. Fake camera has no anchor, so `found=0/300`
+  there is expected — detection itself is proven by the Node/WASM proof.
+- **NOT yet proven on a real iPhone** — that is the next test (§8).
+
+## 12. White anchor (for dark restaurants, 2026-12-10)
+
+Approved by the user 2026-12-10 01:00. Black matte absorbs light and gold
+on black has little contrast in a dark restaurant; white matte reflects
+ambient light and black on white is high contrast for the tracker.
+
+- **Art:** `~/workspace/dalme-vision-real/ancora-dalme-vision-white.png`
+  (1024×1024) — same premium layout re-rendered from the same generator
+  (`make_anchor_white.py`, same seed), palette swapped, not a naive invert
+  (that would turn the gold blue). White background, title / 'D' monogram /
+  glass / bands / texts in solid black, champagne gold only as thin accents
+  (inner medallion ring, thin rules). Same tracking elements kept.
+- **Marker files:** `ancora-dalme-vision-white.{iset,fset,fset3}.b64` in
+  `platform-v2/` (NFT creator, DPI 867). Features in `.fset3`: **4,748 vs
+  4,660 black (+1.9%)**.
+- **Headless proof:** white detects 10/10 in normal and in low light
+  (~30% brightness), mean KPM error ~25% lower than black in normal light
+  and ~22% lower in low light — a small consistent edge, **not** a
+  breakthrough on detection rate (both 10/10 synthetic). The real difference,
+  if any, is the white card staying visible against a dark table where a
+  black card can vanish — needs the real phone test.
+- **Page:** `v2-white.html` — identical v2.1 code, only the marker file
+  differs. Print the white PNG at **3 cm**, same as the black one.
+- **Caveats:** the thin gold ring/rules are faint at small size under warm
+  dim light (decoration only — tracking does not depend on them); the white
+  card's edge can be hard to see on a white tablecloth (the black frame
+  helps).
 
 ## 9. What is missing to become a B2B product
 
