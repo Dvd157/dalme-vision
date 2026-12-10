@@ -7,6 +7,17 @@ aparece **DENTRO da bolha REAL que o cliente fez no copo**, automaticamente.
 (Papai Noel, árvore, casinha etc.) dentro da bolha de verdade. Sem app, sem
 painel, sem foto, sem moldura da Muse.
 
+## DALME VISION v2 — plataforma própria (protótipo, 2026-12-10)
+
+O MindAR falhou (tremor no modelo de rastreamento, issue #556; Testes 1–3).
+A v2 é a plataforma própria, do zero, com núcleo **WebARKitLib-rs WASM
+(KPM)** — ver `platform-v2/README.md` (comparação dos núcleos, escolha,
+arquitetura, o que foi provado e o que falta para virar produto B2B).
+Protótipo live: `https://dvd157.github.io/dalme-vision/platform-v2/v2.html`
+(imagem estática v6, 4,8 cm acima da âncora; AR2 desabilitado — comprovado
+quebrado no webarkitlib-wasm 0.8.1; suavização desligada por padrão).
+O `index.html` principal (MindAR) não foi tocado.
+
 ## Arquivos
 
 | Arquivo | O que é |
