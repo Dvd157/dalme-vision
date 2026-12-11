@@ -323,9 +323,12 @@ async function b64(url) {
 
 // ---------- load
 const DET = 736, DETH = 752, DETCROP = 512;  // MindAR looks at the central 512 px. Not square: it would turn a square by 90 deg
-let finder, tpl, media;
+let finder, tpl, media, NEWV = false;
 try {
-  const [mind, art] = await Promise.all([b64('./ancora-dalme-vision.mind.b64'), b64(STATIC ? './test1-image.png.b64' : './christmas-video-alpha.mp4.b64')]);
+  // v8 video: packed RGB + solid mask, plain .mp4; falls back to the v6 video if it is not on the server yet
+  const v8 = STATIC ? null : await fetch('./christmas-v8.mp4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+  NEWV = !!v8;
+  const [mind, art] = await Promise.all([b64('./ancora-dalme-vision.mind.b64'), v8 ? new Uint8Array(v8) : b64(STATIC ? './test1-image.png.b64' : './christmas-video-alpha.mp4.b64')]);
   finder = new Controller({ inputWidth: DET, inputHeight: DETH, maxTrack: 1 });
   const { trackingDataList } = finder.addImageTargetsFromBuffer(mind.buffer);
   tpl = trackingDataList[0][0];           // the anchor itself, 256 px grey
@@ -359,8 +362,12 @@ const artMat = new THREE.ShaderMaterial({
   vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: STATIC
     ? 'uniform sampler2D map; uniform float o; varying vec2 v; void main(){ gl_FragColor = vec4(texture2D(map, v).rgb, o); }'
+    : NEWV
+    // solid parts (Santa, boots, chimney, snow, text) cover the camera; everything else is added as light, so sparkles keep their glow and the black background vanishes
+    ? 'uniform sampler2D map; uniform float o; varying vec2 v; void main(){ vec3 c = texture2D(map, vec2(v.x * 0.6667, v.y)).rgb; float a = texture2D(map, vec2(0.6667 + v.x * 0.3333, v.y)).r; a = clamp((a - 0.04) / 0.92, 0.0, 1.0); vec3 glow = max(c - 0.05, 0.0) / 0.95; gl_FragColor = vec4((c * a + glow * (1.0 - a)) * o, a * o); }'
     : 'uniform sampler2D map; uniform float o; varying vec2 v; void main(){ vec2 p = v * 0.96 + 0.02; gl_FragColor = vec4(texture2D(map, vec2(p.x * 0.6667, p.y)).rgb, o * texture2D(map, vec2(0.6667 + p.x * 0.3333, p.y)).r); }' });
-const art = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.4), artMat); art.position.set(0, 1.6, 0.05); art.frustumCulled = false; anchor.add(art);
+if (NEWV) { artMat.blending = THREE.CustomBlending; artMat.blendSrc = THREE.OneFactor; artMat.blendDst = THREE.OneMinusSrcAlphaFactor; artMat.blendSrcAlpha = THREE.OneFactor; artMat.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; }
+const art = new THREE.Mesh(new THREE.PlaneGeometry(0.8, NEWV ? 1.4222 : 1.4), artMat); art.position.set(0, 1.6, 0.05); art.frustumCulled = false; anchor.add(art);
 
 // Golden sparkles made in code: real transparency, additive light, in 3D around the scene
 const NS = 70, sp = new Float32Array(NS * 3), sd = new Float32Array(NS * 2);
