@@ -310,10 +310,31 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 import { Controller } from 'https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js';
 
 const $ = s => document.querySelector(s), q = new URLSearchParams(location.search);
-const STATIC = q.get('img') === '1', cam = $('#cam'), go = $('#go');
+const NY = (q.get('tema') || '').toLowerCase() === 'anonovo';          // New Year: everything drawn in code
+const STATIC = q.get('img') === '1' || NY, cam = $('#cam'), go = $('#go');
+if (NY) { document.title = 'Dalme Vision - Happy New Year'; $('#gate h1').textContent = 'Happy New Year'; }
 if (q.get('diag') !== '1') $('#diag').style.display = 'none';
 const fail = m => { $('#err').textContent = m; go.disabled = false; go.textContent = 'Try again'; go.onclick = () => location.reload(); };
 
+// "HAPPY NEW YEAR / 2027" in gold, drawn once into a transparent canvas
+function nyTitle() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 640;
+  const g = c.getContext('2d'), serif = 'Didot, "Bodoni 72", "Playfair Display", Georgia, "Times New Roman", serif';
+  const gold = (y0, y1) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, '#fff6d6'); gr.addColorStop(0.35, '#f3d27a'); gr.addColorStop(0.6, '#c9952e'); gr.addColorStop(1, '#fbe7a6'); return gr; };
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  const line = (txt, size, y, track) => {
+    g.font = `700 ${size}px ${serif}`;
+    if ('letterSpacing' in g) g.letterSpacing = track + 'px';
+    const w = g.measureText(txt).width; if (w > 940) { size = Math.floor(size * 940 / w); g.font = `700 ${size}px ${serif}`; }
+    g.shadowColor = 'rgba(255, 196, 80, 0.85)'; g.shadowBlur = size * 0.35;
+    g.fillStyle = gold(y - size, y); g.fillText(txt, 512, y);
+    g.shadowBlur = 0; g.lineWidth = Math.max(2, size / 40); g.strokeStyle = 'rgba(110, 70, 10, 0.55)'; g.strokeText(txt, 512, y);
+    g.fillStyle = gold(y - size, y); g.fillText(txt, 512, y);
+  };
+  line('HAPPY NEW YEAR', 118, 210, 6);
+  line('2027', 330, 560, 10);
+  return c;
+}
 async function b64(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
   const s = atob((await r.text()).replace(/\s+/g, '')), b = new Uint8Array(s.length);
@@ -328,12 +349,13 @@ try {
   // v8 video: packed RGB + solid mask, plain .mp4; falls back to the v6 video if it is not on the server yet
   const v8 = STATIC ? null : await fetch('./christmas-v8.mp4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
   NEWV = !!v8;
-  const [mind, art] = await Promise.all([b64('./ancora-dalme-vision.mind.b64'), v8 ? new Uint8Array(v8) : b64(STATIC ? './test1-image.png.b64' : './christmas-video-alpha.mp4.b64')]);
+  const [mind, art] = await Promise.all([b64('./ancora-dalme-vision.mind.b64'), NY ? null : v8 ? new Uint8Array(v8) : b64(STATIC ? './test1-image.png.b64' : './christmas-video-alpha.mp4.b64')]);
   finder = new Controller({ inputWidth: DET, inputHeight: DETH, maxTrack: 1 });
   const { trackingDataList } = finder.addImageTargetsFromBuffer(mind.buffer);
   tpl = trackingDataList[0][0];           // the anchor itself, 256 px grey
-  const url = URL.createObjectURL(new Blob([art], { type: STATIC ? 'image/png' : 'video/mp4' }));
-  if (STATIC) { media = new Image(); media.src = url; await media.decode(); }
+  const url = NY ? '' : URL.createObjectURL(new Blob([art], { type: STATIC ? 'image/png' : 'video/mp4' }));
+  if (NY) media = nyTitle();
+  else if (STATIC) { media = new Image(); media.src = url; await media.decode(); }
   else {
     media = document.createElement('video');
     media.muted = true; media.playsInline = true; media.preload = 'auto';
@@ -367,7 +389,8 @@ const artMat = new THREE.ShaderMaterial({
     ? 'uniform sampler2D map; uniform float o; varying vec2 v; void main(){ vec3 c = texture2D(map, vec2(v.x * 0.6667, v.y)).rgb; float a = texture2D(map, vec2(0.6667 + v.x * 0.3333, v.y)).r; a = clamp((a - 0.04) / 0.92, 0.0, 1.0); vec3 glow = max(c - 0.05, 0.0) / 0.95; gl_FragColor = vec4((c * a + glow * (1.0 - a)) * o, a * o); }'
     : 'uniform sampler2D map; uniform float o; varying vec2 v; void main(){ vec2 p = v * 0.96 + 0.02; gl_FragColor = vec4(texture2D(map, vec2(p.x * 0.6667, p.y)).rgb, o * texture2D(map, vec2(0.6667 + p.x * 0.3333, p.y)).r); }' });
 if (NEWV) { artMat.blending = THREE.CustomBlending; artMat.blendSrc = THREE.OneFactor; artMat.blendDst = THREE.OneMinusSrcAlphaFactor; artMat.blendSrcAlpha = THREE.OneFactor; artMat.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; }
-const art = new THREE.Mesh(new THREE.PlaneGeometry(0.8, NEWV ? 1.4222 : 1.4), artMat); art.position.set(0, 1.6, 0.05); art.frustumCulled = false; anchor.add(art);
+if (NY) { artMat.fragmentShader = 'uniform sampler2D map; uniform float o; varying vec2 v; void main(){ vec4 t = texture2D(map, v); gl_FragColor = vec4(t.rgb, t.a * o); }'; }
+const art = new THREE.Mesh(NY ? new THREE.PlaneGeometry(1.3, 0.8125) : new THREE.PlaneGeometry(0.8, NEWV ? 1.4222 : 1.4), artMat); art.position.set(0, NY ? 2.0 : 1.6, 0.05); art.frustumCulled = false; anchor.add(art);
 
 // Golden sparkles made in code: real transparency, additive light, in 3D around the scene
 const NS = 70, sp = new Float32Array(NS * 3), sd = new Float32Array(NS * 2);
@@ -385,13 +408,46 @@ const spMat = new THREE.ShaderMaterial({
   fragmentShader: 'uniform float o; varying float tw; void main(){ vec2 d = gl_PointCoord - 0.5; float r = length(d); float star = max(0.0, 1.0 - r * 2.0); star = pow(star, 2.5) + 0.35 * max(0.0, 1.0 - abs(d.x) * 14.0) * max(0.0, 1.0 - abs(d.y) * 2.0) + 0.35 * max(0.0, 1.0 - abs(d.y) * 14.0) * max(0.0, 1.0 - abs(d.x) * 2.0); gl_FragColor = vec4(vec3(1.0, 0.82, 0.42) * star * o * (0.35 + tw), 1.0); }' });
 const sparkles = new THREE.Points(spGeo, spMat); sparkles.frustumCulled = false; anchor.add(sparkles);
 
+// ---------- New Year: fireworks and champagne bubbles, all in code (additive light, real transparency)
+const FW = { time: { value: 0 }, o: { value: 0 }, px: { value: 1 } };
+let fireworks = null, bubbles = null;
+if (NY) {
+  const NB = 7, NP = 110, fs = new Float32Array(NB * NP * 4);
+  for (let b = 0, j = 0; b < NB; b++) for (let i = 0; i < NP; i++, j += 4) {
+    const z = Math.random() * 2 - 1, a = Math.random() * 6.283, r = Math.sqrt(1 - z * z);
+    fs.set([b, r * Math.cos(a), r * Math.sin(a), 0.75 + Math.random() * 0.35], j);
+  }
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NB * NP * 3), 3)); fg.setAttribute('seed', new THREE.BufferAttribute(fs, 4));
+  fireworks = new THREE.Points(fg, new THREE.ShaderMaterial({ uniforms: FW, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec4 seed; uniform float time, px; varying float L; varying vec3 C;
+      float h(float n){ return fract(sin(n) * 43758.5453); }
+      void main(){ float k = seed.x, P = 2.6, t = time - 0.35 - k * 0.37; float cyc = floor(t / P), age = t - cyc * P;
+        vec3 c = vec3((h(k * 7.1 + cyc * 3.3) - 0.5) * 1.1, 2.05 + (h(k * 3.7 + cyc * 9.1) - 0.5) * 0.9, (h(k + cyc) - 0.5) * 0.4);
+        float R = 0.36 + 0.18 * h(k * 5.3 + cyc), e = 1.0 - exp(-age * 4.0);
+        vec3 p = c + vec3(seed.y, seed.z * 0.9, seed.y * seed.z) * seed.w * R * e; p.y -= 0.09 * age * age;
+        L = t < 0.0 ? 0.0 : clamp(1.0 - age / 1.5, 0.0, 1.0); L *= L * (0.75 + 0.25 * sin(age * 40.0 + seed.w * 50.0));
+        float m = h(k * 2.9 + cyc * 1.7); C = m < 0.45 ? vec3(1.0, 0.8, 0.38) : m < 0.7 ? vec3(1.0, 0.93, 0.78) : m < 0.88 ? vec3(1.0, 0.62, 0.45) : vec3(0.85, 0.9, 1.0);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = px * 0.03 * (0.6 + L) / -mv.z; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float o; varying float L; varying vec3 C; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - r), 2.0); gl_FragColor = vec4(C * a * L * o * 2.0, 1.0); }` }));
+  fireworks.frustumCulled = false; anchor.add(fireworks);
+  const NBB = 60, bs = new Float32Array(NBB * 4);
+  for (let i = 0; i < NBB; i++) bs.set([(Math.random() - 0.5) * 0.7, Math.random(), 0.25 + Math.random() * 0.35, 0.5 + Math.random()], i * 4);
+  const bgm = new THREE.BufferGeometry(); bgm.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NBB * 3), 3)); bgm.setAttribute('seed', new THREE.BufferAttribute(bs, 4));
+  bubbles = new THREE.Points(bgm, new THREE.ShaderMaterial({ uniforms: FW, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec4 seed; uniform float time, px; varying float L;
+      void main(){ float y = fract(seed.y + time * seed.z * 0.35); vec3 p = vec3(seed.x * (0.6 + 0.4 * y) + 0.025 * sin(time * 3.0 * seed.w + seed.y * 20.0), 0.7 + y * 1.9, 0.08 + 0.1 * sin(seed.y * 40.0));
+        L = smoothstep(0.0, 0.08, y) * (1.0 - smoothstep(0.75, 1.0, y)); vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = px * 0.03 * seed.w / -mv.z; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float o; varying float L; void main(){ vec2 d = gl_PointCoord - 0.5; float r = length(d) * 2.0; float ring = smoothstep(0.62, 0.86, r) * (1.0 - smoothstep(0.86, 1.0, r)); float hl = max(0.0, 1.0 - length(d - vec2(-0.15, -0.15)) * 7.0); gl_FragColor = vec4(vec3(1.0, 0.92, 0.7) * (ring * 1.1 + hl * 1.3) * L * o, 1.0); }` }));
+  bubbles.frustumCulled = false; anchor.add(bubbles);
+}
+
 let VW = 0, VH = 0, F = 1, tk, smoother;
 function layout() {
   const w = innerWidth, h = innerHeight; gl.setSize(w, h, false);
   if (!VW) return;
   const s = Math.max(w / VW, h / VH), vw = w / s, vh = h / s;      // visible part of the camera picture
   bgMat.uniforms.k.value.set(vw / VW, vh / VH);
-  eye.fov = 2 * Math.atan(vh / 2 / F) * 180 / Math.PI; spMat.uniforms.px.value = h * gl.getPixelRatio() / (2 * Math.tan(eye.fov * Math.PI / 360)); eye.aspect = w / h; eye.updateProjectionMatrix();
+  eye.fov = 2 * Math.atan(vh / 2 / F) * 180 / Math.PI; spMat.uniforms.px.value = FW.px.value = h * gl.getPixelRatio() / (2 * Math.tan(eye.fov * Math.PI / 360)); eye.aspect = w / h; eye.updateProjectionMatrix();
 }
 addEventListener('resize', layout);
 function setup() {
@@ -416,7 +472,7 @@ function measure(p, rad) {
   for (let i = 0, j = 0; i < grey.length; i++, j += 4) grey[i] = (d[j] + d[j + 1] + d[j + 2]) / 3;
   return tk.track(p, grey, w, rad);
 }
-let pose = null, prev = null, shown = null, misses = 0, seedPose = null, lastT = 0, lostAt = -1e9, fade = 0, fps = 0, cost = 0, ncc = 0;
+let nyStart = 0, pose = null, prev = null, shown = null, misses = 0, seedPose = null, lastT = 0, lostAt = -1e9, fade = 0, fps = 0, cost = 0, ncc = 0;
 const KEEP = 0.45, TAKE = 0.6;
 
 function frame(now) {
@@ -434,6 +490,7 @@ function frame(now) {
     if (r && r.ncc > TAKE * 0.85) r = measure(r, 4);
     if (r && r.ncc > TAKE) {
       pose = r; prev = null; misses = 0; ncc = r.ncc; smoother.reset(); shown = smoother.step(r, dt, tk);
+      if (NY && (!nyStart || now - lostAt > 2000)) nyStart = now;
       if (!STATIC) { if (media.ended && now - lostAt > 2000) media.currentTime = 0; if (!media.ended) media.play().catch(() => {}); }
     }
   }
@@ -445,6 +502,10 @@ function frame(now) {
     const R = shown.R, t = shown.t;
     anchor.matrix.set(R[0], -R[1], -R[2], t[0], -R[3], R[4], R[5], -t[1], -R[6], R[7], R[8], -t[2], 0, 0, 0, 1);
     anchor.matrixWorldNeedsUpdate = true; artMat.uniforms.o.value = fade; spMat.uniforms.o.value = fade; spMat.uniforms.time.value = now / 1000;
+    if (NY) {   // title grows in after the first bursts, then stays for the photo
+      const t = (now - nyStart) / 1000, k = Math.min(1, Math.max(0, (t - 0.9) / 0.9)), e = 1 - Math.pow(1 - k, 3);
+      FW.time.value = t; FW.o.value = fade; artMat.uniforms.o.value = fade * e; art.scale.setScalar(0.6 + 0.4 * e + 0.04 * Math.sin(Math.min(k, 1) * Math.PI));
+    }
     if (STATIC ? !artTex.version : media.readyState >= 2) artTex.needsUpdate = true;
   }
   gl.clear(); gl.render(bg, eye); if (anchor.visible) gl.render(world, eye);
@@ -505,18 +566,18 @@ go.onclick = async () => {
 };
 // ---------- photo of the final frame (Santa frozen on "Merry Christmas")
 let photoFile = null;
-setInterval(() => { $('#shot').style.display = pose && (STATIC || media.ended) && $('#photo').style.display !== 'flex' ? 'block' : 'none'; }, 200);
+setInterval(() => { $('#shot').style.display = pose && ((NY ? performance.now() - nyStart > 3000 : STATIC) || media.ended) && $('#photo').style.display !== 'flex' ? 'block' : 'none'; }, 200);
 $('#shot').onclick = () => {
   const url = $('#view').toDataURL('image/jpeg', 0.92), bin = atob(url.split(',')[1]), b = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
-  photoFile = new File([b], 'dalme-vision-christmas.jpg', { type: 'image/jpeg' });
+  photoFile = new File([b], NY ? 'dalme-vision-new-year.jpg' : 'dalme-vision-christmas.jpg', { type: 'image/jpeg' });
   $('#photoImg').src = url; $('#photo').style.display = 'flex';
   $('#share').style.display = navigator.canShare && navigator.canShare({ files: [photoFile] }) ? '' : 'none';
 };
 $('#share').onclick = () => navigator.share({ files: [photoFile], title: 'Dalme Vision' }).catch(() => {});
 $('#close').onclick = () => { $('#photo').style.display = 'none'; };
 
-window.DALME4 = {  state: () => ({ pose, shown, ncc, fps, cost, misses, F, VW, VH, vt: media.currentTime }) };
+window.DALME4 = {  state: () => ({ pose, shown, ncc, fps, cost, misses, F, VW, VH, vt: NY ? (performance.now() - nyStart) / 1000 : media.currentTime }) };
 </script>
 </body>
 </html>
