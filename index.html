@@ -311,8 +311,10 @@ import { Controller } from 'https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mind
 
 const $ = s => document.querySelector(s), q = new URLSearchParams(location.search);
 const NY = (q.get('tema') || '').toLowerCase() === 'anonovo';          // New Year: everything drawn in code
-const STATIC = q.get('img') === '1' || NY, cam = $('#cam'), go = $('#go');
+const LOVE = ['amor', 'namorados', 'love'].includes((q.get('tema') || '').toLowerCase());   // Love: 3D heart that opens to "I love you"
+const STATIC = q.get('img') === '1' || NY || LOVE, cam = $('#cam'), go = $('#go');
 if (NY) { document.title = 'Dalme Vision - Happy New Year'; $('#gate h1').textContent = 'Happy New Year'; }
+if (LOVE) { document.title = 'Dalme Vision - With Love'; $('#gate h1').textContent = 'With Love'; }
 if (q.get('diag') !== '1') $('#diag').style.display = 'none';
 const fail = m => { $('#err').textContent = m; go.disabled = false; go.textContent = 'Try again'; go.onclick = () => location.reload(); };
 
@@ -335,6 +337,20 @@ function nyTitle() {
   line('2027', 330, 560, 10);
   return c;
 }
+// "I love you" in rose gold script, drawn once into a transparent canvas
+function loveTitle() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const g = c.getContext('2d'), font = '"Snell Roundhand", "Great Vibes", "Segoe Script", "Brush Script MT", "Apple Chancery", cursive';
+  let size = 210; g.font = `italic 700 ${size}px ${font}`;
+  const w = g.measureText('I love you').width; if (w > 960) { size = Math.floor(size * 960 / w); g.font = `italic 700 ${size}px ${font}`; }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const gr = g.createLinearGradient(0, 256 - size / 2, 0, 256 + size / 2);
+  gr.addColorStop(0, '#fff3f6'); gr.addColorStop(0.4, '#f9bfd0'); gr.addColorStop(0.7, '#e35c82'); gr.addColorStop(1, '#ffd9b0');
+  g.shadowColor = 'rgba(255, 90, 140, 0.9)'; g.shadowBlur = size * 0.3; g.fillStyle = gr; g.fillText('I love you', 512, 266);
+  g.shadowBlur = 0; g.lineWidth = Math.max(2, size / 60); g.strokeStyle = 'rgba(120, 20, 50, 0.45)'; g.strokeText('I love you', 512, 266);
+  g.fillStyle = gr; g.fillText('I love you', 512, 266);
+  return c;
+}
 async function b64(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
   const s = atob((await r.text()).replace(/\s+/g, '')), b = new Uint8Array(s.length);
@@ -349,12 +365,13 @@ try {
   // v8 video: packed RGB + solid mask, plain .mp4; falls back to the v6 video if it is not on the server yet
   const v8 = STATIC ? null : await fetch('./christmas-v9.mp4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
   NEWV = !!v8;
-  const [mind, art] = await Promise.all([b64('./ancora-dalme-vision.mind.b64'), NY ? null : v8 ? new Uint8Array(v8) : b64(STATIC ? './test1-image.png.b64' : './christmas-video-alpha.mp4.b64')]);
+  const [mind, art] = await Promise.all([b64('./ancora-dalme-vision.mind.b64'), (NY || LOVE) ? null : v8 ? new Uint8Array(v8) : b64(STATIC ? './test1-image.png.b64' : './christmas-video-alpha.mp4.b64')]);
   finder = new Controller({ inputWidth: DET, inputHeight: DETH, maxTrack: 1 });
   const { trackingDataList } = finder.addImageTargetsFromBuffer(mind.buffer);
   tpl = trackingDataList[0][0];           // the anchor itself, 256 px grey
-  const url = NY ? '' : URL.createObjectURL(new Blob([art], { type: STATIC ? 'image/png' : 'video/mp4' }));
+  const url = (NY || LOVE) ? '' : URL.createObjectURL(new Blob([art], { type: STATIC ? 'image/png' : 'video/mp4' }));
   if (NY) media = nyTitle();
+  else if (LOVE) media = loveTitle();
   else if (STATIC) { media = new Image(); media.src = url; await media.decode(); }
   else {
     media = document.createElement('video');
@@ -380,10 +397,10 @@ const bgQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bgMat); bgQuad.frus
 const anchor = new THREE.Group(); anchor.matrixAutoUpdate = false; anchor.visible = false; world.add(anchor);
 // Everything floats in one group: its base sits ALT cm above the top edge of the anchor (1 unit = 3 cm, anchor top = 0.5 units).
 // ?alt=4 moves it to 4 cm, for example.
-const ALT = Math.max(0, Math.min(10, parseFloat(q.get('alt')) || 3)), BASE = 0.5 + ALT / 3;
+const ALT = Math.max(0, Math.min(10, parseFloat(q.get('alt')) || (LOVE ? 5 : 3))), BASE = 0.5 + ALT / 3;
 const scene3d = new THREE.Group(); anchor.add(scene3d);
 // Content bottom inside each scene, in units: Christmas feet at 1.09, New Year rising bubbles at 0.85
-scene3d.position.y = BASE - (NY ? 0.85 : 1.09);
+scene3d.position.y = LOVE ? BASE - 1.6 : BASE - (NY ? 0.85 : 1.09);   // Love: ALT is the heart's centre
 // A screen curved like the front of the bubble: convex towards the viewer, so it never reads as a flat card
 function curved(w, h, radius) {
   const t = w / radius, g = new THREE.CylinderGeometry(radius, radius, h, 48, 1, true, -t / 2, t);
@@ -400,8 +417,8 @@ const artMat = new THREE.ShaderMaterial({
     ? 'uniform sampler2D map; uniform float o; varying vec2 v; void main(){ vec3 c = texture2D(map, vec2(v.x * 0.6667, v.y)).rgb; float a = texture2D(map, vec2(0.6667 + v.x * 0.3333, v.y)).r; a = clamp((a - 0.04) / 0.92, 0.0, 1.0); vec3 glow = max(c - 0.05, 0.0) / 0.95; gl_FragColor = vec4((c * a + glow * (1.0 - a)) * o, a * o); }'
     : 'uniform sampler2D map; uniform float o; varying vec2 v; void main(){ vec2 p = v * 0.96 + 0.02; gl_FragColor = vec4(texture2D(map, vec2(p.x * 0.6667, p.y)).rgb, o * texture2D(map, vec2(0.6667 + p.x * 0.3333, p.y)).r); }' });
 if (NEWV) { artMat.blending = THREE.CustomBlending; artMat.blendSrc = THREE.OneFactor; artMat.blendDst = THREE.OneMinusSrcAlphaFactor; artMat.blendSrcAlpha = THREE.OneFactor; artMat.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; }
-if (NY) { artMat.fragmentShader = 'uniform sampler2D map; uniform float o; varying vec2 v; void main(){ vec4 t = texture2D(map, v); gl_FragColor = vec4(t.rgb, t.a * o); }'; }
-const art = new THREE.Mesh(NY ? curved(0.95, 0.59375, 0.75) : curved(0.8, NEWV ? 1.4222 : 1.4, 1.25), artMat); art.position.set(0, NY ? 1.92 : 1.6, 0.12); art.frustumCulled = false; scene3d.add(art);
+if (NY || LOVE) { artMat.fragmentShader = 'uniform sampler2D map; uniform float o; varying vec2 v; void main(){ vec4 t = texture2D(map, v); gl_FragColor = vec4(t.rgb, t.a * o); }'; }
+const art = new THREE.Mesh(NY ? curved(0.95, 0.59375, 0.75) : LOVE ? curved(1.25, 0.625, 0.85) : curved(0.8, NEWV ? 1.4222 : 1.4, 1.25), artMat); art.position.set(0, NY ? 1.92 : 1.6, 0.12); art.frustumCulled = false; scene3d.add(art);
 
 // Golden sparkles made in code: real transparency, additive light, in 3D around the scene
 const NS = 70, sp = new Float32Array(NS * 3), sd = new Float32Array(NS * 2);
@@ -452,13 +469,80 @@ if (NY) {
   bubbles.frustumCulled = false; scene3d.add(bubbles);
 }
 
+// ---------- Love: particles gather into a 3D heart, it beats, opens like two doors, "I love you" appears
+const LV = { time: { value: 0 }, o: { value: 0 }, px: { value: 1 } };
+let loveUpdate = null;
+if (LOVE) {
+  world.add(new THREE.AmbientLight(0xffe4ec, 0.7));
+  const key = new THREE.DirectionalLight(0xffffff, 2.6); key.position.set(0.6, 1.2, 1.5); world.add(key);
+  const rim = new THREE.DirectionalLight(0xffb070, 1.6); rim.position.set(-1.2, 0.4, -0.6); world.add(rim);
+  const K = 0.025, HX = t => 16 * Math.pow(Math.sin(t), 3), HY = t => 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+  const half = side => {
+    const sh = new THREE.Shape(); sh.moveTo(0, HY(0));
+    for (let i = 1; i <= 48; i++) { const t = Math.PI * i / 48; sh.lineTo(side * HX(t), HY(t)); }
+    sh.lineTo(0, HY(0));
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 5, bevelEnabled: true, bevelThickness: 2.4, bevelSize: 1.6, bevelSegments: 6, curveSegments: 24 });
+    g.translate(0, 2.5, -2.5); g.scale(K, K, K); g.computeVertexNormals(); return g;
+  };
+  const mat = new THREE.MeshPhysicalMaterial({ color: 0xd0123f, roughness: 0.2, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, emissive: 0x420010, transparent: true, opacity: 0 });
+  const heart = new THREE.Group(); heart.position.set(0, 1.6, 0.05); scene3d.add(heart);
+  const W = 16 * K;                                                     // half width of the heart, units
+  const pivR = new THREE.Group(), pivL = new THREE.Group(); pivR.position.x = W; pivL.position.x = -W;
+  const mR = new THREE.Mesh(half(1), mat), mL = new THREE.Mesh(half(-1), mat); mR.position.x = -W; mL.position.x = W;
+  pivR.add(mR); pivL.add(mL); heart.add(pivR, pivL);
+  art.position.z = -0.06;                                              // the words wait behind the heart
+  // gathering sparkles
+  const NG = 280, from = new Float32Array(NG * 3), to = new Float32Array(NG * 3);
+  for (let i = 0; i < NG; i++) {
+    const a = Math.random() * 6.283, b = Math.acos(Math.random() * 2 - 1), r = 0.7 + Math.random() * 0.4, t = Math.random() * 6.283;
+    from.set([r * Math.sin(b) * Math.cos(a), 1.6 + r * Math.cos(b) * 0.8, r * Math.sin(b) * Math.sin(a)], i * 3);
+    to.set([HX(t) * K, 1.6 + (HY(t) + 2.5) * K, (Math.random() - 0.5) * 0.12], i * 3);
+  }
+  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(from, 3)); gg.setAttribute('to', new THREE.BufferAttribute(to, 3));
+  const gather = new THREE.Points(gg, new THREE.ShaderMaterial({ uniforms: LV, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec3 to; uniform float time, px; varying float L;
+      void main(){ float k = smoothstep(0.0, 1.25, time); vec3 p = mix(position, to, k * k * (3.0 - 2.0 * k));
+        p.xz = mat2(cos((1.0 - k) * 2.5), -sin((1.0 - k) * 2.5), sin((1.0 - k) * 2.5), cos((1.0 - k) * 2.5)) * p.xz;
+        L = clamp(time / 0.3, 0.0, 1.0) * (1.0 - smoothstep(1.3, 1.8, time)); vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = px * 0.016 / -mv.z; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float o; varying float L; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - r), 2.0); gl_FragColor = vec4(vec3(1.0, 0.55, 0.7) * a * L * o * 1.8, 1.0); }` }));
+  gather.frustumCulled = false; scene3d.add(gather);
+  // little hearts rising after the heart opens
+  const NH = 42, hs = new Float32Array(NH * 4);
+  for (let i = 0; i < NH; i++) hs.set([(Math.random() - 0.5) * 1.3, Math.random(), 0.12 + Math.random() * 0.18, Math.random()], i * 4);
+  const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NH * 3), 3)); hg.setAttribute('seed', new THREE.BufferAttribute(hs, 4));
+  const minis = new THREE.Points(hg, new THREE.ShaderMaterial({ uniforms: LV, transparent: true, depthWrite: false, depthTest: false,
+    vertexShader: `attribute vec4 seed; uniform float time, px; varying float L; varying vec3 C;
+      void main(){ float t = time - 3.1; float y = fract(seed.y + max(t, 0.0) * seed.z);
+        vec3 p = vec3(seed.x * (0.5 + 0.6 * y) + 0.05 * sin(time * 2.0 + seed.w * 9.0), 1.05 + y * 1.25, 0.1 + 0.15 * sin(seed.w * 20.0));
+        L = smoothstep(0.0, 0.6, t) * smoothstep(0.0, 0.12, y) * (1.0 - smoothstep(0.7, 1.0, y));
+        C = seed.w < 0.45 ? vec3(0.9, 0.08, 0.25) : seed.w < 0.8 ? vec3(1.0, 0.45, 0.62) : vec3(1.0, 0.8, 0.55);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = px * (0.03 + 0.03 * seed.w) / -mv.z; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float o; varying float L; varying vec3 C;
+      void main(){ vec2 q = (gl_PointCoord - 0.5) * vec2(2.6, -2.6) + vec2(0.0, 0.25); float a = q.x * q.x + q.y * q.y - 1.0; float h = a * a * a - q.x * q.x * q.y * q.y * q.y;
+        float m = 1.0 - smoothstep(-0.02, 0.02, h); if (m < 0.01) discard; gl_FragColor = vec4(C + 0.25 * (1.0 - length(q)), m * L * o * 0.95); }` }));
+  minis.frustumCulled = false; scene3d.add(minis);
+  const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  loveUpdate = (t, f) => {
+    LV.time.value = t; LV.o.value = f;
+    const show = ease((t - 1.05) / 0.35);
+    mat.opacity = f * (show * (1 - 0.25 * ease((t - 3.4) / 0.6)));
+    const beat = t > 1.3 && t < 3.0 ? 0.09 * Math.max(0, Math.sin(((t - 1.3) % 0.8) / 0.8 * Math.PI * 2)) : 0;
+    heart.scale.setScalar((0.7 + 0.3 * show) * (1 + beat));
+    const open = ease((t - 2.9) / 0.9);
+    heart.rotation.y = (1 - open) * 0.35 * Math.sin(t * 1.4);
+    pivR.rotation.y = open * 0.85; pivL.rotation.y = -open * 0.85;
+    pivR.position.x = W + open * 0.34; pivL.position.x = -W - open * 0.34;   // halves slide out to frame the words
+    const k = ease((t - 3.05) / 0.8); artMat.uniforms.o.value = f * k; art.scale.setScalar(0.7 + 0.3 * k);
+  };
+}
+
 let VW = 0, VH = 0, F = 1, tk, smoother;
 function layout() {
   const w = innerWidth, h = innerHeight; gl.setSize(w, h, false);
   if (!VW) return;
   const s = Math.max(w / VW, h / VH), vw = w / s, vh = h / s;      // visible part of the camera picture
   bgMat.uniforms.k.value.set(vw / VW, vh / VH);
-  eye.fov = 2 * Math.atan(vh / 2 / F) * 180 / Math.PI; spMat.uniforms.px.value = FW.px.value = h * gl.getPixelRatio() / (2 * Math.tan(eye.fov * Math.PI / 360)); eye.aspect = w / h; eye.updateProjectionMatrix();
+  eye.fov = 2 * Math.atan(vh / 2 / F) * 180 / Math.PI; spMat.uniforms.px.value = FW.px.value = LV.px.value = h * gl.getPixelRatio() / (2 * Math.tan(eye.fov * Math.PI / 360)); eye.aspect = w / h; eye.updateProjectionMatrix();
 }
 addEventListener('resize', layout);
 function setup() {
@@ -501,7 +585,7 @@ function frame(now) {
     if (r && r.ncc > TAKE * 0.85) r = measure(r, 4);
     if (r && r.ncc > TAKE) {
       pose = r; prev = null; misses = 0; ncc = r.ncc; smoother.reset(); shown = smoother.step(r, dt, tk);
-      if (NY && (!nyStart || now - lostAt > 2000)) nyStart = now;
+      if ((NY || LOVE) && (!nyStart || now - lostAt > 2000)) nyStart = now;
       if (!STATIC) { if (media.ended && now - lostAt > 2000) media.currentTime = 0; if (!media.ended) media.play().catch(() => {}); }
     }
   }
@@ -514,6 +598,7 @@ function frame(now) {
     anchor.matrix.set(R[0], -R[1], -R[2], t[0], -R[3], R[4], R[5], -t[1], -R[6], R[7], R[8], -t[2], 0, 0, 0, 1);
     anchor.matrixWorldNeedsUpdate = true; artMat.uniforms.o.value = fade; spMat.uniforms.o.value = fade; spMat.uniforms.time.value = now / 1000;
     { const t = now / 1000; art.position.y = (NY ? 1.92 : 1.6) + 0.025 * Math.sin(t * 1.6); art.rotation.y = 0.12 * Math.sin(t * 0.7); }
+    if (LOVE) loveUpdate((now - nyStart) / 1000, fade);
     if (NY) {   // title grows in after the first bursts, then stays for the photo
       const t = (now - nyStart) / 1000, k = Math.min(1, Math.max(0, (t - 0.9) / 0.9)), e = 1 - Math.pow(1 - k, 3);
       FW.time.value = t; FW.o.value = fade; artMat.uniforms.o.value = fade * e; art.scale.setScalar(0.6 + 0.4 * e + 0.04 * Math.sin(Math.min(k, 1) * Math.PI));
@@ -578,18 +663,18 @@ go.onclick = async () => {
 };
 // ---------- photo of the final frame (Santa frozen on "Merry Christmas")
 let photoFile = null;
-setInterval(() => { $('#shot').style.display = pose && ((NY ? performance.now() - nyStart > 3000 : STATIC) || media.ended) && $('#photo').style.display !== 'flex' ? 'block' : 'none'; }, 200);
+setInterval(() => { $('#shot').style.display = pose && (((NY || LOVE) ? performance.now() - nyStart > (LOVE ? 5000 : 3000) : STATIC) || media.ended) && $('#photo').style.display !== 'flex' ? 'block' : 'none'; }, 200);
 $('#shot').onclick = () => {
   const url = $('#view').toDataURL('image/jpeg', 0.92), bin = atob(url.split(',')[1]), b = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
-  photoFile = new File([b], NY ? 'dalme-vision-new-year.jpg' : 'dalme-vision-christmas.jpg', { type: 'image/jpeg' });
+  photoFile = new File([b], LOVE ? 'dalme-vision-i-love-you.jpg' : NY ? 'dalme-vision-new-year.jpg' : 'dalme-vision-christmas.jpg', { type: 'image/jpeg' });
   $('#photoImg').src = url; $('#photo').style.display = 'flex';
   $('#share').style.display = navigator.canShare && navigator.canShare({ files: [photoFile] }) ? '' : 'none';
 };
 $('#share').onclick = () => navigator.share({ files: [photoFile], title: 'Dalme Vision' }).catch(() => {});
 $('#close').onclick = () => { $('#photo').style.display = 'none'; };
 
-window.DALME4 = {  state: () => ({ pose, shown, ncc, fps, cost, misses, F, VW, VH, vt: NY ? (performance.now() - nyStart) / 1000 : media.currentTime }) };
+window.DALME4 = {  state: () => ({ pose, shown, ncc, fps, cost, misses, F, VW, VH, vt: (NY || LOVE) ? (performance.now() - nyStart) / 1000 : media.currentTime }) };
 </script>
 </body>
 </html>
