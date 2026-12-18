@@ -33,6 +33,8 @@
   #bhint { position: fixed; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: none; z-index: 5;
     background: rgba(0,0,0,.55); color: #fff; border-radius: 18px; padding: 12px 22px; font: 600 19px -apple-system, system-ui, sans-serif; text-align: center;
     pointer-events: none; animation: bpulse 1.4s ease-in-out infinite; }
+  #bbar { display: block; height: 6px; margin: 8px auto 0; width: 160px; border-radius: 3px; background: rgba(255,255,255,.2); overflow: hidden; }
+  #bmeter { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd65a, #ff7a3a); transition: width .08s; }
   #bhint small { display: block; font-weight: 400; font-size: 13px; opacity: .8; margin-top: 3px; }
   @keyframes bpulse { 50% { transform: translateX(-50%) scale(1.05); } }
   #shot { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: none;
@@ -56,7 +58,7 @@
 <div id="diag"></div>
 <button id="sound" aria-label="Sound on or off">🔊</button>
 <button id="shot">📸 Take photo</button>
-<div id="bhint">Make a wish &amp; blow! 🎂<small>Blow on the phone, or tap the screen</small></div>
+<div id="bhint">Make a wish &amp; blow! 🎂<small>Blow on the phone, or tap the screen</small><span id="bbar"><i id="bmeter"></i></span></div>
 <div id="photo"><img id="photoImg" alt="Dalme Vision photo"><p>Press and hold the photo to save it</p>
   <div class="row"><button id="share">Share</button><button id="close">Back</button></div></div>
 <div id="gate">
@@ -684,7 +686,7 @@ if (LOVE || NY || BD) {
 // ---------- Birthday: four candle flames drawn on the wicks of the cake video; blowing on the mic puts them out
 // wick tips measured on the video (u, v as fractions of the art frame; the cake is still from 2.5 s)
 const WICKS = [[0.396, 0.299], [0.459, 0.301], [0.5425, 0.293], [0.6075, 0.301]], LIGHT_AT = 2.6;
-const BLOW_THR = parseFloat(q.get('blow')) || 0.1, BLOW_HOLD = 0.25;   // ?blow=0.06 makes it easier, 0.2 harder
+const BLOW_THR = parseFloat(q.get('blow')) || 0.06, BLOW_HOLD = 0.2;   // ?blow=0.06 makes it easier, 0.2 harder
 const flames = [], SM = { time: { value: -1 }, o: { value: 0 }, px: { value: 1 } };
 let blowAt = -1, mic = null, blowHold = 0, micLevel = 0, micFloor = 0.01;
 if (BD) {
@@ -726,26 +728,32 @@ if (BD) {
 async function micStart() {   // asks for the microphone; without it the person taps instead
   if (!BD || mic) return;
   try {
-    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const at = cam.srcObject && cam.srcObject.getAudioTracks()[0];
+    const st = at ? new MediaStream([at]) : await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     const ac = Music.ctx(); if (!ac) throw new Error('no audio'); ac.resume();
-    const an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(st).connect(an);
-    mic = { st, an, td: new Float32Array(1024) };
+    const an = ac.createAnalyser(), mute = ac.createGain(); an.fftSize = 1024; mute.gain.value = 0;
+    ac.createMediaStreamSource(st).connect(an); an.connect(mute); mute.connect(ac.destination);   // Safari only feeds nodes that reach the output
+    mic = { st, an, ac, td: new Float32Array(1024) };
   } catch (e) { console.warn('mic', e); mic = { fail: true }; $('#bhint small').textContent = 'Tap the screen to blow!'; }
 }
 function micBlow(dt) {   // a blow = loud, sustained noise on the mic
   if (!mic || mic.fail) return false;
+  if (mic.ac.state !== 'running') mic.ac.resume().catch(() => {});
   mic.an.getFloatTimeDomainData(mic.td); let s = 0; for (let i = 0; i < mic.td.length; i++) s += mic.td[i] * mic.td[i];
   const rms = Math.sqrt(s / mic.td.length); micLevel = rms;
   if (rms < micFloor * 2) micFloor += 0.03 * (rms - micFloor);
   blowHold = rms > Math.max(BLOW_THR, micFloor * 4) ? blowHold + dt : Math.max(0, blowHold - dt * 2);
+  const bm = $('#bmeter'); if (bm) bm.style.width = Math.min(100, Math.max(blowHold / BLOW_HOLD, rms / Math.max(BLOW_THR, micFloor * 4)) * 100) + '%';
   return blowHold > BLOW_HOLD;
 }
 function doBlow(now) {
   if (!BD || blowAt > 0) return; blowAt = now; burstAt = now + 700;
   if (mic && mic.st) { mic.st.getTracks().forEach(t => t.stop()); mic = { fail: true, done: true }; }
+  if (cam.srcObject) cam.srcObject.getAudioTracks().forEach(t => t.stop());
   setTimeout(() => Music.pop('birthday'), 700);
 }
 if (BD) addEventListener('pointerdown', e => {
+  { const ac = Music.ctx(); if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }
   if (e.target.closest('button, input, #gate, #photo')) return;
   if (pose && (STATIC || media.currentTime > LIGHT_AT + 0.4)) doBlow(performance.now());
 });
@@ -890,8 +898,11 @@ go.onclick = async () => {
   Music.unlock(); makeName($('#name').value); $('#name').blur();
   if (!STATIC) media.play().then(() => { media.pause(); media.currentTime = 0; }).catch(() => {});   // unlock on iOS
   try {
-    cam.srcObject = await navigator.mediaDevices.getUserMedia({ audio: false, video: {
-      facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } } });
+    const vid = { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } };
+    const aud = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    cam.muted = true;
+    if (BD) cam.srcObject = await navigator.mediaDevices.getUserMedia({ audio: aud, video: vid }).catch(() => navigator.mediaDevices.getUserMedia({ audio: false, video: vid }));
+    else cam.srcObject = await navigator.mediaDevices.getUserMedia({ audio: false, video: vid });
     await cam.play();
   } catch (e) { console.error(e); return fail('The camera did not open. Allow the camera and use Safari on iPhone or Chrome on Android.'); }
   setup(); $('#gate').style.display = 'none'; findLoop(); micStart();
