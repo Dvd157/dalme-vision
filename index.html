@@ -27,6 +27,9 @@
   #err { color: #ffb3b3 !important; }
   #go { background: #d4af37; color: #111; border: 0; border-radius: 999px; padding: 16px 34px; font-size: 18px; font-weight: 800; }
   #go:disabled { opacity: .6; }
+  #name { width: min(300px, 80vw); box-sizing: border-box; background: #11151c; color: #fff; border: 1px solid #3a3f48; border-radius: 14px;
+    padding: 14px 16px; font-size: 17px; text-align: center; outline: none; }
+  #name:focus { border-color: #d4af37; }
   #shot { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: none;
     background: #d4af37; color: #111; border: 0; border-radius: 999px; padding: 14px 28px; font-size: 17px; font-weight: 800; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
   #photo { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
@@ -54,6 +57,7 @@
   <div class="logo">DALME VISION</div>
   <h1>Merry Christmas</h1>
   <p>Tap below, allow the camera and point at the Dalme Vision anchor on your glass.</p>
+  <input id="name" type="text" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="go" placeholder="Who is this for? (optional)">
   <button id="go" disabled>Loading…</button>
   <p id="err"></p>
 </div>
@@ -565,13 +569,71 @@ const INTRO = 0.8, IN = { time: { value: 99 }, o: { value: 0 }, px: { value: 1 }
   intro.frustumCulled = false; scene3d.add(intro);
 }
 
+// ---------- the guest's name, in gold under the art (typed on the start screen, or ?name=)
+let NAME = '', nameMesh = null;
+$('#name').value = (q.get('name') || q.get('nome') || '').slice(0, 16);
+$('#name').onkeydown = e => { if (e.key === 'Enter' && !go.disabled) { $('#name').blur(); go.click(); } };
+function makeName(raw) {
+  const nm = raw.trim().replace(/\s+/g, ' ').slice(0, 16); if (!nm) return;
+  const text = LOVE ? 'for ' + nm + ' \u2665' : NY ? 'Cheers, ' + nm + '!' : 'Dear ' + nm;
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 232; const x = c.getContext('2d');
+  let fs = 150; const font = n => `italic 700 ${n}px Georgia, "Times New Roman", serif`;
+  x.font = font(fs); while (x.measureText(text).width > 940 && fs > 40) x.font = font(fs -= 4);
+  x.textAlign = 'center'; x.textBaseline = 'middle'; const cx = 512, cy = 122;
+  x.shadowColor = 'rgba(255,190,80,0.85)'; x.shadowBlur = 26; x.fillStyle = 'rgba(120,70,10,1)'; x.fillText(text, cx, cy); x.shadowBlur = 0;
+  for (let i = 7; i >= 1; i--) { x.fillStyle = `rgb(${90 + i * 6},${52 + i * 4},${8 + i})`; x.fillText(text, cx + i * 0.6, cy + i * 1.1); }   // depth
+  const g = x.createLinearGradient(0, cy - fs * 0.55, 0, cy + fs * 0.5);
+  g.addColorStop(0, '#fff6c8'); g.addColorStop(0.35, '#ffd65a'); g.addColorStop(0.55, '#e0a020'); g.addColorStop(0.8, '#ffe28a'); g.addColorStop(1, '#b97a12');
+  x.fillStyle = g; x.fillText(text, cx, cy);
+  x.lineWidth = 2.5; x.strokeStyle = 'rgba(90,50,5,0.9)'; x.strokeText(text, cx, cy);
+  x.globalCompositeOperation = 'lighter'; x.fillStyle = 'rgba(255,255,230,0.35)'; x.fillText(text, cx - 1.5, cy - 2.5);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  nameMesh = new THREE.Mesh(curved(1.02, 1.02 * 232 / 1024, 1.4), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, opacity: 0 }));
+  nameMesh.position.set(0, CC - 0.56, 0.2); nameMesh.renderOrder = 5; nameMesh.frustumCulled = false; scene3d.add(nameMesh);
+  NAME = nm;
+}
+
+// ---------- celebration burst when the animation ends
+const BU = { time: { value: 99 }, o: { value: 0 }, px: { value: 1 } };
+let burstAt = -1e9;
+{
+  const PAL = LOVE ? [[1, .2, .35], [1, .45, .6], [1, .85, .55], [1, 1, 1], [.95, .1, .2]]
+            : NY ? [[1, .84, .4], [1, .95, .75], [.85, .88, 1], [1, .7, .25], [1, 1, 1]]
+                 : [[1, .2, .2], [1, .84, .4], [.3, .9, .4], [1, 1, 1], [1, .6, .2]];
+  const N = 460, g = new THREE.BufferGeometry(), p = new Float32Array(N * 3), dir = new Float32Array(N * 3), col = new Float32Array(N * 3), sd = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    p.set([0, CC, 0.22], i * 3); sd[i] = i;
+    const u = Math.random() * 2 - 1, a = Math.random() * 6.283, r = Math.sqrt(1 - u * u), sp = 0.9 + Math.random() * 1.6;
+    dir.set([r * Math.cos(a) * sp, u * sp * 0.95 + 0.25, r * Math.sin(a) * sp * 0.35], i * 3);
+    col.set(PAL[i % PAL.length], i * 3);
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('dir', new THREE.BufferAttribute(dir, 3));
+  g.setAttribute('col', new THREE.BufferAttribute(col, 3)); g.setAttribute('seed', new THREE.BufferAttribute(sd, 1));
+  const burst = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: BU, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec3 dir, col; attribute float seed; uniform float time, px; varying vec3 C; varying float L, K;
+      void main(){ float h = fract(seed * 0.618), life = 1.6 + 1.2 * h, t = time;
+        vec3 q = position;
+        if (seed < 0.5) { L = (1.0 - smoothstep(0.0, 0.45, t)) * step(0.0, t); K = 0.0; }
+        else { q += dir * (1.0 - exp(-2.6 * t)) / 2.6 * 1.5; q.y -= 0.18 * t * t; q.x += 0.05 * sin(t * 3.0 + seed);
+          L = step(0.0, t) * (1.0 - smoothstep(life * 0.55, life, t)) * (0.65 + 0.35 * sin(t * 18.0 + seed * 3.0)); K = ${LOVE ? 'step(0.6, h)' : '0.0'}; }
+        C = col; vec4 mv = modelViewMatrix * vec4(q, 1.0);
+        float sz = seed < 0.5 ? 2.4 * smoothstep(0.0, 0.08, t) : (K > 0.5 ? 0.11 : 0.045 + 0.04 * h);
+        gl_PointSize = px * sz / -mv.z; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float o; varying vec3 C; varying float L, K;
+      void main(){ vec2 d = (gl_PointCoord - 0.5) * 2.0; float v;
+        if (K > 0.5) { vec2 h = vec2(d.x, -d.y + 0.25) * 1.25; float a = h.x * h.x + h.y * h.y - 0.6; v = step(a * a * a - h.x * h.x * h.y * h.y * h.y, 0.0) * 0.9; }
+        else { float r = length(d); v = pow(max(0.0, 1.0 - r), 2.2) + (max(0.0, 1.0 - abs(d.x) * 12.0) + max(0.0, 1.0 - abs(d.y) * 12.0)) * max(0.0, 1.0 - r) * 0.5; }
+        vec3 c = mix(C, vec3(1.0), 0.25); gl_FragColor = vec4(c * v * L * o * 1.5, 1.0); }` }));
+  burst.frustumCulled = false; burst.renderOrder = 6; scene3d.add(burst);
+}
+
 let VW = 0, VH = 0, F = 1, tk, smoother;
 function layout() {
   const w = innerWidth, h = innerHeight; gl.setSize(w, h, false);
   if (!VW) return;
   const s = Math.max(w / VW, h / VH), vw = w / s, vh = h / s;      // visible part of the camera picture
   bgMat.uniforms.k.value.set(vw / VW, vh / VH);
-  eye.fov = 2 * Math.atan(vh / 2 / F) * 180 / Math.PI; spMat.uniforms.px.value = FW.px.value = LV.px.value = IN.px.value = h * gl.getPixelRatio() / (2 * Math.tan(eye.fov * Math.PI / 360)); eye.aspect = w / h; eye.updateProjectionMatrix();
+  eye.fov = 2 * Math.atan(vh / 2 / F) * 180 / Math.PI; spMat.uniforms.px.value = FW.px.value = LV.px.value = IN.px.value = BU.px.value = h * gl.getPixelRatio() / (2 * Math.tan(eye.fov * Math.PI / 360)); eye.aspect = w / h; eye.updateProjectionMatrix();
 }
 addEventListener('resize', layout);
 function setup() {
@@ -626,11 +688,14 @@ function frame(now) {
   const it = (now - introAt) / 1000, grow = Math.max(0, Math.min(1, (it - INTRO + 0.25) / 0.45));
   if (pose && !STATIC && media.paused && !media.ended && it > INTRO) media.play().catch(() => {});
   IN.time.value = it; IN.o.value = fade;
+  if (pose && !STATIC && media.ended && burstAt < introAt) { burstAt = now; Music.pop(THEME); }
+  const bt = (now - burstAt) / 1000; BU.time.value = bt; BU.o.value = fade;
+  if (nameMesh) nameMesh.material.opacity = fade * Math.max(0, Math.min(1, (it - INTRO - 0.5) / 0.6));
   anchor.visible = fade > 0 && !!shown;
   if (anchor.visible) {
     const R = shown.R, t = shown.t;
     anchor.matrix.set(R[0], -R[1], -R[2], t[0], -R[3], R[4], R[5], -t[1], -R[6], R[7], R[8], -t[2], 0, 0, 0, 1);
-    anchor.matrixWorldNeedsUpdate = true; artMat.uniforms.o.value = fade * grow; art.scale.setScalar(0.55 + 0.45 * (1 - Math.pow(1 - grow, 3))); spMat.uniforms.o.value = fade * grow; spMat.uniforms.time.value = now / 1000;
+    anchor.matrixWorldNeedsUpdate = true; artMat.uniforms.o.value = fade * grow; art.scale.setScalar((0.55 + 0.45 * (1 - Math.pow(1 - grow, 3))) * (1 + 0.07 * Math.sin(Math.min(1, Math.max(0, bt / 0.5)) * Math.PI))); spMat.uniforms.o.value = fade * grow; spMat.uniforms.time.value = now / 1000;
     { const t = now / 1000; art.position.y = 1.6 + 0.025 * Math.sin(t * 1.6); art.rotation.y = 0.12 * Math.sin(t * 0.7); }
     if (loveUpdate) loveUpdate((now - nyStart) / 1000, fade);
     if (false && NY) {   // title grows in after the first bursts, then stays for the photo
@@ -678,7 +743,7 @@ async function findLoop() {
 // ---------- start: one tap
 go.onclick = async () => {
   go.disabled = true; go.textContent = 'Opening…'; $('#err').textContent = '';
-  Music.unlock();
+  Music.unlock(); makeName($('#name').value); $('#name').blur();
   if (!STATIC) media.play().then(() => { media.pause(); media.currentTime = 0; }).catch(() => {});   // unlock on iOS
   try {
     cam.srcObject = await navigator.mediaDevices.getUserMedia({ audio: false, video: {
@@ -762,6 +827,17 @@ const Music = (() => {
       out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(0, ac.currentTime, 0.25);
       const g = out; setTimeout(() => { if (!on) { try { g.disconnect(); } catch (e) {} out = ac.createGain(); out.gain.value = 0; const comp = ac.createDynamicsCompressor(); out.connect(comp); comp.connect(ac.destination); } }, 900);
     },
+    pop(theme) {   // a soft pop, then a sparkle of chimes
+      if (!ac || muted) return; ac.resume(); const t = ac.currentTime + 0.02, dst = ac.createGain(); dst.gain.value = 0.9; dst.connect(ac.destination);
+      const len = Math.floor(ac.sampleRate * 0.5), b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
+      const ns = ac.createBufferSource(), bp = ac.createBiquadFilter(), ng = ac.createGain(); ns.buffer = b; bp.type = 'lowpass'; bp.frequency.value = 1800;
+      ns.connect(bp); bp.connect(ng); ng.connect(dst); ng.gain.setValueAtTime(0.7, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.45); ns.start(t);
+      const sc = theme === 'love' ? [72, 76, 79, 84, 88, 91] : theme === 'newyear' ? [79, 84, 88, 91, 96, 100] : [76, 79, 84, 88, 91, 96];
+      for (let i = 0; i < 14; i++) { const o = ac.createOscillator(), g = ac.createGain(), s = t + 0.05 + i * 0.06 + Math.random() * 0.05;
+        o.type = 'sine'; o.frequency.value = 440 * Math.pow(2, (sc[(i * 5 + (i >> 1)) % sc.length] - 69) / 12); o.connect(g); g.connect(dst);
+        g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.09, s + 0.005); g.gain.exponentialRampToValueAtTime(0.001, s + 0.7); o.start(s); o.stop(s + 0.75); }
+    },
     toggle(theme) { muted = !muted; if (muted) this.stop(); return muted; },
     get playing() { return on; }, get muted() { return muted; }
   };
@@ -784,7 +860,7 @@ $('#shot').onclick = () => {
 $('#share').onclick = () => navigator.share({ files: [photoFile], title: 'Dalme Vision' }).catch(() => {});
 $('#close').onclick = () => { $('#photo').style.display = 'none'; };
 
-window.DALME4 = {  state: () => ({ pose, shown, ncc, fps, cost, misses, F, VW, VH, vt: (NY || LOVE) ? (performance.now() - nyStart) / 1000 : media.currentTime }) };
+window.DALME4 = {  state: () => ({ pose, shown, ncc, fps, cost, misses, F, VW, VH, vt: (NY || LOVE) ? (performance.now() - nyStart) / 1000 : media.currentTime, ended: media.ended, burst: (performance.now() - burstAt) / 1000, name: NAME }) };
 </script>
 </body>
 </html>
