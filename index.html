@@ -398,13 +398,16 @@ const bgMat = new THREE.ShaderMaterial({
   fragmentShader: 'uniform sampler2D map; varying vec2 v; void main(){ gl_FragColor = vec4(texture2D(map, v).rgb, 1.0); }' });
 const bgQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bgMat); bgQuad.frustumCulled = false; bg.add(bgQuad);
 const anchor = new THREE.Group(); anchor.matrixAutoUpdate = false; anchor.visible = false; world.add(anchor);
-// Everything floats in one group: its base sits ALT cm above the top edge of the anchor (1 unit = 3 cm, anchor top = 0.5 units).
-// ?alt=4 moves it to 4 cm, for example.
-const ALT = Math.max(0, Math.min(10, parseFloat(q.get('alt')) || 3)), BASE = 0.5 + ALT / 3;
+// The art floats in the CENTRE of the real bubble, large.
+// Measured on David's test glass (anchor on the glass body, 8 cm bubble on top):
+// bubble centre ~8.4 cm above the anchor centre; art scaled to leave ~2 cm to the bubble edge.
+// URL overrides: ?h=9 (cm from anchor centre to bubble centre), ?size=1.5 (scale).
+const HCM = Math.max(2, Math.min(20, parseFloat(q.get('h')) || 8.4)), SIZE = Math.max(0.5, Math.min(3, parseFloat(q.get('size')) || 1.7));
 const scene3d = new THREE.Group(); anchor.add(scene3d);
-// Content bottom inside each scene, in units: Christmas feet at 1.09, New Year rising bubbles at 0.85
-// lowest point of each video's content sits at BASE (3 cm above the anchor by default)
-scene3d.position.y = LOVE ? BASE - 1.21 : NY ? BASE - 1.305 : BASE - 1.097;   // Love: ALT is the heart's centre
+// content centre of each video, in scene units (the art plane is centred at 1.6)
+const CC = 1.6 + (LOVE ? 0 : NY ? -0.05 : -0.087);
+scene3d.scale.setScalar(SIZE);
+scene3d.position.y = HCM / 3 - SIZE * CC;
 // A screen curved like the front of the bubble: convex towards the viewer, so it never reads as a flat card
 function curved(w, h, radius) {
   const t = w / radius, g = new THREE.CylinderGeometry(radius, radius, h, 48, 1, true, -t / 2, t);
