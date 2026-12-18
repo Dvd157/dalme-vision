@@ -312,8 +312,9 @@ var DalmeTracker = (function () {
 })();
 </script>
 
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
+import * as THREE from 'three';
 import { Controller } from 'https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js';
 
 const $ = s => document.querySelector(s), q = new URLSearchParams(location.search);
@@ -372,7 +373,7 @@ const DET = 736, DETH = 752, DETCROP = 512;  // MindAR looks at the central 512 
 let finder, tpl, media, NEWV = false;
 try {
   // v8 video: packed RGB + solid mask, plain .mp4; falls back to the v6 video if it is not on the server yet
-  const v8 = STATIC ? null : await fetch(LOVE ? './love-v1.mp4' : NY ? './newyear-v1.mp4' : './christmas-v10.mp4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+  const v8 = STATIC ? null : await fetch(LOVE ? './love-v3.mp4' : NY ? './newyear-v1.mp4' : './christmas-v10.mp4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
   NEWV = !!v8;
   const [mind, art] = await Promise.all([b64('./ancora-dalme-vision.mind.b64'), v8 ? new Uint8Array(v8) : b64(STATIC ? './test1-image.png.b64' : './christmas-video-alpha.mp4.b64')]);
   finder = new Controller({ inputWidth: DET, inputHeight: DETH, maxTrack: 1 });
@@ -429,7 +430,7 @@ const artMat = new THREE.ShaderMaterial({
     : 'uniform sampler2D map; uniform float o; varying vec2 v; void main(){ vec2 p = v * 0.96 + 0.02; gl_FragColor = vec4(texture2D(map, vec2(p.x * 0.6667, p.y)).rgb, o * texture2D(map, vec2(0.6667 + p.x * 0.3333, p.y)).r); }' });
 if (NEWV) { artMat.blending = THREE.CustomBlending; artMat.blendSrc = THREE.OneFactor; artMat.blendDst = THREE.OneMinusSrcAlphaFactor; artMat.blendSrcAlpha = THREE.OneFactor; artMat.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; }
 if (false && NY) { artMat.fragmentShader = 'uniform sampler2D map; uniform float o; varying vec2 v; void main(){ vec4 t = texture2D(map, v); gl_FragColor = vec4(t.rgb, t.a * o); }'; }
-const art = new THREE.Mesh(NY ? curved(1.5, 1.2, 1.4) : LOVE ? curved(1.3, 1.3, 1.35) : curved(1.4, 1.05, 1.4), artMat); art.position.set(0, 1.6, 0.12); art.frustumCulled = false; scene3d.add(art);
+const art = new THREE.Mesh(NY ? curved(1.5, 1.2, 1.4) : LOVE ? curved(1.5, 1.125, 1.4) : curved(1.4, 1.05, 1.4), artMat); art.position.set(0, 1.6, 0.12); art.frustumCulled = false; scene3d.add(art);
 
 // Golden sparkles made in code: real transparency, additive light, in 3D around the scene
 const NS = 70, sp = new Float32Array(NS * 3), sd = new Float32Array(NS * 2);
@@ -627,13 +628,54 @@ let burstAt = -1e9;
   burst.frustumCulled = false; burst.renderOrder = 6; scene3d.add(burst);
 }
 
+// ---------- Love: real 3D gold "I LOVE YOU" that springs out when the heart splits open (~7 s), with a ring of twinkles
+const LT0 = 7.0, RG = { time: { value: -9 }, o: { value: 0 }, px: { value: 1 } };
+let loveText = null;
+if (LOVE) {
+  loveText = new THREE.Group(); loveText.position.set(0, -0.07, 0.22); loveText.visible = false; art.add(loveText);
+  (async () => {
+    const [{ FontLoader }, { TextGeometry }, { RoomEnvironment }] = await Promise.all([
+      import('three/addons/loaders/FontLoader.js'), import('three/addons/geometries/TextGeometry.js'), import('three/addons/environments/RoomEnvironment.js')]);
+    const font = await new FontLoader().loadAsync('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/gentilis_bold.typeface.json');
+    const pm = new THREE.PMREMGenerator(gl), env = pm.fromScene(new RoomEnvironment(), 0.03).texture;
+    const face = new THREE.MeshStandardMaterial({ color: 0xffe3a3, metalness: 1, roughness: 0.2, envMap: env, envMapIntensity: 1.35, transparent: true });
+    const side = new THREE.MeshStandardMaterial({ color: 0xd49a3a, metalness: 1, roughness: 0.32, envMap: env, envMapIntensity: 1.1, transparent: true });
+    [['I LOVE', 0.135], ['YOU', -0.135]].forEach(([txt, y]) => {
+      const g = new TextGeometry(txt, { font, size: 0.19, height: 0.06, curveSegments: 8, bevelEnabled: true, bevelThickness: 0.011, bevelSize: 0.007, bevelSegments: 3 });
+      g.computeBoundingBox(); const b = g.boundingBox; g.translate(-(b.max.x + b.min.x) / 2, -(b.max.y + b.min.y) / 2, -0.04);
+      const m = new THREE.Mesh(g, [face, side]); m.position.y = y; m.renderOrder = 4; m.frustumCulled = false; loveText.add(m);
+    });
+    loveText.userData.mats = [face, side];
+  })().catch(e => console.warn('love text', e));
+  const N = 72, g = new THREE.BufferGeometry(), p = new Float32Array(N * 3), sd = new Float32Array(N);
+  for (let i = 0; i < N; i++) { sd[i] = i; p.set([0, -0.07, 0.3], i * 3); }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('seed', new THREE.BufferAttribute(sd, 1));
+  const ring = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: RG, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float seed; uniform float time, px; varying float L, S;
+      void main(){ vec3 q = position; S = seed; float h = fract(seed * 0.618);
+        if (seed < 0.5) { L = smoothstep(0.45, 0.55, time) * (1.0 - smoothstep(0.6, 1.1, time)); }
+        else { float a = seed / 71.0 * 6.2832 + time * 0.35; float r = 1.0 + 0.06 * sin(seed * 2.3);
+          q.x += cos(a) * 0.55 * r; q.y += sin(a) * 0.36 * r; q.z += 0.05 * sin(a * 2.0);
+          L = smoothstep(0.25, 0.9, time - h * 0.4) * pow(0.5 + 0.5 * sin(time * (3.0 + 4.0 * h) + seed * 1.7), 3.0); }
+        vec4 mv = modelViewMatrix * vec4(q, 1.0);
+        if (seed > 0.5 && mod(seed, 3.0) < 0.5) L = smoothstep(0.3, 1.2, time - h * 0.5) * (0.75 + 0.25 * sin(time * 2.0 + seed));
+        gl_PointSize = px * (seed < 0.5 ? 1.1 : mod(seed, 3.0) < 0.5 ? 0.075 + 0.03 * h : 0.035 + 0.035 * h) / -mv.z; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float o; varying float L, S;
+      void main(){ vec2 d = (gl_PointCoord - 0.5) * 2.0; float r = length(d);
+        float v = pow(max(0.0, 1.0 - r), 2.5) + (max(0.0, 1.0 - abs(d.x) * (S < 0.5 ? 40.0 : 10.0)) + max(0.0, 1.0 - abs(d.y) * (S < 0.5 ? 40.0 : 10.0))) * max(0.0, 1.0 - r) * 0.7;
+        vec3 col = vec3(1.0, 0.88, 0.62) * (S < 0.5 ? 0.9 : 1.4);
+        if (S > 0.5 && mod(S, 3.0) < 0.5) { vec2 hh = vec2(d.x, -d.y + 0.25) * 1.25; float a = hh.x * hh.x + hh.y * hh.y - 0.6; v = step(a * a * a - hh.x * hh.x * hh.y * hh.y * hh.y, 0.0); col = mod(S, 2.0) < 0.5 ? vec3(1.0, 0.25, 0.35) : vec3(1.0, 0.6, 0.7); }
+        gl_FragColor = vec4(col * v * L * o, 1.0); }` }));
+  ring.frustumCulled = false; ring.renderOrder = 5; art.add(ring);
+}
+
 let VW = 0, VH = 0, F = 1, tk, smoother;
 function layout() {
   const w = innerWidth, h = innerHeight; gl.setSize(w, h, false);
   if (!VW) return;
   const s = Math.max(w / VW, h / VH), vw = w / s, vh = h / s;      // visible part of the camera picture
   bgMat.uniforms.k.value.set(vw / VW, vh / VH);
-  eye.fov = 2 * Math.atan(vh / 2 / F) * 180 / Math.PI; spMat.uniforms.px.value = FW.px.value = LV.px.value = IN.px.value = BU.px.value = h * gl.getPixelRatio() / (2 * Math.tan(eye.fov * Math.PI / 360)); eye.aspect = w / h; eye.updateProjectionMatrix();
+  eye.fov = 2 * Math.atan(vh / 2 / F) * 180 / Math.PI; spMat.uniforms.px.value = FW.px.value = LV.px.value = IN.px.value = BU.px.value = RG.px.value = h * gl.getPixelRatio() / (2 * Math.tan(eye.fov * Math.PI / 360)); eye.aspect = w / h; eye.updateProjectionMatrix();
 }
 addEventListener('resize', layout);
 function setup() {
@@ -698,6 +740,14 @@ function frame(now) {
     anchor.matrixWorldNeedsUpdate = true; artMat.uniforms.o.value = fade * grow; art.scale.setScalar((0.55 + 0.45 * (1 - Math.pow(1 - grow, 3))) * (1 + 0.07 * Math.sin(Math.min(1, Math.max(0, bt / 0.5)) * Math.PI))); spMat.uniforms.o.value = fade * grow; spMat.uniforms.time.value = now / 1000;
     { const t = now / 1000; art.position.y = 1.6 + 0.025 * Math.sin(t * 1.6); art.rotation.y = 0.12 * Math.sin(t * 0.7); }
     if (loveUpdate) loveUpdate((now - nyStart) / 1000, fade);
+    if (loveText) {   // springs in with an elastic grow, then beats gently until the end
+      const lt = (STATIC ? 99 : media.currentTime) - LT0, k = Math.min(1, lt / 0.9), T = now / 1000;
+      const el = k <= 0 ? 0 : k >= 1 ? 1 : Math.pow(2, -10 * k) * Math.sin((k * 10 - 0.75) * 2.0944) + 1;
+      const beat = k >= 1 ? 1 + 0.035 * Math.pow(Math.max(0, Math.sin(T * 2 * Math.PI * 0.9)), 6) : 1;
+      loveText.visible = lt > 0; loveText.scale.setScalar(Math.max(0.001, (0.15 + 0.85 * el) * beat)); loveText.rotation.y = 0.14 * Math.sin(T * 0.9);
+      if (loveText.userData.mats) for (const m of loveText.userData.mats) m.opacity = fade * Math.min(1, Math.max(0, lt / 0.2));
+      RG.time.value = lt; RG.o.value = fade;
+    }
     if (false && NY) {   // title grows in after the first bursts, then stays for the photo
       const t = (now - nyStart) / 1000, k = Math.min(1, Math.max(0, (t - 0.9) / 0.9)), e = 1 - Math.pow(1 - k, 3);
       FW.time.value = t; FW.o.value = fade; artMat.uniforms.o.value = fade * e; art.scale.setScalar(0.6 + 0.4 * e + 0.04 * Math.sin(Math.min(k, 1) * Math.PI));
