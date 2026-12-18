@@ -543,13 +543,35 @@ if (false && LOVE) {   // code-drawn heart, kept for reference; Love now plays l
   };
 }
 
+// ---------- intro sparkle (first ~0.8 s after a fresh scan)
+const INTRO = 0.8, IN = { time: { value: 99 }, o: { value: 0 }, px: { value: 1 } };
+{
+  const g = new THREE.BufferGeometry(), N = 26, p = new Float32Array(N * 3), sd = new Float32Array(N);
+  for (let i = 0; i < N; i++) { sd[i] = i; p.set([0, CC, 0.25], i * 3); }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('seed', new THREE.BufferAttribute(sd, 1));
+  const intro = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: IN, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float seed; uniform float time, px; varying float L, S;
+      void main(){ vec3 q = position; S = seed;
+        if (seed > 0.5) { float a = seed * 2.399, r = 0.05 + 0.32 * fract(seed * 0.618) * smoothstep(0.0, 0.8, time); q.x += cos(a + time * 1.5) * r; q.y += sin(a + time * 1.5) * r * 0.9; }
+        L = smoothstep(0.0, 0.15, time) * (1.0 - smoothstep(${(INTRO + 0.1).toFixed(2)}, ${(INTRO + 0.6).toFixed(2)}, time));
+        vec4 mv = modelViewMatrix * vec4(q, 1.0);
+        float sz = seed < 0.5 ? 0.55 * (0.8 + 0.2 * sin(time * 9.0)) * (0.6 + 0.4 * smoothstep(0.0, 0.5, time)) : 0.06 * (0.6 + 0.4 * sin(time * 7.0 + seed));
+        gl_PointSize = px * sz / -mv.z; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float o; varying float L, S;
+      void main(){ vec2 d = gl_PointCoord - 0.5; float r = length(d) * 2.0;
+        float core = pow(max(0.0, 1.0 - r), 3.0);
+        float rays = S < 0.5 ? (max(0.0, 1.0 - abs(d.x) * 30.0) + max(0.0, 1.0 - abs(d.y) * 30.0)) * max(0.0, 1.0 - r) * 0.8 : 0.0;
+        gl_FragColor = vec4(vec3(1.0, 0.86, 0.55) * (core + rays) * L * o * 1.6, 1.0); }` }));
+  intro.frustumCulled = false; scene3d.add(intro);
+}
+
 let VW = 0, VH = 0, F = 1, tk, smoother;
 function layout() {
   const w = innerWidth, h = innerHeight; gl.setSize(w, h, false);
   if (!VW) return;
   const s = Math.max(w / VW, h / VH), vw = w / s, vh = h / s;      // visible part of the camera picture
   bgMat.uniforms.k.value.set(vw / VW, vh / VH);
-  eye.fov = 2 * Math.atan(vh / 2 / F) * 180 / Math.PI; spMat.uniforms.px.value = FW.px.value = LV.px.value = h * gl.getPixelRatio() / (2 * Math.tan(eye.fov * Math.PI / 360)); eye.aspect = w / h; eye.updateProjectionMatrix();
+  eye.fov = 2 * Math.atan(vh / 2 / F) * 180 / Math.PI; spMat.uniforms.px.value = FW.px.value = LV.px.value = IN.px.value = h * gl.getPixelRatio() / (2 * Math.tan(eye.fov * Math.PI / 360)); eye.aspect = w / h; eye.updateProjectionMatrix();
 }
 addEventListener('resize', layout);
 function setup() {
@@ -574,7 +596,7 @@ function measure(p, rad) {
   for (let i = 0, j = 0; i < grey.length; i++, j += 4) grey[i] = (d[j] + d[j + 1] + d[j + 2]) / 3;
   return tk.track(p, grey, w, rad);
 }
-let nyStart = 0, pose = null, prev = null, shown = null, misses = 0, seedPose = null, lastT = 0, lostAt = -1e9, fade = 0, fps = 0, cost = 0, ncc = 0;
+let introAt = -1e9, nyStart = 0, pose = null, prev = null, shown = null, misses = 0, seedPose = null, lastT = 0, lostAt = -1e9, fade = 0, fps = 0, cost = 0, ncc = 0;
 const KEEP = 0.45, TAKE = 0.6;
 
 function frame(now) {
@@ -593,17 +615,22 @@ function frame(now) {
     if (r && r.ncc > TAKE) {
       pose = r; prev = null; misses = 0; ncc = r.ncc; smoother.reset(); shown = smoother.step(r, dt, tk);
       if ((NY || LOVE) && (!nyStart || now - lostAt > 2000)) nyStart = now;
-      if (!STATIC) { if (media.ended && now - lostAt > 2000) media.currentTime = 0; if (!media.ended) media.play().catch(() => {}); }
+      if (now - lostAt > 2000 || introAt < 0) { introAt = now; if (!STATIC) { media.pause(); media.currentTime = 0; } }   // fresh scan: start with the intro sparkle
+      else if (!STATIC && !media.ended && now - introAt > INTRO * 1000) media.play().catch(() => {});
     }
   }
   cost += 0.1 * (performance.now() - t0 - cost); fps += 0.1 * (1 / dt - fps);
 
   fade = Math.max(0, Math.min(1, fade + (pose ? dt / 0.35 : -dt / 0.25)));
+  // intro: a sparkle in the middle of the bubble while the person centres the phone, then the art grows out of it
+  const it = (now - introAt) / 1000, grow = Math.max(0, Math.min(1, (it - INTRO + 0.25) / 0.45));
+  if (pose && !STATIC && media.paused && !media.ended && it > INTRO) media.play().catch(() => {});
+  IN.time.value = it; IN.o.value = fade;
   anchor.visible = fade > 0 && !!shown;
   if (anchor.visible) {
     const R = shown.R, t = shown.t;
     anchor.matrix.set(R[0], -R[1], -R[2], t[0], -R[3], R[4], R[5], -t[1], -R[6], R[7], R[8], -t[2], 0, 0, 0, 1);
-    anchor.matrixWorldNeedsUpdate = true; artMat.uniforms.o.value = fade; spMat.uniforms.o.value = fade; spMat.uniforms.time.value = now / 1000;
+    anchor.matrixWorldNeedsUpdate = true; artMat.uniforms.o.value = fade * grow; art.scale.setScalar(0.55 + 0.45 * (1 - Math.pow(1 - grow, 3))); spMat.uniforms.o.value = fade * grow; spMat.uniforms.time.value = now / 1000;
     { const t = now / 1000; art.position.y = 1.6 + 0.025 * Math.sin(t * 1.6); art.rotation.y = 0.12 * Math.sin(t * 0.7); }
     if (loveUpdate) loveUpdate((now - nyStart) / 1000, fade);
     if (false && NY) {   // title grows in after the first bursts, then stays for the photo
