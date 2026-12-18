@@ -686,7 +686,7 @@ if (LOVE || NY || BD) {
 // ---------- Birthday: four candle flames drawn on the wicks of the cake video; blowing on the mic puts them out
 // wick tips measured on the video (u, v as fractions of the art frame; the cake is still from 2.5 s)
 const WICKS = [[0.396, 0.299], [0.459, 0.301], [0.5425, 0.293], [0.6075, 0.301]], LIGHT_AT = 2.6;
-const BLOW_THR = parseFloat(q.get('blow')) || 0.06, BLOW_HOLD = 0.2;   // ?blow=0.06 makes it easier, 0.2 harder
+const BLOW_THR = parseFloat(q.get('blow')) || 0.03, BLOW_HOLD = 0.15;   // ?blow=0.06 makes it easier, 0.2 harder
 const flames = [], SM = { time: { value: -1 }, o: { value: 0 }, px: { value: 1 } };
 let blowAt = -1, mic = null, blowHold = 0, micLevel = 0, micFloor = 0.01;
 if (BD) {
@@ -742,8 +742,8 @@ function micBlow(dt) {   // a blow = loud, sustained noise on the mic
   mic.an.getFloatTimeDomainData(mic.td); let s = 0; for (let i = 0; i < mic.td.length; i++) s += mic.td[i] * mic.td[i];
   const rms = Math.sqrt(s / mic.td.length); micLevel = rms;
   if (rms < micFloor * 2) micFloor += 0.03 * (rms - micFloor);
-  blowHold = rms > Math.max(BLOW_THR, micFloor * 4) ? blowHold + dt : Math.max(0, blowHold - dt * 2);
-  const bm = $('#bmeter'); if (bm) bm.style.width = Math.min(100, Math.max(blowHold / BLOW_HOLD, rms / Math.max(BLOW_THR, micFloor * 4)) * 100) + '%';
+  blowHold = rms > Math.max(BLOW_THR, micFloor * 3) ? blowHold + dt : Math.max(0, blowHold - dt * 0.5);   // short puffs add up
+  const bm = $('#bmeter'); if (bm) bm.style.width = Math.min(100, Math.max(blowHold / BLOW_HOLD, rms / Math.max(BLOW_THR, micFloor * 3)) * 100) + '%';
   return blowHold > BLOW_HOLD;
 }
 function doBlow(now) {
