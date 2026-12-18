@@ -368,7 +368,7 @@ const DET = 736, DETH = 752, DETCROP = 512;  // MindAR looks at the central 512 
 let finder, tpl, media, NEWV = false;
 try {
   // v8 video: packed RGB + solid mask, plain .mp4; falls back to the v6 video if it is not on the server yet
-  const v8 = STATIC ? null : await fetch(LOVE ? './love-v1.mp4' : NY ? './newyear-v1.mp4' : './christmas-v10.mp4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+  const v8 = STATIC ? null : await fetch(LOVE ? './love-v2.mp4' : NY ? './newyear-v2.mp4' : './christmas-v11.mp4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
   NEWV = !!v8;
   const [mind, art] = await Promise.all([b64('./ancora-dalme-vision.mind.b64'), v8 ? new Uint8Array(v8) : b64(STATIC ? './test1-image.png.b64' : './christmas-video-alpha.mp4.b64')]);
   finder = new Controller({ inputWidth: DET, inputHeight: DETH, maxTrack: 1 });
