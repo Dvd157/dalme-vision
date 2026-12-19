@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dalme Vision — Members Area</title>
+<meta name="description" content="Dalme Vision members area: download your QR codes and standard anchor, and see the experiences available now and coming soon.">
+<!-- PLACEHOLDER DRAFT, local only, not published.
+     Real access control is TBD: buyers receive the link to this members area by email
+     after purchase. No real auth/password is implemented here and no credentials are
+     invented. Only the Christmas experience exists today, so only its QR code
+     is downloadable below; New Year and Valentine's Day sit in Coming soon
+     until their artwork is ready. -->
+<style>
+  :root{--bg:#0b0a08;--bg2:#14110c;--card:#1b1710;--line:#3a2f1c;--gold:#c9a45c;--gold2:#e8cf9a;--text:#f5efe3;--muted:#cbbfa5}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.55}
+  img{max-width:100%;display:block}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  .eyebrow{letter-spacing:.28em;text-transform:uppercase;font-size:12px;color:var(--gold);font-weight:700}
+  h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:600;line-height:1.12}
+  h1{font-size:clamp(34px,6vw,52px);margin:12px 0 14px}
+  h2{font-size:clamp(26px,5vw,38px);margin:10px 0 14px}
+  .lead{color:var(--muted);font-size:clamp(16px,2.4vw,19px);max-width:680px}
+  section{padding:52px 0}
+  .btn{display:inline-block;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#171106;font-weight:800;padding:13px 24px;border-radius:999px;text-decoration:none;font-size:15px;text-align:center}
+  .note{font-size:13px;color:var(--muted)}
+  header{position:sticky;top:0;z-index:10;background:rgba(11,10,8,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  header .wrap{display:flex;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:14px;gap:12px}
+  .brand{letter-spacing:.3em;font-weight:700;font-size:15px}.brand span{color:var(--gold)}
+  .badge{border:1px solid var(--gold);color:var(--gold2);border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+  .hero{background:radial-gradient(900px 500px at 80% -10%,#2b2110 0,var(--bg) 60%);padding:48px 0 40px}
+  .steps{display:grid;gap:16px;margin-top:28px}
+  @media(min-width:760px){.steps{grid-template-columns:repeat(3,1fr)}}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
+  .step .num{width:40px;height:40px;border-radius:50%;border:1px solid var(--gold);color:var(--gold2);display:flex;align-items:center;justify-content:center;font-weight:800;margin-bottom:14px}
+  .step h3{margin-bottom:8px;font-size:18px}.step p{color:var(--muted);font-size:15px}
+  .split{display:grid;gap:32px;align-items:center}
+  @media(min-width:860px){.split{grid-template-columns:1fr 1fr}}
+  .white-card{background:#fff;border-radius:18px;padding:22px;text-align:center}
+  .white-card img{margin:0 auto}
+  .white-card figcaption{color:#333;font-size:13px;margin-top:12px;font-weight:600}
+  .check{list-style:none;margin-top:18px;display:grid;gap:12px}
+  .check li{padding-left:30px;position:relative;color:var(--muted)}
+  .check li b{color:var(--text)}
+  .check li::before{content:"✓";position:absolute;left:0;color:var(--gold);font-weight:800}
+  .cards{display:grid;gap:16px;margin-top:26px}
+  @media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px}
+  .card h3{font-family:Georgia,serif;font-size:22px}
+  .card p{color:var(--muted);font-size:15px}
+  .card .qr{background:#fff;border-radius:14px;padding:16px}
+  .card .qr img{margin:0 auto}
+  .card .btn{margin-top:auto}
+  .tag{align-self:flex-start;background:#2b2110;border:1px solid var(--gold);color:var(--gold2);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+  .locked{position:relative;opacity:.92}
+  .locked .art{aspect-ratio:4/3;border-radius:14px;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-family:Georgia,serif;font-size:22px;color:var(--gold2);position:relative;overflow:hidden}
+  .lock{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;background:rgba(11,10,8,.85);border:1px solid var(--gold);display:flex;align-items:center;justify-content:center;color:var(--gold2)}
+  .lock svg{width:18px;height:18px}
+  .monthly{margin-top:24px;border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card);max-width:760px}
+  .monthly b{color:var(--gold2)}
+  .monthly p{color:var(--muted);font-size:15px;margin-top:6px}
+  .brand-note{border:1px solid var(--gold);border-radius:20px;padding:28px;background:var(--card)}
+  .brand-note p{color:var(--muted);margin-top:10px}
+  .brand-note b{color:var(--gold2)}
+  footer{border-top:1px solid var(--line);padding:36px 0 48px;color:var(--muted);font-size:14px;text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brand">DALME <span>VISION</span></div>
+    <span class="badge">Members Area</span>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Welcome</p>
+    <h1>Your Dalme Vision members area</h1>
+    <p class="lead">This is where you download everything you need to print: the standard anchor for the
+      glass and 1 QR code for each experience. You received the link to this area by email after your
+      purchase — keep it for your restaurant.</p>
+  </div>
+</div>
+
+<!-- HOW TO USE -->
+<section id="how-to-use">
+  <div class="wrap">
+    <p class="eyebrow">How to use</p>
+    <h2>Set up in three steps</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="num">1</div>
+        <h3>Print the anchor</h3>
+        <p>Print the standard anchor below on matte adhesive paper and stick it on the glass, as flat
+          as possible. The same anchor works for every theme.</p>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <h3>Print the QR code</h3>
+        <p>Download the QR code for the experience you want and put it on the menu, table or bar counter.
+          Each video has its own QR code. The guest scans it with the phone camera.</p>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <h3>Point at the anchor</h3>
+        <p>The guest points the phone at the anchor on the glass and the animation appears on the guest's
+          phone screen, right over the drink through the camera — ready to film and post. No app needed.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ANCHOR DOWNLOAD -->
+<section id="anchor" style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">Standard anchor</p>
+      <h2>Download the anchor</h2>
+      <p class="lead">One standard anchor for every theme — no need to reprint when you switch experiences.</p>
+      <ul class="check">
+        <li><b>Print at 3 cm wide, 100% / actual size</b> — do not let the printer shrink or stretch it.</li>
+        <li><b>Matte adhesive paper</b> — avoid glossy paper, it reflects the light.</li>
+        <li><b>Cut on the border</b> and stick it flat on the glass.</li>
+      </ul>
+      <p style="margin-top:24px"><a class="btn" data-b64="../assets/ancora-branca.png.b64" data-b64-attr="href" data-mime="image/png" download>Download anchor</a></p>
+    </div>
+    <figure class="white-card">
+      <img data-b64="../assets/ancora-branca.png.b64" data-b64-attr="src" data-mime="image/png" alt="Standard Dalme Vision anchor to print" width="280" height="280">
+      <figcaption>Standard anchor for the glass — print at 3 cm</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- AVAILABLE EXPERIENCES -->
+<section id="experiences">
+  <div class="wrap">
+    <p class="eyebrow">Experiences</p>
+    <h2>Available now</h2>
+    <p class="lead">Download the Christmas QR code and print it for the menu, table or bar counter —
+      the guest scans it, points at the anchor, and the animation appears on their phone screen.
+      New Year and Valentine's Day unlock here as soon as their artwork is ready.</p>
+
+    <!-- Christmas QR (../assets/qr-exemplo.png) is the real QR for the white-anchor
+         experience. New Year / Valentine's Day have no QR yet: no artwork exists. -->
+    <div class="cards">
+      <article class="card">
+        <span class="tag">Available</span>
+        <h3>Christmas</h3>
+        <div class="qr"><img data-b64="../assets/qr-exemplo.png.b64" data-b64-attr="src" data-mime="image/png" alt="QR code for the Christmas experience" width="180" height="180"></div>
+        <p>QR code for the Christmas experience.</p>
+        <a class="btn" data-b64="../assets/qr-exemplo.png.b64" data-b64-attr="href" data-mime="image/png" download>Download QR code</a>
+      </article>
+
+
+    </div>
+  </div>
+</section>
+
+<!-- COMING SOON, LOCKED -->
+<section id="coming-soon" style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <p class="eyebrow">Coming soon</p>
+    <h2>Next experiences</h2>
+    <p class="lead">New artwork is added every month for the commemorative dates ahead, included in your
+      subscription. When each date arrives, its experience unlocks here in your members area.</p>
+
+    <div class="cards">
+      <article class="card locked">
+        <div class="art" style="background:radial-gradient(circle at 50% 30%,#3a2c10,#14110c)">New<br>Year
+          <span class="lock" aria-label="Locked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+        </div>
+        <h3>New Year</h3>
+        <p>Coming soon — included in your subscription.</p>
+      </article>
+
+      <article class="card locked">
+        <div class="art" style="background:radial-gradient(circle at 50% 30%,#3d1620,#14110c)">Valentine's<br>Day
+          <span class="lock" aria-label="Locked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+        </div>
+        <h3>Valentine's Day</h3>
+        <p>Coming soon — included in your subscription.</p>
+      </article>
+      <article class="card locked">
+        <div class="art" style="background:radial-gradient(circle at 50% 30%,#3d1620,#14110c)">Mother's<br>Day
+          <span class="lock" aria-label="Locked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+        </div>
+        <h3>Mother's Day</h3>
+        <p>Coming soon — included in your subscription.</p>
+      </article>
+
+      <article class="card locked">
+        <div class="art" style="background:radial-gradient(circle at 50% 30%,#16283d,#14110c)">Father's<br>Day
+          <span class="lock" aria-label="Locked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+        </div>
+        <h3>Father's Day</h3>
+        <p>Coming soon — included in your subscription.</p>
+      </article>
+
+      <article class="card locked">
+        <div class="art" style="background:radial-gradient(circle at 50% 30%,#3a2410,#14110c)">Halloween
+          <span class="lock" aria-label="Locked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+        </div>
+        <h3>Halloween</h3>
+        <p>Coming soon — included in your subscription.</p>
+      </article>
+
+      <article class="card locked">
+        <div class="art" style="background:radial-gradient(circle at 50% 30%,#2b2110,#14110c)">Birthday
+          <span class="lock" aria-label="Locked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+        </div>
+        <h3>Birthday</h3>
+        <p>Coming soon — included in your subscription.</p>
+      </article>
+
+      <article class="card locked">
+        <div class="art" style="background:radial-gradient(circle at 50% 30%,#123524,#14110c)">World<br>Cup
+          <span class="lock" aria-label="Locked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+        </div>
+        <h3>World Cup</h3>
+        <p>Coming soon — included in your subscription.</p>
+      </article>
+    </div>
+
+    <div class="monthly">
+      <b>New themes every month</b>
+      <p>Fresh artwork for every commemorative date, all year round, included in your subscription.
+        Monthly updates with new themes appear here in your members area.</p>
+    </div>
+  </div>
+</section>
+
+<!-- BRAND / LOGO PLAN: SEND YOUR LOGO BY EMAIL -->
+<section id="your-logo">
+  <div class="wrap">
+    <div class="brand-note">
+      <p class="eyebrow">Your spinning logo (Brand plan)</p>
+      <h2 style="margin-bottom:6px">On the US$33 plan, your logo spins first</h2>
+      <p>With the <b>US$33/month Brand plan</b>, your restaurant logo spins on the guest's phone screen at
+        the very start of every experience, before the theme appears — so your brand is in every video
+        your guests film and post.</p>
+      <p style="margin-top:14px"><b>Send us your logo by email</b> and we create your spinning-logo
+        artwork for you. For the best result:</p>
+      <ul style="margin:10px 0 0 20px;line-height:1.7">
+        <li><b>PNG with a transparent background</b> is preferred — or send the best file you have
+          (PNG, JPG, PDF, AI, EPS or SVG).</li>
+        <li>Send the <b>highest resolution</b> version you have.</li>
+        <li>Tell us your <b>restaurant name</b> and your <b>brand colors</b>, if you have them.</li>
+      </ul>
+      <p style="margin-top:14px">We reply by email with <b>your QR code ready to print</b> — just put it
+        on the menu, table or bar counter, and your logo opens every experience.</p>
+      <p style="margin-top:20px"><a class="btn" href="mailto:dalmeshop@outlook.com?subject=Dalme%20Vision%20%E2%80%94%20my%20restaurant%20logo&amp;body=Hi%20Dalme%20Vision%20team%2C%0A%0AI%20subscribed%20to%20the%20Brand%20plan%20(US%2433%2Fmonth)%20and%20I%27m%20attaching%20my%20restaurant%20logo.%0A%0ARestaurant%20name%3A%20%0ABrand%20colors%20(if%20any)%3A%20%0A%0APlease%20create%20my%20spinning-logo%20artwork%20and%20send%20my%20QR%20code%20back%20by%20email.%0A%0AThank%20you!">Email my logo</a></p>
+      <p style="margin-top:12px;color:var(--muted)">Button not opening your email app? Write to
+        <b>dalmeshop@outlook.com</b> with the subject “Dalme Vision — my restaurant logo” and attach
+        your logo file.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Dalme Vision · Members Area · Augmented reality for bars &amp; restaurants</div>
+</footer>
+
+<script>
+// Binary assets are stored as .b64 text files (GitHub push route is text-only);
+// decode them in the browser to blob URLs.
+document.querySelectorAll('[data-b64]').forEach(async (el) => {
+  try {
+    const res = await fetch(el.dataset.b64);
+    const b64 = (await res.text()).trim();
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], {type: el.dataset.mime || 'application/octet-stream'}));
+    el.setAttribute(el.dataset.b64Attr || 'src', url);
+    if (el.tagName === 'VIDEO') el.play().catch(() => {});
+  } catch (e) { /* asset unavailable */ }
+});
+</script>
+</body>
+</html>
