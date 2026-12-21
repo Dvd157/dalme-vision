@@ -15,6 +15,11 @@
   #scan i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; }
   #scan i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; }
   #scan i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+  #tapring { position: fixed; left: 50%; top: 46%; width: 40vmin; height: 40vmin; transform: translate(-50%, -50%); pointer-events: none; display: none;
+    border: 3px solid rgba(212,175,55,.9); border-radius: 50%; box-shadow: 0 0 24px rgba(212,175,55,.5), inset 0 0 24px rgba(212,175,55,.35); animation: tring 1.6s ease-in-out infinite; }
+  #tapring::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #ffd65a; box-shadow: 0 0 14px #ffd65a; }
+  @keyframes tring { 50% { transform: translate(-50%, -50%) scale(1.08); opacity: .75; } }
+  #tapfx { position: fixed; width: 60px; height: 60px; margin: -30px; border-radius: 50%; border: 3px solid #ffd65a; pointer-events: none; opacity: 0; }
   #status { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     background: rgba(0,0,0,.62); padding: 10px 18px; border-radius: 999px; font-size: 15px; white-space: nowrap; }
   #diag { position: fixed; left: 12px; top: calc(12px + env(safe-area-inset-top)); background: rgba(0,0,0,.62); color: #ffd76a;
@@ -55,6 +60,7 @@
 <canvas id="view"></canvas>
 <div id="scan"><i></i><i></i><i></i><i></i></div>
 <div id="status">Point at the Dalme Vision anchor</div>
+<div id="tapring"></div><div id="tapfx"></div>
 <div id="diag"></div>
 <button id="sound" aria-label="Sound on or off">🔊</button>
 <button id="shot">📸 Take photo</button>
@@ -417,12 +423,21 @@ const anchor = new THREE.Group(); anchor.matrixAutoUpdate = false; anchor.visibl
 // Measured on David's test glass (anchor on the glass body, 8 cm bubble on top):
 // bubble centre ~8.4 cm above the anchor centre; art scaled to leave ~2 cm to the bubble edge.
 // URL overrides: ?h=9 (cm from anchor centre to bubble centre), ?size=1.5 (scale).
+// TAP mode (default): no printed anchor. The guest taps the centre of the bubble; the patch of scene around the tap
+// becomes a virtual anchor that the same photometric tracker follows. ?modo=ancora brings back the printed anchor.
+const TAP = (q.get('modo') || '').toLowerCase() !== 'ancora';
 const HCM = Math.max(2, Math.min(20, parseFloat(q.get('h')) || 8.4)), SIZE = Math.max(0.5, Math.min(3, parseFloat(q.get('size')) || 1.7));
 const scene3d = new THREE.Group(); anchor.add(scene3d);
 // content centre of each video, in scene units (the art plane is centred at 1.6)
 const CC = 1.6 + (LOVE ? 0 : NY ? -0.05 : -0.087);
 scene3d.scale.setScalar(SIZE);
 scene3d.position.y = HCM / 3 - SIZE * CC;
+// tap mode: the virtual anchor is a square PATCH x the bubble, centred on the tap; the bubble is ~1.67 scene units wide
+const PATCH = 1.6, BUBBLE_UNITS = 1.67;
+let tapMsgUntil = 0;
+let userScale = 1;
+function placeArt() { if (!TAP) return; const k = userScale / PATCH / BUBBLE_UNITS; scene3d.scale.setScalar(k); scene3d.position.y = -k * CC; }
+placeArt();
 // A screen curved like the front of the bubble: convex towards the viewer, so it never reads as a flat card
 function curved(w, h, radius) {
   const t = w / radius, g = new THREE.CylinderGeometry(radius, radius, h, 48, 1, true, -t / 2, t);
@@ -800,8 +815,8 @@ function frame(now) {
   if (pose) {
     const guess = prev && !misses ? { R: pose.R, t: [2 * pose.t[0] - prev.t[0], 2 * pose.t[1] - prev.t[1], pose.t[2]] } : pose;
     const r = measure(guess, misses ? 14 : 7);
-    if (r && r.ncc > KEEP) { prev = misses ? null : pose; pose = r; misses = 0; ncc = r.ncc; shown = smoother.step(r, dt, tk); }
-    else if (++misses > 8) { pose = prev = null; lostAt = now; }
+    if (r && r.ncc > (TAP ? 0.3 : KEEP)) { prev = misses ? null : pose; pose = r; misses = 0; ncc = r.ncc; shown = smoother.step(r, dt, tk); }
+    else if (++misses > (TAP ? 20 : 8)) { pose = prev = null; lostAt = now; }
   } else if (seedPose) {
     let r = measure(seedPose, 14); seedPose = null;
     if (r && r.ncc > TAKE * 0.85) r = measure(r, 4);
@@ -859,6 +874,64 @@ function frame(now) {
   gl.clear(); gl.render(bg, eye); if (anchor.visible) gl.render(world, eye);
 }
 
+// ---------- tap to place
+const BIG = 256, bc = document.createElement('canvas'); bc.width = bc.height = BIG;
+const bg2 = bc.getContext('2d', { willReadFrequently: true });
+function greyOf(x0, y0, side) {   // a side x side square of the camera picture as 256 x 256 grey
+  bg2.fillStyle = '#000'; bg2.fillRect(0, 0, BIG, BIG);
+  bg2.drawImage(cam, x0, y0, side, side, 0, 0, BIG, BIG);
+  const d = bg2.getImageData(0, 0, BIG, BIG).data, g = new Float32Array(BIG * BIG);
+  for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = (d[j] + d[j + 1] + d[j + 2]) / 3;
+  return g;
+}
+function bubbleDiameter(x, y) {   // the bubble's rim around the tap: strongest brightness edge along 48 rays, used only if the rays agree
+  const m = Math.min(VW, VH), L = Math.min(0.95 * m, 2 * Math.min(x, VW - x, y, VH - y)), def = 0.4 * m;
+  if (L < 120) return def;
+  const g = greyOf(x - L / 2, y - L / 2, L), rs = [];
+  for (let a = 0; a < 48; a++) {
+    const ca = Math.cos(a * Math.PI / 24), sa = Math.sin(a * Math.PI / 24); let best = 0, br = 0;
+    for (let r = 0.1 * BIG; r < 0.48 * BIG; r++) {
+      const v = (rr) => { const px = Math.round(BIG / 2 + ca * rr), py = Math.round(BIG / 2 + sa * rr); return g[py * BIG + px]; };
+      const e = Math.abs(v(r - 2) - v(r + 2)); if (e > best) { best = e; br = r; }
+    }
+    if (best > 18) rs.push(br);
+  }
+  if (rs.length < 24) return def;
+  rs.sort((p, q) => p - q); const med = rs[rs.length >> 1], spread = rs[Math.floor(rs.length * 0.75)] - rs[Math.floor(rs.length * 0.25)];
+  if (spread > 0.3 * med) return def;
+  return Math.max(0.2 * m, Math.min(0.85 * m, 2 * med * L / BIG));
+}
+function placeAt(cx, cy) {   // cx, cy in screen pixels
+  if (!VW) return;
+  const w = innerWidth, h = innerHeight, sc = Math.max(w / VW, h / VH);
+  const x = VW / 2 + (cx - w / 2) / sc, y = VH / 2 + (cy - h / 2) / sc;
+  const D = bubbleDiameter(x, y);
+  let S = Math.min(PATCH * D, 2 * Math.min(x, VW - x, y, VH - y));
+  if (S < 140) { tapMsgUntil = performance.now() + 2500; return; }
+  userScale = S / (PATCH * D) > 0.999 ? 1 : (S / PATCH) / D;   // patch clipped by the frame edge: keep the art the bubble's size
+  const t = greyOf(x - S / 2, y - S / 2, S);
+  tk = new DalmeTracker.Tracker(t, BIG, F, VW / 2, VH / 2);
+  const p0 = tk.fromCorners([[x - S / 2, y - S / 2], [x + S / 2, y - S / 2], [x + S / 2, y + S / 2], [x - S / 2, y + S / 2]]);
+  placeArt(); userScale = 1;
+  pose = p0; prev = null; misses = 0; ncc = 1; smoother.reset(); shown = smoother.step(p0, 0.033);
+  const now = performance.now();
+  if (introAt < 0) { introAt = now; nyStart = now; if (!STATIC) { media.pause(); media.currentTime = 0; } }   // first tap: intro sparkle, then the art
+  const fx = $('#tapfx'); fx.style.left = cx + 'px'; fx.style.top = cy + 'px';
+  fx.animate([{ opacity: 1, transform: 'scale(.4)' }, { opacity: 0, transform: 'scale(2.2)' }], { duration: 600, easing: 'ease-out' });
+}
+if (TAP) {
+  addEventListener('pointerdown', e => {
+    if (!VW || e.target.closest('button, input, #gate, #photo, #shot, #sound')) return;
+    if (BD && pose && blowAt < 0 && (STATIC || media.currentTime > LIGHT_AT + 0.4)) return;   // that tap blows the candles
+    placeAt(e.clientX, e.clientY);
+  });
+  let pinch0 = 0, scale0 = 1;   // two fingers resize the art
+  addEventListener('touchstart', e => { if (e.touches.length === 2) { pinch0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); scale0 = scene3d.scale.x; } }, { passive: true });
+  addEventListener('touchmove', e => { if (e.touches.length === 2 && pinch0) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    const k = Math.max(0.3 * scale0, Math.min(3 * scale0, scale0 * d / pinch0)); scene3d.scale.setScalar(k); scene3d.position.y = -k * CC; } }, { passive: true });
+  addEventListener('touchend', e => { if (e.touches.length < 2) pinch0 = 0; }, { passive: true });
+}
+
 // ---------- finding (MindAR). Three zooms around the centre, plus above and below
 const dc = document.createElement('canvas'); dc.width = DET; dc.height = DETH;
 const dg = dc.getContext('2d', { willReadFrequently: true });
@@ -905,14 +978,20 @@ go.onclick = async () => {
     else cam.srcObject = await navigator.mediaDevices.getUserMedia({ audio: false, video: vid });
     await cam.play();
   } catch (e) { console.error(e); return fail('The camera did not open. Allow the camera and use Safari on iPhone or Chrome on Android.'); }
-  setup(); $('#gate').style.display = 'none'; findLoop(); micStart();
+  setup(); $('#gate').style.display = 'none'; if (!TAP) findLoop(); micStart();
   if (cam.requestVideoFrameCallback) { const f = n => { frame(n); cam.requestVideoFrameCallback(f); }; cam.requestVideoFrameCallback(f); }
   else { let last = -1; const f = n => { if (cam.currentTime !== last) { last = cam.currentTime; frame(n); } requestAnimationFrame(f); }; requestAnimationFrame(f); }
   setInterval(() => {
     const px = pose ? Math.round(tk.size(pose)) : 0;
+    if (TAP) {
+      $('#scan').style.opacity = 0; $('#tapring').style.display = pose ? 'none' : 'block';
+      $('#status').style.display = pose ? 'none' : '';
+      if (!pose) $('#status').textContent = performance.now() < tapMsgUntil ? 'Tap the bubble a little closer to the middle' : introAt < 0 ? 'Point at the bubble and tap its center' : 'Tap the bubble again';
+    } else {
     $('#scan').style.opacity = pose ? 0 : 1;
     $('#status').style.display = pose && px >= 80 ? 'none' : '';
     $('#status').textContent = pose ? 'Move a little closer' : 'Point at the Dalme Vision anchor';
+    }
     $('#diag').textContent = `v8  camera ${VW}x${VH}\n${fps.toFixed(0)} fps  calc ${cost.toFixed(1)} ms\n` + (pose ? `anchor ${px} px  match ${(ncc * 100).toFixed(0)}%` : 'searching…');
   }, 250);
 };
