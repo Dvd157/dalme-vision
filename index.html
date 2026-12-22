@@ -426,6 +426,7 @@ const anchor = new THREE.Group(); anchor.matrixAutoUpdate = false; anchor.visibl
 // TAP mode (default): no printed anchor. The guest taps the centre of the bubble; the patch of scene around the tap
 // becomes a virtual anchor that the same photometric tracker follows. ?modo=ancora brings back the printed anchor.
 const TAP = (q.get('modo') || '').toLowerCase() !== 'ancora';
+if (TAP) { const gp = $('#gate p'); if (gp) gp.textContent = 'Tap below and allow the camera. Then point at the bubble on your drink and tap its center.'; }
 const HCM = Math.max(2, Math.min(20, parseFloat(q.get('h')) || 8.4)), SIZE = Math.max(0.5, Math.min(3, parseFloat(q.get('size')) || 1.7));
 const scene3d = new THREE.Group(); anchor.add(scene3d);
 // content centre of each video, in scene units (the art plane is centred at 1.6)
@@ -624,6 +625,7 @@ const BU = { time: { value: 99 }, o: { value: 0 }, px: { value: 1 } };
 let burstAt = -1e9;
 {
   const PAL = LOVE ? [[1, .12, .25], [1, .35, .55], [1, .78, .45], [.9, .05, .15], [1, .5, .65]]
+            : BD ? [[1, .84, .4], [1, .45, .65], [.55, .78, 1], [1, .95, .85], [.8, .6, 1]]
             : NY ? [[1, .84, .4], [1, .95, .75], [.85, .88, 1], [1, .7, .25], [1, 1, 1]]
                  : [[1, .2, .2], [1, .84, .4], [.3, .9, .4], [1, 1, 1], [1, .6, .2]];
   const N = 460, g = new THREE.BufferGeometry(), p = new Float32Array(N * 3), dir = new Float32Array(N * 3), col = new Float32Array(N * 3), sd = new Float32Array(N);
@@ -704,6 +706,7 @@ const WICKS = [[0.4241, 0.2228], [0.4593, 0.2203], [0.5, 0.2153], [0.5389, 0.227
 // the cake floats a little: vertical offset of the cake in video pixels (of 810) for each of the 240 frames
 const CAKE_DY = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.2,0.2,0.1,0.1,0.1,0.1,0.2,0.2,0.3,0.4,0.4,0.5,0.6,0.7,0.8,0.9,1.0,1.1,1.3,1.4,1.6,1.7,1.9,2.0,2.2,2.3,2.5,2.6,2.8,2.9,3.0,3.2,3.3,3.5,3.7,3.8,4.0,4.2,4.3,4.5,4.7,4.8,4.9,5.0,5.1,5.3,5.4,5.5,5.6,5.7,5.7,5.7,5.7,5.7,5.6,5.4,5.1,4.8,4.5,4.2,3.8,3.4,3.0,2.6,2.2,1.8,1.4,1.0,0.7,0.3,0.0,-0.3,-0.6,-0.8,-1.0,-1.1,-1.2,-1.3,-1.3,-1.2,-1.0,-0.6,-0.2,0.3,0.9,1.5,2.1,2.8,3.5,4.2,5.0,5.7,6.4,7.0,7.5,8.0,8.3,8.6,8.8,8.9,8.9,8.8,8.7,8.5,8.3,8.1,8.0,7.7,7.5,7.3,7.1,6.8,6.5,6.3,6.0,5.7,5.4,5.2,4.9,4.6,4.3,4.0,3.8,3.5,3.2,2.9,2.6,2.3,2.1,1.8,1.6,1.3,1.1,0.9,0.8,0.6,0.4,0.2,0.1,-0.1,-0.2,-0.3,-0.4,-0.4,-0.5,-0.5,-0.5,-0.5,-0.5,-0.4,-0.3,-0.2,-0.1,-0.0,0.1,0.3,0.5,0.7,0.9,1.1,1.2];
 const BLOW_THR = parseFloat(q.get('blow')) || 0.03, BLOW_HOLD = 0.15;   // ?blow=0.06 makes it easier, 0.2 harder
+const OUT_AT = 0.45, OUT_STEP = 0.22, CELEBRATE = 2.3;   // after the blow: flames lean, go out one by one, then the party
 const flames = [], SM = { time: { value: -1 }, o: { value: 0 }, px: { value: 1 } };
 let blowAt = -1, mic = null, blowHold = 0, micLevel = 0, micFloor = 0.01;
 if (BD) {
@@ -735,11 +738,11 @@ if (BD) {
   g.setAttribute('position', new THREE.BufferAttribute(pp, 3)); g.setAttribute('seed', new THREE.BufferAttribute(sd, 1));
   const smoke = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: SM, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
     vertexShader: `attribute float seed; uniform float time, px; varying float L;
-      void main(){ float h = fract(seed * 0.618), t = time - 0.25 - h * 0.7 - mod(seed, 4.0) * 0.05; vec3 q = position;
+      void main(){ float h = fract(seed * 0.618), ci = mod(seed, ${WICKS.length}.0), t = time - ${OUT_AT} - 0.2 - ci * ${OUT_STEP} - h * 0.5; vec3 q = position;
         q.y += 0.09 * t + 0.012 * t * t; q.x += 0.014 * sin(t * 4.0 + seed) * t + 0.016 * t;
         L = step(0.0, t) * (1.0 - smoothstep(0.6, 1.8, t)) * smoothstep(0.0, 0.15, t);
-        vec4 mv = modelViewMatrix * vec4(q, 1.0); gl_PointSize = px * (0.01 + 0.028 * clamp(t, 0.0, 1.5)) / -mv.z; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform float o; varying float L; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vec3(0.55) * pow(max(0.0, 1.0 - r), 2.0) * L * o * 0.45, 1.0); }` }));
+        vec4 mv = modelViewMatrix * vec4(q, 1.0); gl_PointSize = px * (0.014 + 0.04 * clamp(t, 0.0, 1.5)) / -mv.z; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float o; varying float L; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vec3(0.42) * pow(max(0.0, 1.0 - r), 3.0) * L * o * 0.22, 1.0); }` }));
   smoke.frustumCulled = false; smoke.renderOrder = 4; art.add(smoke); flames.smoke = smoke;
 }
 async function micStart() {   // asks for the microphone; without it the person taps instead
@@ -764,10 +767,10 @@ function micBlow(dt) {   // a blow = loud, sustained noise on the mic
   return blowHold > BLOW_HOLD;
 }
 function doBlow(now) {
-  if (!BD || blowAt > 0) return; blowAt = now; burstAt = now + 700;
+  if (!BD || blowAt > 0) return; blowAt = now; burstAt = now + CELEBRATE * 1000;
   if (mic && mic.st) { mic.st.getTracks().forEach(t => t.stop()); mic = { fail: true, done: true }; }
   if (cam.srcObject) cam.srcObject.getAudioTracks().forEach(t => t.stop());
-  setTimeout(() => Music.pop('birthday'), 700);
+  setTimeout(() => Music.pop('birthday'), CELEBRATE * 1000);
 }
 if (BD) addEventListener('pointerdown', e => {
   { const ac = Music.ctx(); if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }
@@ -818,7 +821,7 @@ function frame(now) {
     const guess = prev && !misses ? { R: pose.R, t: [2 * pose.t[0] - prev.t[0], 2 * pose.t[1] - prev.t[1], pose.t[2]] } : pose;
     const r = measure(guess, misses ? 14 : 7);
     if (r && r.ncc > (TAP ? 0.3 : KEEP)) { prev = misses ? null : pose; pose = r; misses = 0; ncc = r.ncc; shown = smoother.step(r, dt, tk); }
-    else if (++misses > (TAP ? 20 : 8)) { pose = prev = null; lostAt = now; }
+    else if (++misses > (TAP ? 20 : 8)) { pose = prev = null; lostAt = now; tsm = null; }
   } else if (seedPose) {
     let r = measure(seedPose, 14); seedPose = null;
     if (r && r.ncc > TAKE * 0.85) r = measure(r, 4);
@@ -843,23 +846,26 @@ function frame(now) {
     const sb = blowAt < 0 ? -1 : (now - blowAt) / 1000;
     const yo = -CAKE_DY[Math.max(0, Math.min(239, Math.floor(vt * 24)))] / 810 * 1.05;   // follow the floating cake
     if (flames.smoke) flames.smoke.position.y = yo;
-    flames.forEach((f, i) => { f.position.y = f.userData.y0 + yo; const u = f.material.uniforms, kk = sb < 0 ? 0 : Math.min(1, Math.max(0, (sb - i * 0.05) / 0.35));
+    const live = Math.min(1, micLevel / Math.max(BLOW_THR, micFloor * 3));   // flames bend while the guest blows
+    flames.forEach((f, i) => { f.position.y = f.userData.y0 + yo; const u = f.material.uniforms;
+      const kk = sb < 0 ? 0 : Math.min(1, Math.max(0, (sb - OUT_AT - i * OUT_STEP) / 0.3));
       u.time.value = T; u.ign.value = Math.min(1, Math.max(0, (vt - LIGHT_AT - i * 0.12) / 0.3)); u.k.value = kk;
-      u.lean.value = sb < 0 ? 0 : 0.9 * Math.min(1, sb * 8); u.o.value = fade * (1 - Math.min(1, Math.max(0, (kk - 0.6) / 0.4))); });
+      u.lean.value = sb < 0 ? 0.75 * live * (0.8 + 0.2 * Math.sin(T * 25 + i)) : (0.6 + 0.35 * Math.sin(T * 22 + i * 1.3)) * (1 - kk * 0.5);
+      u.o.value = fade * (1 - Math.min(1, Math.max(0, (kk - 0.6) / 0.4))); });
     SM.time.value = sb; SM.o.value = fade;
     $('#bhint').style.display = lit && pose && fade > 0.5 && vt > LIGHT_AT + 0.4 ? 'block' : 'none';
   }
   const bt = (now - burstAt) / 1000; BU.time.value = bt; BU.o.value = fade;
-  if (nameMesh) nameMesh.material.opacity = fade * Math.max(0, Math.min(1, BD ? (blowAt < 0 ? 0 : ((now - blowAt) / 1000 - 1.3) / 0.6) : (it - INTRO - 0.5) / 0.6));
+  if (nameMesh) nameMesh.material.opacity = fade * Math.max(0, Math.min(1, BD ? (blowAt < 0 ? 0 : ((now - blowAt) / 1000 - CELEBRATE - 0.7) / 0.6) : (it - INTRO - 0.5) / 0.6));
   anchor.visible = fade > 0 && !!shown;
   if (anchor.visible) {
-    const R = shown.R, t = shown.t;
+    const R = TAP ? I3 : shown.R, t = TAP ? tapSmooth(shown.t, now) : shown.t;   // tap mode: the bubble is a sphere, so the art just faces the camera
     anchor.matrix.set(R[0], -R[1], -R[2], t[0], -R[3], R[4], R[5], -t[1], -R[6], R[7], R[8], -t[2], 0, 0, 0, 1);
     anchor.matrixWorldNeedsUpdate = true; artMat.uniforms.o.value = fade * grow; art.scale.setScalar((0.55 + 0.45 * (1 - Math.pow(1 - grow, 3))) * (1 + 0.07 * Math.sin(Math.min(1, Math.max(0, bt / 0.5)) * Math.PI))); spMat.uniforms.o.value = fade * grow; spMat.uniforms.time.value = now / 1000;
     { const t = now / 1000; art.position.y = 1.6 + 0.025 * Math.sin(t * 1.6); art.rotation.y = 0.12 * Math.sin(t * 0.7); }
     if (loveUpdate) loveUpdate((now - nyStart) / 1000, fade);
     if (loveText) {   // springs in with an elastic grow, then beats gently until the end
-      const lt = BD ? (blowAt < 0 ? -9 : (now - blowAt) / 1000 - 0.6) : (STATIC ? 99 : media.currentTime) - LT0, k = Math.min(1, lt / 0.9), T = now / 1000;
+      const lt = BD ? (blowAt < 0 ? -9 : (now - blowAt) / 1000 - CELEBRATE + 0.1) : (STATIC ? 99 : media.currentTime) - LT0, k = Math.min(1, lt / 0.9), T = now / 1000;
       const el = k <= 0 ? 0 : k >= 1 ? 1 : Math.pow(2, -10 * k) * Math.sin((k * 10 - 0.75) * 2.0944) + 1;
       const beat = k >= 1 ? 1 + 0.035 * Math.pow(Math.max(0, Math.sin(T * 2 * Math.PI * 0.9)), 6) : 1;
       loveText.visible = lt > 0; loveText.scale.setScalar(beat); loveText.rotation.y = 0.14 * Math.sin(T * 0.9);
@@ -879,6 +885,16 @@ function frame(now) {
 }
 
 // ---------- tap to place
+const I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+let tsm = null, tsmT = 0;
+function tapSmooth(t, now) {   // small jitter is filtered hard, real moves are followed quickly
+  const dt = Math.min(0.1, Math.max(0.001, (now - tsmT) / 1000)); tsmT = now;
+  if (!tsm) return (tsm = t.slice());
+  const d = Math.hypot(t[0] - tsm[0], t[1] - tsm[1], (t[2] - tsm[2]) * 0.35) / Math.max(1e-6, Math.abs(t[2]));
+  const cutoff = 0.9 + 30 * d / dt, a = 1 - Math.exp(-2 * Math.PI * cutoff * dt);
+  for (let k = 0; k < 3; k++) tsm[k] += a * (t[k] - tsm[k]);
+  return tsm;
+}
 const BIG = 256, bc = document.createElement('canvas'); bc.width = bc.height = BIG;
 const bg2 = bc.getContext('2d', { willReadFrequently: true });
 function greyOf(x0, y0, side) {   // a side x side square of the camera picture as 256 x 256 grey
@@ -917,7 +933,7 @@ function placeAt(cx, cy) {   // cx, cy in screen pixels
   tk = new DalmeTracker.Tracker(t, BIG, F, VW / 2, VH / 2);
   const p0 = tk.fromCorners([[x - S / 2, y - S / 2], [x + S / 2, y - S / 2], [x + S / 2, y + S / 2], [x - S / 2, y + S / 2]]);
   placeArt(); userScale = 1;
-  pose = p0; prev = null; misses = 0; ncc = 1; smoother.reset(); shown = smoother.step(p0, 0.033);
+  pose = p0; prev = null; misses = 0; ncc = 1; smoother.reset(); shown = smoother.step(p0, 0.033); tsm = null;
   const now = performance.now();
   if (introAt < 0) { introAt = now; nyStart = now; if (!STATIC) { media.pause(); media.currentTime = 0; } }   // first tap: intro sparkle, then the art
   const fx = $('#tapfx'); fx.style.left = cx + 'px'; fx.style.top = cy + 'px';
@@ -1086,12 +1102,12 @@ const Music = (() => {
 })();
 window.DALME_MUSIC = Music;
 const THEME = BD ? 'birthday' : NY ? 'newyear' : LOVE ? 'love' : 'christmas';
-setInterval(() => { if (BD && (blowAt < 0 || performance.now() - blowAt < 1000)) return Music.stop(); if (STATIC && !NY && !LOVE) return; if (pose && fade > 0) Music.start(THEME); else if (!pose && fade === 0) Music.stop(); }, 150);
+setInterval(() => { if (BD && (blowAt < 0 || performance.now() - blowAt < (CELEBRATE + 0.3) * 1000)) return Music.stop(); if (STATIC && !NY && !LOVE) return; if (pose && fade > 0) Music.start(THEME); else if (!pose && fade === 0) Music.stop(); }, 150);
 $('#sound').onclick = () => { const m = Music.toggle(THEME); $('#sound').textContent = m ? '🔇' : '🔊'; };
 
 // ---------- photo of the final frame (Santa frozen on "Merry Christmas")
 let photoFile = null;
-setInterval(() => { $('#shot').style.display = pose && (STATIC || (BD ? blowAt > 0 && performance.now() - blowAt > 2500 : media.ended)) && $('#photo').style.display !== 'flex' ? 'block' : 'none'; }, 200);
+setInterval(() => { $('#shot').style.display = pose && (STATIC || (BD ? blowAt > 0 && performance.now() - blowAt > (CELEBRATE + 1.8) * 1000 : media.ended)) && $('#photo').style.display !== 'flex' ? 'block' : 'none'; }, 200);
 $('#shot').onclick = () => {
   const url = $('#view').toDataURL('image/jpeg', 0.92), bin = atob(url.split(',')[1]), b = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
