@@ -389,7 +389,7 @@ const DET = 736, DETH = 752, DETCROP = 512;  // MindAR looks at the central 512 
 let finder, tpl, media, NEWV = false;
 try {
   // v8 video: packed RGB + solid mask, plain .mp4; falls back to the v6 video if it is not on the server yet
-  const v8 = STATIC ? null : await fetch(BD ? './birthday-v1.mp4' : LOVE ? './love-v3.mp4' : NY ? './newyear-v3.mp4' : './christmas-v12.mp4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+  const v8 = STATIC ? null : await fetch(BD ? './birthday-v1.mp4' : LOVE ? './love-v4.mp4' : NY ? './newyear-v3.mp4' : './christmas-v12.mp4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
   NEWV = !!v8;
   const [mind, art] = await Promise.all([b64(['branca', 'white', 'w'].includes((q.get('ancora') || '').toLowerCase()) ? './ancora-branca.mind.b64' : './ancora-dalme-vision.mind.b64'), v8 ? new Uint8Array(v8) : b64(STATIC ? './test1-image.png.b64' : './christmas-video-alpha.mp4.b64')]);
   finder = new Controller({ inputWidth: DET, inputHeight: DETH, maxTrack: 1 });
@@ -659,7 +659,7 @@ const TX = BD ? { t0: 0, x: 0, y: 0.25, rx: 0.52, ry: 0.1, lines: [['HAPPY BIRTH
   : { t0: 7.0, x: 0.015, y: -0.155, rx: 0.3, ry: 0.3, lines: [['HAPPY', 0.108, 0.06, 0], ['NEW YEAR', 0.032, 0.06, 0.12], ['2027', -0.085, 0.11, 0.4]] };
 const LT0 = TX.t0, RG = { time: { value: -9 }, o: { value: 0 }, px: { value: 1 } };
 let loveText = null;
-if (LOVE || NY || BD) {
+if (NY || BD) {   // Love's video carries its own I LOVE YOU
   loveText = new THREE.Group(); loveText.position.set(TX.x, TX.y, 0.22); loveText.visible = false; art.add(loveText);
   (async () => {
     const [{ FontLoader }, { TextGeometry }, { RoomEnvironment }] = await Promise.all([
