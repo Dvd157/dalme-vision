@@ -389,7 +389,7 @@ const DET = 736, DETH = 752, DETCROP = 512;  // MindAR looks at the central 512 
 let finder, tpl, media, NEWV = false;
 try {
   // v8 video: packed RGB + solid mask, plain .mp4; falls back to the v6 video if it is not on the server yet
-  const v8 = STATIC ? null : await fetch(BD ? './birthday-v1.mp4' : LOVE ? './love-v4.mp4' : NY ? './newyear-v3.mp4' : './christmas-v12.mp4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+  const v8 = STATIC ? null : await fetch(BD ? './birthday-v2.mp4' : LOVE ? './love-v4.mp4' : NY ? './newyear-v3.mp4' : './christmas-v12.mp4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
   NEWV = !!v8;
   const [mind, art] = await Promise.all([b64(['branca', 'white', 'w'].includes((q.get('ancora') || '').toLowerCase()) ? './ancora-branca.mind.b64' : './ancora-dalme-vision.mind.b64'), v8 ? new Uint8Array(v8) : b64(STATIC ? './test1-image.png.b64' : './christmas-video-alpha.mp4.b64')]);
   finder = new Controller({ inputWidth: DET, inputHeight: DETH, maxTrack: 1 });
@@ -654,7 +654,7 @@ let burstAt = -1e9;
 }
 
 // ---------- Love: real 3D gold "I LOVE YOU" that springs out when the heart splits open (~7 s), with a ring of twinkles
-const TX = BD ? { t0: 0, x: 0, y: 0.25, rx: 0.52, ry: 0.1, lines: [['HAPPY BIRTHDAY', 0, 0.088, 0]] }
+const TX = BD ? { t0: 0, x: 0, y: 0.3, rx: 0.5, ry: 0.09, lines: [['HAPPY BIRTHDAY', 0, 0.08, 0]] }
   : LOVE ? { t0: 7.0, x: 0, y: -0.07, rx: 0.55, ry: 0.36, lines: [['I LOVE', 0.135, 0.19, 0], ['YOU', -0.135, 0.19, 0]] }
   : { t0: 7.0, x: 0.015, y: -0.155, rx: 0.3, ry: 0.3, lines: [['HAPPY', 0.108, 0.06, 0], ['NEW YEAR', 0.032, 0.06, 0.12], ['2027', -0.085, 0.11, 0.4]] };
 const LT0 = TX.t0, RG = { time: { value: -9 }, o: { value: 0 }, px: { value: 1 } };
@@ -700,13 +700,15 @@ if (NY || BD) {   // Love's video carries its own I LOVE YOU
 
 // ---------- Birthday: four candle flames drawn on the wicks of the cake video; blowing on the mic puts them out
 // wick tips measured on the video (u, v as fractions of the art frame; the cake is still from 2.5 s)
-const WICKS = [[0.396, 0.299], [0.459, 0.301], [0.5425, 0.293], [0.6075, 0.301]], LIGHT_AT = 2.6;
+const WICKS = [[0.4324, 0.2539], [0.4537, 0.2501], [0.4704, 0.2526], [0.4991, 0.2415], [0.5296, 0.2551], [0.5463, 0.2477], [0.5694, 0.2526]], LIGHT_AT = 2.65;
+// the cake floats a little: vertical offset of the cake in video pixels (of 810) for each of the 240 frames
+const CAKE_DY = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-2.9,0.3,1.5,2.1,2.7,3.0,2.9,2.6,2.1,1.6,0.7,-0.2,-1.0,-1.7,-2.6,-3.3,-4.1,-4.7,-5.2,-5.8,-6.2,-6.6,-6.9,-7.2,-7.6,-8.1,-8.3,-8.6,-8.8,-9.0,-9.1,-9.2,-9.2,-9.2,-9.2,-9.1,-9.0,-8.8,-8.7,-8.5,-8.2,-8.0,-7.7,-7.4,-7.1,-6.8,-6.5,-6.0,-5.7,-5.0,-4.5,-4.1,-3.7,-3.2,-2.8,-2.3,-1.9,-1.4,-0.9,-0.4,-0.0,0.3,0.5,0.8,1.1,1.7,2.1,2.5,3.0,3.3,3.7,4.1,4.5,5.1,5.5,5.8,6.1,6.5,6.7,7.0,7.2,7.5,7.7,7.9,8.1,8.3,8.5,8.6,8.8,8.9,9.0,9.0,9.1,9.1,9.1,9.1,9.0,8.9,8.7,8.6,8.5,8.3,8.1,7.9,7.7,7.4,7.2,7.0,6.8,6.4,6.1,5.8,5.6,5.2,4.9,4.6,4.3,4.0,3.6,3.2,2.9,2.2,1.9,1.4,1.1,0.7,0.3,-0.0,-0.3,-0.7,-1.1,-1.4,-1.7,-2.1,-2.4,-2.8,-3.0,-3.4,-3.8,-4.0,-4.2,-4.6,-4.8,-5.0,-5.2,-5.6,-5.8,-5.9,-6.0,-6.1,-6.3,-6.3,-6.3,-6.3,-6.2,-6.2,-6.2,-6.0,-5.8,-5.7,-5.5,-5.3,-5.1,-4.8,-4.6,-4.3,-4.0,-3.7,-3.3,-2.8,-2.3,-2.0,-1.6,-1.2,-0.9,-0.4,-0.0,0.4,0.8,1.3,1.7];
 const BLOW_THR = parseFloat(q.get('blow')) || 0.03, BLOW_HOLD = 0.15;   // ?blow=0.06 makes it easier, 0.2 harder
 const flames = [], SM = { time: { value: -1 }, o: { value: 0 }, px: { value: 1 } };
 let blowAt = -1, mic = null, blowHold = 0, micLevel = 0, micFloor = 0.01;
 if (BD) {
   const W = 1.4, H = 1.05, R = 1.4, pts = WICKS.map(([u, v]) => { const th = (u - 0.5) * W / R; return [R * Math.sin(th), (0.5 - v) * H, R * Math.cos(th) - R + 0.006]; });
-  const fg = new THREE.PlaneGeometry(0.085, 0.16); fg.translate(0, 0.08 - 0.018, 0);
+  const fg = new THREE.PlaneGeometry(0.036, 0.068); fg.translate(0, 0.034 - 0.0075, 0);
   pts.forEach((p, i) => {
     const m = new THREE.Mesh(fg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
       uniforms: { time: { value: 0 }, seed: { value: i * 1.7 + 0.3 }, k: { value: 0 }, lean: { value: 0 }, o: { value: 0 }, ign: { value: 0 } },
@@ -726,7 +728,7 @@ if (BD) {
           float halo = exp(-length(vec2(p.x * 1.2, (p.y - 0.36) * 1.5)) * 4.5) * 0.4 * h;
           vec3 c = col * inside * (0.88 + 0.12 * sin(time * 31.0 + seed)) + vec3(1.0, 0.6, 0.25) * halo;
           gl_FragColor = vec4(c * o, 1.0); }` }));
-    m.position.set(p[0], p[1], p[2]); m.renderOrder = 4; m.frustumCulled = false; art.add(m); flames.push(m);
+    m.position.set(p[0], p[1], p[2]); m.userData.y0 = p[1]; m.renderOrder = 4; m.frustumCulled = false; art.add(m); flames.push(m);
   });
   const N = 14 * pts.length, g = new THREE.BufferGeometry(), pp = new Float32Array(N * 3), sd = new Float32Array(N);
   for (let i = 0; i < N; i++) { const w = pts[i % pts.length]; pp.set([w[0], w[1] + 0.01, w[2]], i * 3); sd[i] = i; }
@@ -734,11 +736,11 @@ if (BD) {
   const smoke = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: SM, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
     vertexShader: `attribute float seed; uniform float time, px; varying float L;
       void main(){ float h = fract(seed * 0.618), t = time - 0.25 - h * 0.7 - mod(seed, 4.0) * 0.05; vec3 q = position;
-        q.y += 0.16 * t + 0.02 * t * t; q.x += 0.025 * sin(t * 4.0 + seed) * t + 0.03 * t;
+        q.y += 0.09 * t + 0.012 * t * t; q.x += 0.014 * sin(t * 4.0 + seed) * t + 0.016 * t;
         L = step(0.0, t) * (1.0 - smoothstep(0.6, 1.8, t)) * smoothstep(0.0, 0.15, t);
-        vec4 mv = modelViewMatrix * vec4(q, 1.0); gl_PointSize = px * (0.02 + 0.05 * clamp(t, 0.0, 1.5)) / -mv.z; gl_Position = projectionMatrix * mv; }`,
+        vec4 mv = modelViewMatrix * vec4(q, 1.0); gl_PointSize = px * (0.01 + 0.028 * clamp(t, 0.0, 1.5)) / -mv.z; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform float o; varying float L; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vec3(0.55) * pow(max(0.0, 1.0 - r), 2.0) * L * o * 0.45, 1.0); }` }));
-  smoke.frustumCulled = false; smoke.renderOrder = 4; art.add(smoke);
+  smoke.frustumCulled = false; smoke.renderOrder = 4; art.add(smoke); flames.smoke = smoke;
 }
 async function micStart() {   // asks for the microphone; without it the person taps instead
   if (!BD || mic) return;
@@ -839,7 +841,9 @@ function frame(now) {
     const vt = STATIC ? 99 : media.currentTime, T = now / 1000, lit = vt > LIGHT_AT && blowAt < 0;
     if (lit && pose && micBlow(dt)) doBlow(now);
     const sb = blowAt < 0 ? -1 : (now - blowAt) / 1000;
-    flames.forEach((f, i) => { const u = f.material.uniforms, kk = sb < 0 ? 0 : Math.min(1, Math.max(0, (sb - i * 0.05) / 0.35));
+    const yo = -CAKE_DY[Math.max(0, Math.min(239, Math.floor(vt * 24)))] / 810 * 1.05;   // follow the floating cake
+    if (flames.smoke) flames.smoke.position.y = yo;
+    flames.forEach((f, i) => { f.position.y = f.userData.y0 + yo; const u = f.material.uniforms, kk = sb < 0 ? 0 : Math.min(1, Math.max(0, (sb - i * 0.05) / 0.35));
       u.time.value = T; u.ign.value = Math.min(1, Math.max(0, (vt - LIGHT_AT - i * 0.12) / 0.3)); u.k.value = kk;
       u.lean.value = sb < 0 ? 0 : 0.9 * Math.min(1, sb * 8); u.o.value = fade * (1 - Math.min(1, Math.max(0, (kk - 0.6) / 0.4))); });
     SM.time.value = sb; SM.o.value = fade;
