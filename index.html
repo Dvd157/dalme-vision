@@ -49,6 +49,11 @@
   #redeem { margin-top: 12px; width: 100%; border: 0; border-radius: 14px; padding: 13px; font: 700 16px -apple-system, system-ui, sans-serif; color: #fff;
     background: linear-gradient(90deg, #2f8f4f var(--p, 0%), #444 var(--p, 0%)); }
   #redeem.done { background: #2f8f4f; }
+  #yn { position: fixed; left: 0; right: 0; bottom: calc(34px + env(safe-area-inset-bottom)); display: none; justify-content: center; gap: 22px; z-index: 6; pointer-events: none; }
+  #yn button { pointer-events: auto; border: 0; border-radius: 40px; font: 800 22px -apple-system, system-ui, sans-serif; padding: 16px 34px; transition: transform .18s ease, left .22s ease, top .22s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+  #yes { background: linear-gradient(180deg, #ff5a7a, #c2143a); color: #fff; box-shadow: 0 6px 24px rgba(220,30,70,.55); animation: bpulse 1.2s ease-in-out infinite; }
+  #no { background: rgba(255,255,255,.92); color: #333; }
+  #no.run { position: fixed; z-index: 7; }
   #rhint { position: fixed; left: 50%; bottom: calc(30px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: none; z-index: 5; pointer-events: none;
     background: rgba(0,0,0,.6); color: #fff; border-radius: 18px; padding: 12px 22px; font: 600 18px -apple-system, system-ui, sans-serif; animation: bpulse 1.4s ease-in-out infinite; }
   #prize, #prize *, #spin { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
@@ -84,6 +89,7 @@
 <button id="shot">📸 Take photo</button>
 <button id="spin">🎡 SPIN</button>
 <div id="rhint"></div>
+<div id="yn"><button id="yes">YES 💖</button><button id="no">NO</button></div>
 <div id="demo">DEMO · DALME VISION</div>
 <div id="prize"></div>
 <div id="bhint">Make a wish &amp; blow! 🎂<small>Blow on the phone, or tap the screen</small><span id="bbar"><i id="bmeter"></i></span></div>
@@ -356,7 +362,8 @@ import { Controller } from 'https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mind
 const $ = s => document.querySelector(s), q = new URLSearchParams(location.search);
 const ROL = ['roleta', 'roulette', 'wheel', 'spin'].includes((q.get('tema') || '').toLowerCase());
 const RAS = ['raspadinha', 'scratch', 'scratchcard'].includes((q.get('tema') || '').toLowerCase());   // Scratch & Win card, same prize engine
-const GAME = ROL || RAS;   // Spin & Win prize wheel, all in code
+const GAME = ROL || RAS;
+const NAM = ['namoro', 'pedido', 'girlfriend', 'askout'].includes((q.get('tema') || '').toLowerCase());   // Will you be my girlfriend? with YES / NO   // Spin & Win prize wheel, all in code
 const PT = (q.get('lang') || '').toLowerCase().startsWith('pt');
 const NY = (q.get('tema') || '').toLowerCase() === 'anonovo';          // New Year: everything drawn in code
 const LOVE = ['amor', 'namorados', 'love'].includes((q.get('tema') || '').toLowerCase());   // Love: 3D heart that opens to "I love you"
@@ -370,6 +377,7 @@ const BARID = (q.get('bar') || '').replace(/[^a-z0-9_-]/gi, '').toLowerCase();
 const BARP = BARID ? fetch(`./bars/${BARID}.json`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
 let BARCFG = null;
 const planHas = f => !BARID || (BARCFG && (BARCFG.plan || '').includes(f));   // links without a bar are the demo: everything on, with a DEMO badge
+if (NAM) { document.title = 'Dalme Vision - Will You Be Mine?'; $('#gate h1').textContent = PT ? 'Uma pergunta especial' : 'A special question'; }
 if (RAS) { document.title = 'Dalme Vision - Scratch & Win'; $('#gate h1').textContent = PT ? 'Raspe e Ganhe' : 'Scratch & Win'; }
 if (ROL) { document.title = 'Dalme Vision - Spin & Win'; $('#gate h1').textContent = PT ? 'Gire e Ganhe' : 'Spin & Win'; }
 if (q.get('diag') !== '1') $('#diag').style.display = 'none';
@@ -422,7 +430,7 @@ const DET = 736, DETH = 752, DETCROP = 512;  // MindAR looks at the central 512 
 let finder, tpl, media, NEWV = false;
 try {
   // v8 video: packed RGB + solid mask, plain .mp4; falls back to the v6 video if it is not on the server yet
-  const v8 = STATIC || GAME ? null : await fetch(BD ? './birthday-v3.mp4' : LOVE ? './love-v4.mp4' : NY ? './newyear-v3.mp4' : './christmas-v12.mp4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+  const v8 = STATIC || GAME ? null : await fetch(NAM ? './namoro-v1.mp4' : BD ? './birthday-v3.mp4' : LOVE ? './love-v4.mp4' : NY ? './newyear-v3.mp4' : './christmas-v12.mp4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
   NEWV = !!v8;
   const [mind, art] = await Promise.all([b64(['branca', 'white', 'w'].includes((q.get('ancora') || '').toLowerCase()) ? './ancora-branca.mind.b64' : './ancora-dalme-vision.mind.b64'), v8 ? new Uint8Array(v8) : b64(STATIC ? './test1-image.png.b64' : './christmas-video-alpha.mp4.b64')]);
   finder = new Controller({ inputWidth: DET, inputHeight: DETH, maxTrack: 1 });
@@ -666,7 +674,7 @@ $('#name').value = (q.get('name') || q.get('nome') || '').slice(0, 16);
 $('#name').onkeydown = e => { if (e.key === 'Enter' && !go.disabled) { $('#name').blur(); go.click(); } };
 function makeName(raw) {
   const nm = raw.trim().replace(/\s+/g, ' ').slice(0, 16); if (!nm) return;
-  const text = BD ? 'for ' + nm : LOVE ? 'for ' + nm + ' \u2665' : NY ? 'Cheers, ' + nm + '!' : 'Dear ' + nm;
+  const text = NAM ? 'for ' + nm + ' \u2665' : BD ? 'for ' + nm : LOVE ? 'for ' + nm + ' \u2665' : NY ? 'Cheers, ' + nm + '!' : 'Dear ' + nm;
   const c = document.createElement('canvas'); c.width = 1024; c.height = 232; const x = c.getContext('2d');
   let fs = 150; const font = n => `italic 700 ${n}px Georgia, "Times New Roman", serif`;
   x.font = font(fs); while (x.measureText(text).width > 940 && fs > 40) x.font = font(fs -= 4);
@@ -689,6 +697,7 @@ const BU = { time: { value: 99 }, o: { value: 0 }, px: { value: 1 } };
 let burstAt = -1e9;
 {
   const PAL = LOVE ? [[1, .12, .25], [1, .35, .55], [1, .78, .45], [.9, .05, .15], [1, .5, .65]]
+            : NAM ? [[1, .12, .25], [1, .35, .55], [1, .78, .45], [.9, .05, .15], [1, .5, .65]]
             : GAME ? [[1, .84, .4], [1, .95, .75], [.95, .2, .3], [1, .7, .25], [1, 1, 1]]
             : BD ? [[1, .84, .4], [1, .45, .65], [.55, .78, 1], [1, .95, .85], [.8, .6, 1]]
             : NY ? [[1, .84, .4], [1, .95, .75], [.85, .88, 1], [1, .7, .25], [1, 1, 1]]
@@ -708,7 +717,7 @@ let burstAt = -1e9;
         vec3 q = position;
         if (seed < 0.5) { L = (1.0 - smoothstep(0.0, 0.45, t)) * step(0.0, t); K = 0.0; }
         else { q += dir * (1.0 - exp(-2.6 * t)) / 2.6 * 1.5; q.y -= 0.18 * t * t; q.x += 0.05 * sin(t * 3.0 + seed);
-          L = step(0.0, t) * (1.0 - smoothstep(life * 0.55, life, t)) * (0.65 + 0.35 * sin(t * 18.0 + seed * 3.0)); K = ${LOVE ? 'step(0.6, h)' : '0.0'}; }
+          L = step(0.0, t) * (1.0 - smoothstep(life * 0.55, life, t)) * (0.65 + 0.35 * sin(t * 18.0 + seed * 3.0)); K = ${LOVE || NAM ? 'step(0.6, h)' : '0.0'}; }
         C = col; vec4 mv = modelViewMatrix * vec4(q, 1.0);
         float sz = seed < 0.5 ? 1.3 * smoothstep(0.0, 0.08, t) : (K > 0.5 ? 0.055 + 0.02 * h : 0.04 + 0.035 * h);
         gl_PointSize = px * sz / -mv.z; gl_Position = projectionMatrix * mv; }`,
@@ -721,12 +730,13 @@ let burstAt = -1e9;
 }
 
 // ---------- Love: real 3D gold "I LOVE YOU" that springs out when the heart splits open (~7 s), with a ring of twinkles
-const TX = BD ? { t0: 0, x: 0, y: 0.18, rx: 0.5, ry: 0.09, lines: [['HAPPY BIRTHDAY', 0, 0.08, 0]] }
+const TX = NAM ? { t0: 0, x: 0, y: -0.66, rx: 0.6, ry: 0.1, lines: [[PT ? 'ELA DISSE SIM!' : 'SHE SAID YES!', 0, 0.13, 0]] }
+  : BD ? { t0: 0, x: 0, y: 0.18, rx: 0.5, ry: 0.09, lines: [['HAPPY BIRTHDAY', 0, 0.08, 0]] }
   : LOVE ? { t0: 7.0, x: 0, y: -0.07, rx: 0.55, ry: 0.36, lines: [['I LOVE', 0.135, 0.19, 0], ['YOU', -0.135, 0.19, 0]] }
   : { t0: 7.0, x: 0.015, y: -0.155, rx: 0.3, ry: 0.3, lines: [['HAPPY', 0.108, 0.06, 0], ['NEW YEAR', 0.032, 0.06, 0.12], ['2027', -0.085, 0.11, 0.4]] };
 const LT0 = TX.t0, RG = { time: { value: -9 }, o: { value: 0 }, px: { value: 1 } };
 let loveText = null;
-if (NY || BD) {   // Love's video carries its own I LOVE YOU
+if (NY || BD || NAM) {   // Love's video carries its own I LOVE YOU
   loveText = new THREE.Group(); loveText.position.set(TX.x, TX.y, 0.22); loveText.visible = false; art.add(loveText);
   (async () => {
     const [{ FontLoader }, { TextGeometry }, { RoomEnvironment }] = await Promise.all([
@@ -754,7 +764,7 @@ if (NY || BD) {   // Love's video carries its own I LOVE YOU
           q.x += cos(a) * ${TX.rx.toFixed(2)} * r; q.y += sin(a) * ${TX.ry.toFixed(2)} * r; q.z += 0.05 * sin(a * 2.0);
           L = smoothstep(0.25, 0.9, time - h * 0.4) * pow(0.5 + 0.5 * sin(time * (3.0 + 4.0 * h) + seed * 1.7), 3.0); }
         vec4 mv = modelViewMatrix * vec4(q, 1.0);
-        if (${LOVE ? 'true' : 'false'} && seed > 0.5 && mod(seed, 3.0) < 0.5) L = smoothstep(0.3, 1.2, time - h * 0.5) * (0.75 + 0.25 * sin(time * 2.0 + seed));
+        if (${LOVE || NAM ? 'true' : 'false'} && seed > 0.5 && mod(seed, 3.0) < 0.5) L = smoothstep(0.3, 1.2, time - h * 0.5) * (0.75 + 0.25 * sin(time * 2.0 + seed));
         gl_PointSize = px * (seed < 0.5 ? ${LOVE ? '1.1' : '0.7'} : (${LOVE ? 'true' : 'false'} && mod(seed, 3.0) < 0.5) ? 0.075 + 0.03 * h : ${LOVE ? '0.035 + 0.035 * h' : '0.022 + 0.022 * h'}) / -mv.z; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform float o; varying float L, S;
       void main(){ vec2 d = (gl_PointCoord - 0.5) * 2.0; float r = length(d);
@@ -1028,6 +1038,26 @@ if (RAS) {
   art.visible = false;
 }
 
+// ---------- Will you be my girlfriend?  YES / NO — and NO runs away from the finger
+let yesAt = -1, dodges = 0;
+const NO_LINES = PT ? ['NÃO', 'Tem certeza? 🥺', 'Pensa bem…', 'Última chance!', 'Nem pensar 😅'] : ['NO', 'Are you sure? 🥺', 'Think again…', 'Last chance!', 'Nope 😅'];
+if (NAM) {
+  $('#yes').textContent = PT ? 'SIM 💖' : 'YES 💖'; $('#no').textContent = NO_LINES[0];
+  const dodge = e => {
+    e.preventDefault(); e.stopPropagation(); if (yesAt > 0) return;
+    const b = $('#no'), w = b.offsetWidth, h = b.offsetHeight; dodges++;
+    b.classList.add('run');
+    let x, y, tries = 0; const yb = $('#yes').getBoundingClientRect();
+    do { x = 16 + Math.random() * (innerWidth - w - 32); y = innerHeight * 0.45 + Math.random() * (innerHeight * 0.45 - h); tries++; }
+    while (tries < 20 && x < yb.right + 10 && x + w > yb.left - 10 && y < yb.bottom + 10 && y + h > yb.top - 10);
+    b.style.left = x + 'px'; b.style.top = y + 'px'; b.textContent = NO_LINES[Math.min(dodges, NO_LINES.length - 1)];
+    b.style.transform = `scale(${Math.max(0.55, 1 - dodges * 0.08)})`; $('#yes').style.transform = `scale(${Math.min(1.6, 1 + dodges * 0.12)})`;
+    Music.tick();
+  };
+  $('#no').addEventListener('pointerdown', dodge); $('#no').addEventListener('pointerenter', dodge); $('#no').addEventListener('click', dodge);
+  $('#yes').addEventListener('pointerdown', e => { e.stopPropagation(); if (yesAt > 0) return; yesAt = performance.now(); burstAt = yesAt; Music.pop('love'); $('#yn').style.display = 'none'; });
+}
+
 let VW = 0, VH = 0, F = 1, tk, smoother;
 function layout() {
   const w = innerWidth, h = innerHeight; gl.setSize(w, h, false);
@@ -1100,7 +1130,8 @@ function frame(now) {
       for (const mt of coin.userData.mats) mt.opacity = fade * out;
     }
   }
-  if (!BD && !GAME && pose && !STATIC && media.ended && burstAt < introAt) { burstAt = now; Music.pop(THEME); }
+  if (!BD && !GAME && !NAM && pose && !STATIC && media.ended && burstAt < introAt) { burstAt = now; Music.pop(THEME); }
+  if (NAM) $('#yn').style.display = pose && yesAt < 0 && (STATIC || media.currentTime > 4.3 || media.ended) ? 'flex' : 'none';
   if (RAS && card) {
     card.grp.scale.setScalar(Math.max(0.001, (0.55 + 0.45 * (1 - Math.pow(1 - grow, 3))) * (grow > 0 ? 1 : 0)));
     card.grp.rotation.y = 0.06 * Math.sin(now / 1000 * 0.8); card.ready = grow >= 1;
@@ -1140,7 +1171,7 @@ function frame(now) {
     $('#bhint').style.display = lit && pose && fade > 0.5 && vt > LIGHT_AT + 0.4 ? 'block' : 'none';
   }
   const bt = (now - burstAt) / 1000; BU.time.value = bt; BU.o.value = fade;
-  if (nameMesh) nameMesh.material.opacity = fade * Math.max(0, Math.min(1, BD ? (blowAt < 0 ? 0 : ((now - blowAt) / 1000 - CELEBRATE - 0.7) / 0.6) : (it - INTRO - 0.5) / 0.6));
+  if (nameMesh) nameMesh.material.opacity = fade * (NAM && yesAt > 0 ? Math.max(0, 1 - (now - yesAt) / 300) : 1) * Math.max(0, Math.min(1, BD ? (blowAt < 0 ? 0 : ((now - blowAt) / 1000 - CELEBRATE - 0.7) / 0.6) : (it - INTRO - 0.5) / 0.6));
   anchor.visible = fade > 0 && !!shown;
   if (anchor.visible) {
     const R = TAP ? I3 : shown.R, t = TAP ? tapSmooth(shown.t, now) : shown.t;   // tap mode: the bubble is a sphere, so the art just faces the camera
@@ -1149,7 +1180,7 @@ function frame(now) {
     { const t = now / 1000; art.position.y = 1.6 + 0.025 * Math.sin(t * 1.6); art.rotation.y = 0.12 * Math.sin(t * 0.7); }
     if (loveUpdate) loveUpdate((now - nyStart) / 1000, fade);
     if (loveText) {   // springs in with an elastic grow, then beats gently until the end
-      const lt = BD ? (blowAt < 0 ? -9 : (now - blowAt) / 1000 - CELEBRATE + 0.1) : (STATIC ? 99 : media.currentTime) - LT0, k = Math.min(1, lt / 0.9), T = now / 1000;
+      const lt = NAM ? (yesAt < 0 ? -9 : (now - yesAt) / 1000 - 0.2) : BD ? (blowAt < 0 ? -9 : (now - blowAt) / 1000 - CELEBRATE + 0.1) : (STATIC ? 99 : media.currentTime) - LT0, k = Math.min(1, lt / 0.9), T = now / 1000;
       const el = k <= 0 ? 0 : k >= 1 ? 1 : Math.pow(2, -10 * k) * Math.sin((k * 10 - 0.75) * 2.0944) + 1;
       const beat = k >= 1 ? 1 + 0.035 * Math.pow(Math.max(0, Math.sin(T * 2 * Math.PI * 0.9)), 6) : 1;
       loveText.visible = lt > 0; loveText.scale.setScalar(beat); loveText.rotation.y = 0.14 * Math.sin(T * 0.9);
@@ -1398,14 +1429,14 @@ const Music = (() => {
   };
 })();
 window.DALME_MUSIC = Music;
-const THEME = GAME ? 'none' : BD ? 'birthday' : NY ? 'newyear' : LOVE ? 'love' : 'christmas';
+const THEME = GAME ? 'none' : NAM ? 'love' : BD ? 'birthday' : NY ? 'newyear' : LOVE ? 'love' : 'christmas';
 setInterval(() => { if (GAME) return; if (BD && (blowAt < 0 || performance.now() - blowAt < (CELEBRATE + 0.3) * 1000)) return Music.stop(); if (STATIC && !NY && !LOVE) return; if (pose && fade > 0) Music.start(THEME); else if (!pose && fade === 0) Music.stop(); }, 150);
 $('#sound').onclick = () => { const m = Music.toggle(THEME); $('#sound').textContent = m ? '🔇' : '🔊'; };
 
 // ---------- photo of the final frame (Santa frozen on "Merry Christmas")
 let photoFile = null;
 setInterval(() => { if (GAME) $('#shot').style.bottom = $('#prize').style.display === 'block' ? ($('#prize').offsetHeight + 30) + 'px' : '';
-  $('#shot').style.display = pose && (STATIC || (GAME ? $('#prize').style.display === 'block' : BD ? blowAt > 0 && performance.now() - blowAt > (CELEBRATE + 1.8) * 1000 : media.ended)) && $('#photo').style.display !== 'flex' ? 'block' : 'none'; }, 200);
+  $('#shot').style.display = pose && (STATIC || (NAM ? yesAt > 0 && performance.now() - yesAt > 1800 : GAME ? $('#prize').style.display === 'block' : BD ? blowAt > 0 && performance.now() - blowAt > (CELEBRATE + 1.8) * 1000 : media.ended)) && $('#photo').style.display !== 'flex' ? 'block' : 'none'; }, 200);
 $('#shot').onclick = () => {
   const url = $('#view').toDataURL('image/jpeg', 0.92), bin = atob(url.split(',')[1]), b = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
