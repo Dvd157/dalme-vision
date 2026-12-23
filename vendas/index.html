@@ -3,21 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dalme Vision — Augmented Reality for Bars &amp; Restaurants</title>
-<meta name="description" content="Your logo spins on your guest's phone screen first — then the magic begins. No app: guests scan a QR code and point at the anchor on the glass.">
+<title>Dalme Vision — Augmented Reality Inside the Bubble on Your Drink</title>
+<meta name="description" content="Your bartender tops the drink with an aromatic bubble. The guest scans a QR code, taps the bubble — and a 3D experience appears inside it. No app. They film it, post it and tag your bar.">
 <style>
-  :root{--bg:#0b0a08;--bg2:#14110c;--card:#1b1710;--line:#3a2f1c;--gold:#c9a45c;--gold2:#e8cf9a;--text:#f5efe3;--muted:#cbbfa5}
+  :root{--bg:#0b0a08;--bg2:#14110c;--card:#1b1710;--line:#3a2f1c;--gold:#c9a45c;--gold2:#e8cf9a;--text:#f5efe3;--muted:#cbbfa5;--ruby:#b3122f}
   *{box-sizing:border-box;margin:0;padding:0}
   html{scroll-behavior:smooth}
   body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.55}
-  img,video{max-width:100%;display:block}
+  img{max-width:100%;display:block}
   .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
   .eyebrow{letter-spacing:.28em;text-transform:uppercase;font-size:12px;color:var(--gold);font-weight:700}
   h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:600;line-height:1.12}
+  h1{font-size:clamp(36px,7vw,60px);margin:12px 0 16px}
+  h1 em,h2 em{color:var(--gold2);font-style:normal}
   h2{font-size:clamp(28px,5vw,42px);margin:10px 0 14px}
   .lead{color:var(--muted);font-size:clamp(16px,2.4vw,19px);max-width:660px}
   section{padding:64px 0}
-  .btn{display:inline-block;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#171106;font-weight:800;padding:16px 30px;border-radius:999px;text-decoration:none;font-size:17px;text-align:center}
+  .btn{display:inline-block;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#171106;font-weight:800;padding:16px 30px;border-radius:999px;text-decoration:none;font-size:16px;border:0;cursor:pointer}
   .btn.ghost{background:transparent;color:var(--gold2);border:1px solid var(--gold)}
   .note{font-size:13px;color:var(--muted)}
   header{position:sticky;top:0;z-index:10;background:rgba(11,10,8,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
@@ -27,69 +29,60 @@
   .hero{background:radial-gradient(900px 500px at 80% -10%,#2b2110 0,var(--bg) 60%);padding:56px 0 64px}
   .hero-grid{display:grid;gap:36px;align-items:center}
   @media(min-width:860px){.hero-grid{grid-template-columns:1.15fr .85fr}}
-  h1{font-size:clamp(36px,7vw,60px);margin:12px 0 16px}
-  h1 em{color:var(--gold2);font-style:normal}
   .hero-ctas{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 14px}
-  .stage{position:relative;max-width:330px;margin:0 auto}
-  .phone{border:1px solid var(--line);border-radius:28px;overflow:hidden;background:#000;box-shadow:0 24px 60px rgba(0,0,0,.55)}
-  .phone video{aspect-ratio:9/16;object-fit:cover;width:100%}
-  .phone figcaption{padding:12px 16px;font-size:13px;color:var(--muted);text-align:center;background:var(--bg2)}
-  /* Spinning logo placeholder mock — replace with the user's logo example video/art when he sends it.
-     No invented restaurant brand: generic "YOUR LOGO" badge only. */
-  .logo-spin{position:absolute;top:-28px;left:-28px;width:128px;height:128px;z-index:2;perspective:600px}
-  .logo-badge{width:100%;height:100%;border-radius:50%;border:2px solid var(--gold);
-    background:radial-gradient(circle at 50% 35%,#2b2110,#14110c 70%);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
-    color:var(--gold2);font-weight:800;letter-spacing:.14em;font-size:15px;line-height:1.25;
-    box-shadow:0 14px 36px rgba(0,0,0,.6);animation:spinY 3.2s ease-in-out infinite}
-  .logo-badge small{font-size:9px;letter-spacing:.24em;color:var(--muted);font-weight:700;margin-top:4px}
-  @keyframes spinY{0%{transform:rotateY(0deg)}50%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
-  @media(prefers-reduced-motion:reduce){.logo-badge{animation:none}}
+  .phone{max-width:300px;margin:0 auto;border:1px solid var(--line);border-radius:34px;overflow:hidden;background:#000;box-shadow:0 24px 60px rgba(0,0,0,.55);position:relative}
+  .phone img{width:100%}
+  .phone .cap{position:absolute;left:0;right:0;bottom:0;padding:12px 16px;font-size:13px;color:var(--muted);text-align:center;background:linear-gradient(0deg,rgba(11,10,8,.95),rgba(11,10,8,0))}
+  .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .pill{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--muted)}
   .steps{display:grid;gap:16px;margin-top:28px}
   @media(min-width:760px){.steps{grid-template-columns:repeat(3,1fr)}}
-  .step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
-  .step .num{width:40px;height:40px;border-radius:50%;border:1px solid var(--gold);color:var(--gold2);display:flex;align-items:center;justify-content:center;font-weight:800;margin-bottom:14px}
-  .step h3{margin-bottom:8px;font-size:18px}.step p{color:var(--muted);font-size:15px}
-  .themes{display:grid;gap:10px;margin-top:18px;grid-template-columns:repeat(3,1fr);max-width:560px}
-  .theme{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);position:relative}
-  .theme .art{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-family:Georgia,serif;font-size:14px;color:var(--gold2)}
-  .theme .art img{width:100%;height:100%;object-fit:cover}
-  .theme .art.pad{padding:0}
-  .theme .meta{padding:8px 10px}.theme .meta b{display:block;font-size:13px}.theme .meta span{font-size:11px;color:var(--muted)}
-  .monthly{margin-top:22px;border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card);max-width:760px}
-  .monthly b{color:var(--gold2)}
-  .monthly p{color:var(--muted);font-size:15px;margin-top:6px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
+  .num{width:40px;height:40px;border-radius:50%;border:1px solid var(--gold);color:var(--gold2);display:flex;align-items:center;justify-content:center;font-weight:800;margin-bottom:14px}
+  .card h3{margin-bottom:8px;font-size:18px}.card p{color:var(--muted);font-size:15px}
+  .grid3{display:grid;gap:16px;margin-top:28px}
+  @media(min-width:760px){.grid3{grid-template-columns:repeat(3,1fr)}}
+  .gallery{display:grid;gap:16px;margin-top:28px;grid-template-columns:repeat(2,1fr)}
+  @media(min-width:900px){.gallery{grid-template-columns:repeat(4,1fr)}}
+  .exp{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+  .exp img{aspect-ratio:1/1;object-fit:cover;width:100%}
+  .exp .meta{padding:14px 16px}.exp b{display:block;font-size:16px}.exp span{font-size:13px;color:var(--muted)}
+  .tag{display:inline-block;margin-top:8px;font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--gold2);border:1px solid var(--gold);border-radius:999px;padding:3px 10px}
   .split{display:grid;gap:32px;align-items:center}
   @media(min-width:860px){.split{grid-template-columns:1fr 1fr}}
   .check{list-style:none;margin-top:18px;display:grid;gap:12px}
   .check li{padding-left:30px;position:relative;color:var(--muted)}
   .check li b{color:var(--text)}
   .check li::before{content:"✓";position:absolute;left:0;color:var(--gold);font-weight:800}
-  .members-box{border:1px solid var(--gold);border-radius:22px;padding:32px;background:var(--card)}
-  .members-box h3{font-family:Georgia,serif;font-size:24px;margin-bottom:10px}
-  .members-box p{color:var(--muted);font-size:15px;margin-top:10px}
-  .members-box b{color:var(--gold2)}
-  .brandplan{background:linear-gradient(180deg,var(--bg2),var(--bg));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-  .brand-card{background:var(--card);border:1px solid var(--gold);border-radius:22px;padding:32px;margin-top:26px;display:grid;gap:24px;align-items:center}
-  @media(min-width:820px){.brand-card{grid-template-columns:auto 1fr}}
-  .brand-card .logo-spin{position:relative;top:auto;left:auto;width:150px;height:150px;margin:0 auto}
+  .band{background:linear-gradient(180deg,var(--bg2),var(--bg));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .coin{width:170px;height:170px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 50% 30%,#fff0b8,#d4a12a 70%,#8a5a10);padding:12px;animation:spinY 3.4s ease-in-out infinite;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+  .coin div{width:100%;height:100%;border-radius:50%;background:#16110c;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--gold2);font-weight:800;letter-spacing:.14em;font-size:16px;text-align:center;line-height:1.25}
+  .coin small{font-size:9px;letter-spacing:.24em;color:var(--muted);margin-top:4px}
+  @keyframes spinY{0%{transform:rotateY(0)}45%{transform:rotateY(720deg)}100%{transform:rotateY(720deg)}}
+  @media(prefers-reduced-motion:reduce){.coin{animation:none}}
+  .duo{display:grid;gap:16px;grid-template-columns:1fr 1fr;max-width:460px;margin:0 auto}
+  .duo img{border-radius:16px;border:1px solid var(--line)}
   .plans{display:grid;gap:18px;margin-top:30px}
   @media(min-width:900px){.plans{grid-template-columns:repeat(3,1fr)}}
   .plan{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px;display:flex;flex-direction:column}
-  .plan.featured{border-color:var(--gold);box-shadow:0 18px 44px rgba(0,0,0,.45)}
-  .plan .tag{align-self:flex-start;background:#2b2110;border:1px solid var(--gold);color:var(--gold2);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-bottom:14px}
-  .plan h3{font-family:Georgia,serif;font-size:24px;margin-bottom:6px}
-  .price{font-size:34px;font-weight:800;color:var(--gold2);margin:16px 0 4px}
-  .price small{font-size:15px;color:var(--muted);font-weight:600}
-  .plan ul{list-style:none;display:grid;gap:10px;margin:18px 0 26px;color:var(--muted);font-size:15px}
-  .plan ul li{padding-left:26px;position:relative}
-  .plan ul li::before{content:"✓";position:absolute;left:0;color:var(--gold);font-weight:800}
-  .plan .btn{margin-top:auto}
-  details{border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:12px;background:var(--card)}
-  summary{cursor:pointer;font-weight:700}
+  .plan.featured{border-color:var(--gold);box-shadow:0 18px 44px rgba(0,0,0,.45);position:relative}
+  .plan .badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(180deg,var(--gold2),var(--gold));color:#171106;font-size:12px;font-weight:800;letter-spacing:.1em;border-radius:999px;padding:5px 14px;white-space:nowrap}
+  .plan h3{font-size:20px}
+  .price{font-family:Georgia,serif;font-size:44px;margin:10px 0 2px}.price small{font-size:16px;color:var(--muted);font-family:-apple-system,system-ui,sans-serif}
+  .plan ul{list-style:none;margin:18px 0 24px;display:grid;gap:10px;flex:1}
+  .plan li{padding-left:26px;position:relative;color:var(--muted);font-size:15px}
+  .plan li::before{content:"✓";position:absolute;left:0;color:var(--gold);font-weight:800}
+  .plan .btn{text-align:center}
+  .kit{margin-top:20px;border:1px dashed var(--gold);border-radius:18px;padding:20px 22px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+  .kit p{color:var(--muted);font-size:15px;max-width:640px}.kit b{color:var(--text)}
+  details{border-bottom:1px solid var(--line);padding:18px 0}
+  summary{cursor:pointer;font-weight:700;font-size:17px;list-style:none}
+  summary::after{content:"+";float:right;color:var(--gold)}
+  details[open] summary::after{content:"–"}
   details p{color:var(--muted);margin-top:10px;font-size:15px}
-  footer{border-top:1px solid var(--line);padding:36px 0 48px;color:var(--muted);font-size:14px;text-align:center}
-  .cta-final{text-align:center}.cta-final .lead{margin:0 auto 26px}
+  .final{text-align:center;background:radial-gradient(700px 320px at 50% 0,#2b2110 0,var(--bg) 70%)}
+  footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:13px;text-align:center}
+  footer a{color:var(--gold2)}
 </style>
 </head>
 <body>
@@ -101,294 +94,194 @@
   </div>
 </header>
 
-<!-- HERO: the spinning restaurant logo is the centerpiece -->
-<div class="hero">
+<section class="hero">
   <div class="wrap hero-grid">
     <div>
-      <p class="eyebrow">Augmented reality · Bars &amp; restaurants</p>
-      <h1>Your logo spins on your guest's phone screen first — <em>then the magic begins.</em></h1>
-      <p class="lead">Before Santa, before the theme, your guest sees <b>your brand</b> rotating on their
-        phone screen, right over their drink through the camera. Then the augmented-reality experience
-        appears on the screen over the glass. No app to download: scan the QR code, point at the anchor,
-        film it, post it. <b>Your bar becomes the attraction — and your guests become your advertising</b>,
-        filming, posting and sharing the experience on their own.</p>
+      <div class="eyebrow">Augmented reality · Bars &amp; restaurants</div>
+      <h1>Augmented reality <em>inside the bubble</em> on your drink.</h1>
+      <p class="lead">Your bartender tops the drink with an aromatic bubble. The guest scans a QR code, taps the bubble — and a golden 3D experience appears inside it: a heart that says <b>I LOVE YOU</b>, a birthday cake they blow out, a prize wheel that spins. No app. They film it, post it, and tag your bar.</p>
       <div class="hero-ctas">
         <a class="btn" href="#pricing">See plans — from US$23/month</a>
-        <a class="btn ghost" href="#how-it-works">How it works</a>
+        <a class="btn ghost" href="#how">How it works</a>
       </div>
-      <p class="note">For bars and restaurants worldwide. Monthly subscription, no promotion.</p>
+      <div class="pills"><span class="pill">No app to download</span><span class="pill">Any glass</span><span class="pill">Nothing stuck on the glass</span><span class="pill">English &amp; Portuguese</span></div>
     </div>
-    <div class="stage">
-      <figure class="phone">
-        <video data-b64="assets/logo-demo.mp4.b64" data-b64-attr="src" data-mime="video/mp4" data-b64-poster="assets/logo-demo-poster.jpg.b64" autoplay muted loop playsinline></video>
-        <figcaption>Your logo spins first — then the Christmas theme appears on the guest's screen</figcaption>
-      </figure>
+    <div class="phone">
+      <img src="img/hero-phone.jpg" alt="Guest's phone showing a 3D ruby heart and I LOVE YOU inside the bubble" width="450" height="974">
+      <div class="cap">What your guest sees on their phone</div>
     </div>
   </div>
-</div>
+</section>
 
-<!-- WHY BARS BUY IT -->
-<section id="why-bars" style="padding:48px 0">
+<section id="how">
   <div class="wrap">
-    <p class="eyebrow">Why bars buy it</p>
-    <h2>An experience drink guests want to film</h2>
+    <div class="eyebrow">How it works</div>
+    <h2>Three seconds, at the guest's table</h2>
     <div class="steps">
-      <div class="step">
-        <h3>Higher average ticket</h3>
-        <p>A drink with an experience is not just a drink. It is the one guests order to see, film and
-          show the table — and experience drinks sell for more.</p>
-      </div>
-      <div class="step">
-        <h3>Spontaneous marketing</h3>
-        <p>Guests film the moment on their own phones, post it and tag your bar. Your logo spins first,
-          so your brand is in every video they share.</p>
-      </div>
-      <div class="step">
-        <h3>An exclusive difference</h3>
-        <p>Any bar can serve a good drink. Almost none put an augmented-reality experience on the
-          guest's screen, over the glass, with their own logo as the opening scene.</p>
-      </div>
+      <div class="card"><div class="num">1</div><h3>Top the drink with a bubble</h3><p>Your bartender serves the drink with an aromatic smoke bubble — the moment everyone at the table turns to look.</p></div>
+      <div class="card"><div class="num">2</div><h3>Scan the QR code</h3><p>The QR goes on the menu, the table or the counter. It opens in the phone's browser — nothing to install.</p></div>
+      <div class="card"><div class="num">3</div><h3>Tap the bubble</h3><p>The guest points the phone at the drink and taps the center of the bubble. The experience appears right inside it, ready to film and post.</p></div>
     </div>
   </div>
 </section>
 
-<!-- HOW IT WORKS -->
-<section id="how-it-works">
+<section class="band">
   <div class="wrap">
-    <p class="eyebrow">How it works</p>
-    <h2>Three steps, at the guest's table</h2>
-    <div class="steps">
-      <div class="step">
-        <div class="num">1</div>
-        <h3>Scan the QR code</h3>
-        <p>The QR code goes wherever you want it: menu, table or bar counter. Each video has its own QR code.</p>
-      </div>
-      <div class="step">
-        <div class="num">2</div>
-        <h3>Point at the anchor on the glass</h3>
-        <p>The standard anchor is printed on matte adhesive paper and stuck on the glass. That is what the camera recognises.</p>
-      </div>
-      <div class="step">
-        <div class="num">3</div>
-        <h3>Your logo spins — then the theme appears</h3>
-        <p>On the Brand plan, your restaurant logo rotates on the guest's phone screen first. Then the theme
-          experience appears on the screen, right over the drink, ready to film and post.</p>
-      </div>
+    <div class="eyebrow">Experiences</div>
+    <h2>Something to celebrate, <em>every night</em></h2>
+    <p class="lead">Each experience has its own QR code. Use the right one for each table — a birthday, a couple, a group of friends.</p>
+    <div class="gallery">
+      <div class="exp"><img src="img/birthday.jpg" alt="3D birthday cake with lit candles inside the bubble" loading="lazy"><div class="meta"><b>Happy Birthday</b><span>The guest blows on the phone and the candles go out — then confetti and “HAPPY BIRTHDAY”.</span><div class="tag">INTERACTIVE</div></div></div>
+      <div class="exp"><img src="img/love.jpg" alt="Ruby heart with golden I LOVE YOU and the guest's name" loading="lazy"><div class="meta"><b>I Love You</b><span>A ruby heart opens to a golden I LOVE YOU — with their partner's name.</span><div class="tag">VALENTINE'S &amp; DATES</div></div></div>
+      <div class="exp"><img src="img/spin.jpg" alt="Golden prize wheel inside the bubble" loading="lazy"><div class="meta"><b>Spin &amp; Win</b><span>A 3D prize wheel. You choose the prizes and how often each one comes up.</span><div class="tag">PRIZE GAME</div></div></div>
+      <div class="exp"><img src="img/scratch.jpg" alt="Round gold scratch card inside the bubble" loading="lazy"><div class="meta"><b>Scratch &amp; Win</b><span>A round gold scratch card the guest scratches with a finger to reveal the prize.</span><div class="tag">PRIZE GAME</div></div></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>Seasonal &amp; new every month</h3>
+      <p>Christmas and New Year come back in November. New experiences are added every month for the dates ahead — Valentine's Day, St. Patrick's Day, Mother's Day, Halloween and more — included in your subscription.</p>
     </div>
   </div>
 </section>
 
-<!-- BRAND UPGRADE CENTERPIECE -->
-<section class="brandplan" id="your-logo">
-  <div class="wrap">
-    <p class="eyebrow">The upgrade that sells</p>
-    <h2>Your brand is the opening scene</h2>
-    <p class="lead">Every guest who films the drink films your logo first. That is the moment that turns a
-      novelty into your restaurant's signature.</p>
-    <div class="brand-card">
-      <div class="logo-spin" aria-hidden="true">
-        <div class="logo-badge">YOUR<br>LOGO<small>SPINS FIRST</small></div>
-      </div>
-      <div>
-        <h3 style="font-family:Georgia,serif;font-size:24px;margin-bottom:8px">Brand plan — US$33/month</h3>
-        <p style="color:var(--muted)">Everything in the base plan, plus your restaurant logo spinning at the
-          start of every AR experience, before the theme appears. One standard anchor for every theme,
-          one QR code per video, members area link delivered by email after purchase.</p>
-        <p style="color:var(--muted);margin-top:12px"><b style="color:var(--text)">Sending your logo is simple:</b>
-          after subscribing, you receive your members-area access by email. On the Brand plan, simply
-          reply to that email with your logo attached — a PNG with a transparent background is preferred,
-          or the best file you have — and we create your spinning-logo artwork and send your QR code
-          back by email as soon as it's ready.</p>
-        <p class="note" style="margin-top:14px">Base plan without logo: US$23/month.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- THEMES -->
-<section id="themes" style="padding:40px 0">
-  <div class="wrap">
-    <p class="eyebrow">Themes</p>
-    <h2>Christmas available now</h2>
-    <p class="lead">Start with the Christmas experience today. New Year and Valentine's Day are coming next, included in your subscription — and the same anchor works for every theme, so there is no need to reprint it when you switch.</p>
-    <div class="themes">
-      <article class="theme">
-        <div class="art pad"><img data-b64="assets/natal-poster.jpg.b64" data-b64-attr="src" data-mime="image/jpeg" alt="Dalme Vision Christmas experience"></div>
-        <div class="meta"><b>Christmas</b><span>Available</span></div>
-      </article>
-      <article class="theme">
-        <div class="art" style="background:radial-gradient(circle at 50% 30%,#3a2c10,#14110c)">New<br>Year</div>
-        <div class="meta"><b>New Year</b><span>Coming soon</span></div>
-      </article>
-      <article class="theme">
-        <div class="art" style="background:radial-gradient(circle at 50% 30%,#3d1620,#14110c)">Valentine's<br>Day</div>
-        <div class="meta"><b>Valentine's Day</b><span>Coming soon</span></div>
-      </article>
-    </div>
-
-    <div class="monthly">
-      <b>New themes every month</b>
-      <p>Fresh artwork for every commemorative date, all year round, included in your subscription —
-        Mother's Day, Father's Day, Halloween, Birthday, World Cup and more. Monthly updates with new
-        themes, so there is always a new experience for the next date on the calendar.</p>
-    </div>
-  </div>
-</section>
-
-<!-- WHAT YOU RECEIVE -->
-<section id="receive" style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+<section>
   <div class="wrap split">
     <div>
-      <p class="eyebrow">What your restaurant receives</p>
-      <h2>Ready to print and serve</h2>
+      <div class="eyebrow">Why bars buy it</div>
+      <h2>The drink guests <em>order to film</em></h2>
       <ul class="check">
-        <li><b>1 QR code per video</b> — one QR for each experience, for the menu, table or bar counter.</li>
-        <li><b>1 standard anchor</b> — the same artwork for every theme, printed on matte adhesive paper for the glass.</li>
-        <li><b>Access by email after purchase</b> — buy on this site and receive the link to your members area by email.</li>
-        <li><b>No app</b> — it runs in the guest's phone browser.</li>
+        <li><b>Free marketing, every night.</b> Guests film the moment on their own phones, post it and tag your bar.</li>
+        <li><b>Brings guests back.</b> With Spin &amp; Win and Scratch &amp; Win, they leave with a reason to return — a free shot, a dessert, 10% off next time.</li>
+        <li><b>A moment, not just a drink.</b> Birthdays, couples, celebrations: the table stops to watch, and orders another round.</li>
+        <li><b>Personal.</b> The guest types a name and it appears in gold — “for Anna ♥”.</li>
+        <li><b>Nothing to manage.</b> No app, no stickers on the glass, any glass works. Print the QR codes once.</li>
       </ul>
     </div>
-    <div class="members-box">
-      <p class="eyebrow">Members area</p>
-      <h3>Everything you need to print lives in your members area</h3>
-      <p>After purchase, you receive by email the link to your <b>members area</b>. That is where you
-        download <b>1 QR code per experience</b> and the <b>standard anchor</b> to print on matte
-        adhesive paper for the glass.</p>
-      <p>New themes and fresh artwork for commemorative dates are added there every month, included
-        in your subscription.</p>
+    <div class="duo">
+      <img src="img/birthday-party.jpg" alt="Confetti burst after the candles are blown out">
+      <img src="img/scratch-result.jpg" alt="Scratch card result with photo button">
     </div>
   </div>
 </section>
 
-<!-- PRICING -->
-<section id="pricing">
+<section class="band">
+  <div class="wrap split">
+    <div class="coin" aria-hidden="true"><div>YOUR<br>LOGO<small>SPINS FIRST</small></div></div>
+    <div>
+      <div class="eyebrow">Brand plan</div>
+      <h2>Your logo is the <em>opening scene</em></h2>
+      <p class="lead">Before every experience, your logo spins inside the bubble as a 3D gold coin. Every guest who films the drink films your brand first.</p>
+      <p class="note" style="margin-top:12px">After subscribing, reply to your welcome email with your logo (a PNG with a transparent background is best) and we set it up for you.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split">
+    <div>
+      <div class="eyebrow">Prize games</div>
+      <h2>You set the prizes. <em>You set the odds.</em></h2>
+      <ul class="check">
+        <li><b>Your prizes:</b> a free drink, a shot, a dessert, a discount — whatever you want on the wheel or the card.</li>
+        <li><b>Your odds:</b> show “50% OFF” on the wheel and decide it never comes up. The result is decided before the wheel spins.</li>
+        <li><b>Easy to redeem:</b> the winner shows a screen with a code and a live clock; the waiter holds a button to mark it redeemed.</li>
+        <li><b>One play per phone</b> every 12 hours.</li>
+      </ul>
+      <p class="note" style="margin-top:14px">Prizes are free gifts from your venue — no betting, no money. Each venue is responsible for following the promotion rules of its country.</p>
+    </div>
+    <div class="phone" style="max-width:260px"><img src="img/spin.jpg" alt="Prize wheel" loading="lazy"></div>
+  </div>
+</section>
+
+<section id="pricing" class="band">
   <div class="wrap">
-    <p class="eyebrow">Plans</p>
+    <div class="eyebrow">Plans</div>
     <h2>Choose how to start</h2>
-    <p class="lead">Monthly subscription via PayPal. Buy on this site and receive the link to your members area by email after purchase.</p>
-
+    <p class="lead">Monthly subscription. Cancel anytime. After purchase you receive the private link to your members area by email.</p>
     <div class="plans">
-      <article class="plan">
-        <h3>Augmented Reality</h3>
-        <p style="color:var(--muted)">The AR experiences for bars and restaurants that already have the Dalme Drink machine, or want AR only.</p>
-        <p class="price">US$23<small>/month</small></p>
+      <div class="plan">
+        <h3>Experiences</h3>
+        <div class="price">US$23<small>/month</small></div>
         <ul>
-          <li>Christmas theme available now — New Year and Valentine's Day included as they launch</li>
-          <li>1 QR code per video</li>
-          <li>1 standard anchor to print</li>
-          <li>Members area link by email after purchase</li>
-          <li>New themes every month, included</li>
+          <li>Birthday, I Love You and every seasonal experience</li>
+          <li>New experiences every month</li>
+          <li>Guest name in gold, photo button</li>
+          <li>Your QR codes, ready to print</li>
+          <li>English and Portuguese</li>
         </ul>
-        <!-- PLACEHOLDER: PayPal subscription link to be added. No real payment wiring yet. -->
-        <a class="btn" href="#" data-checkout="paypal-subscription">Subscribe with PayPal</a>
-      </article>
-
-      <article class="plan featured">
-        <span class="tag">Your logo spins first</span>
-        <h3>AR + Your Logo</h3>
-        <p style="color:var(--muted)">Your restaurant logo spinning on the guest's phone screen at the start of every experience — before the theme appears.</p>
-        <p class="price">US$33<small>/month</small></p>
+        <a class="btn ghost" data-plan="experiences" href="#">Subscribe</a>
+      </div>
+      <div class="plan">
+        <h3>Experiences + Your Logo</h3>
+        <div class="price">US$33<small>/month</small></div>
         <ul>
-          <li>Everything in the US$23 plan</li>
-          <li>Your logo rotating as the opening scene</li>
+          <li>Everything in Experiences</li>
+          <li>Your logo spins first as a 3D gold coin</li>
           <li>Your brand in every guest video</li>
-          <li>1 QR code per video, 1 standard anchor</li>
-          <li>Members area link by email after purchase</li>
+          <li>Setup by our team</li>
         </ul>
-        <!-- PLACEHOLDER: PayPal subscription link to be added. US$33 brand-plan price confirmed by owner 2026-12-16. -->
-        <a class="btn" href="#" data-checkout="paypal-subscription">Subscribe with PayPal</a>
-      </article>
-
-      <article class="plan">
-        <h3>Machine Kit + AR</h3>
-        <p style="color:var(--muted)">The Dalme Drink machine kit together with the full augmented-reality subscription.</p>
-        <!-- PLACEHOLDER: which machine kit is sold with this plan — Complete US$369 or Standard US$289 — to be confirmed. Shipping terms intentionally not stated here. -->
-        <p class="price">US$369<small> kit + US$23/month</small></p>
-        <p class="note">Complete Kit US$369 · Standard Kit US$289. Add your spinning logo for US$33/month instead of US$23.</p>
+        <a class="btn ghost" data-plan="brand" href="#">Subscribe</a>
+      </div>
+      <div class="plan featured">
+        <div class="badge">MOST COMPLETE</div>
+        <h3>Logo + Prize Games</h3>
+        <div class="price">US$43<small>/month</small></div>
         <ul>
-          <li>Dalme Drink machine kit</li>
-          <li>Everything in the AR plan</li>
-          <li>Christmas theme available now — New Year and Valentine's Day included as they launch</li>
-          <li>1 QR code per video and 1 standard anchor</li>
-          <li>Members area link by email after purchase</li>
+          <li>Everything in Experiences + Your Logo</li>
+          <li>Spin &amp; Win prize wheel</li>
+          <li>Scratch &amp; Win scratch card</li>
+          <li>Your prizes and your odds</li>
+          <li>Waiter redeem screen</li>
         </ul>
-        <!-- PLACEHOLDER: PayPal subscription / kit checkout link to be added. -->
-        <a class="btn" href="#" data-checkout="paypal-subscription">Get the kit + AR</a>
-      </article>
+        <a class="btn" data-plan="games" href="#">Subscribe</a>
+      </div>
     </div>
-    <p class="note" style="margin-top:18px">Monthly subscription, no promotion. Cancel according to the PayPal subscription terms shown at checkout.</p>
+    <div class="kit">
+      <p><b>Don't have the bubble machine yet?</b> Get the Dalme aromatic bubble kit together with your subscription — the bubble is what makes the moment.</p>
+      <a class="btn ghost" data-plan="kit" href="#">Get the kit</a>
+    </div>
   </div>
 </section>
 
-<!-- FAQ -->
-<section id="faq" style="background:var(--bg2);border-top:1px solid var(--line)">
+<section>
   <div class="wrap">
-    <p class="eyebrow">FAQ</p>
+    <div class="eyebrow">FAQ</div>
     <h2>Before you subscribe</h2>
-    <details>
-      <summary>Does the guest need to download an app?</summary>
-      <p>No. They scan the QR code with the phone camera, the experience opens in the browser, and they point at the anchor on the glass.</p>
-    </details>
-    <details>
-      <summary>How does my logo appear?</summary>
-      <p>On the US$33/month Brand plan, your restaurant logo spins on the guest's phone screen at the very start of the experience, before Santa or the theme appears. The animation appears only on the phone screen, over the drink through the camera — not in the drink itself. To set it up, reply to your access email with your logo attached (PNG with a transparent background preferred, or the best file you have) and we'll email your QR code back as soon as your artwork is ready.</p>
-    </details>
-    <details>
-      <summary>Do I need to print anything?</summary>
-      <p>Yes: the QR code for each experience and the standard anchor, on matte adhesive paper. The anchor goes on the glass and is the same for every theme.</p>
-    </details>
-    <details>
-      <summary>How do I receive access after buying?</summary>
-      <p>You buy on this site with a PayPal subscription and receive the link to your members area by email after purchase.</p>
-    </details>
-    <details>
-      <summary>Do new themes cost extra?</summary>
-      <p>No. New themes and fresh artwork for commemorative dates are added every month and included in your
-        subscription — Mother's Day, Father's Day, Halloween, Birthday, World Cup and more, all year round.</p>
-    </details>
+    <details><summary>Does the guest need to download an app?</summary><p>No. They scan the QR code with the phone camera, the experience opens in the browser, and they tap the bubble on the drink.</p></details>
+    <details><summary>Do I need to stick anything on the glass?</summary><p>No. The guest simply taps the center of the bubble. Nothing goes on the glass, and any glass works.</p></details>
+    <details><summary>Does it work on iPhone and Android?</summary><p>Yes — in Safari on iPhone and Chrome on Android, with the phone's normal camera.</p></details>
+    <details><summary>How do the prize games work?</summary><p>You tell us your prizes and how often each one should come up. The guest spins the wheel or scratches the card; winners show a screen with a code and a live clock, and the waiter holds a button to redeem it. Each phone can play once every 12 hours.</p></details>
+    <details><summary>How do I get my logo in?</summary><p>On the logo plans, reply to your welcome email with your logo — a PNG with a transparent background is best — and we set it up for you.</p></details>
+    <details><summary>What do I need to print?</summary><p>Only the QR codes, from your members area. Put them on the menu, table or counter.</p></details>
+    <details><summary>Can I cancel?</summary><p>Yes, anytime. Your QR codes stop working at the end of the paid period.</p></details>
   </div>
 </section>
 
-<section class="cta-final">
+<section class="final">
   <div class="wrap">
-    <h2>Ready for guests to film your drink — with your logo first?</h2>
-    <p class="lead">Start with AR from US$23/month, add your spinning logo for US$33/month, or get the machine kit + AR.</p>
+    <h2>Ready for guests to <em>film your drinks?</em></h2>
+    <p class="lead" style="margin:0 auto 26px">Start with the experiences from US$23/month, add your spinning logo, or go all in with prize games.</p>
     <a class="btn" href="#pricing">See plans</a>
   </div>
 </section>
 
 <footer>
-  <div class="wrap">Dalme Vision · Augmented reality for bars &amp; restaurants</div>
+  <div class="wrap">Dalme Vision · Augmented reality for bars &amp; restaurants · <a href="mailto:dalmeshop@outlook.com">dalmeshop@outlook.com</a></div>
 </footer>
 
 <script>
-  // PayPal subscription checkout not wired yet: buttons collect nothing.
-  document.querySelectorAll("[data-checkout]").forEach(function (b) {
-    b.addEventListener("click", function (e) { e.preventDefault(); });
+  // ---- Checkout links: put the PayPal or Shopify link of each plan here. Until then the buttons open an email.
+  const CHECKOUT = {
+    experiences: '',   // e.g. 'https://www.paypal.com/webapps/billing/plans/subscribe?plan_id=...'
+    brand: '',
+    games: '',
+    kit: ''
+  };
+  const NAMES = { experiences: 'Experiences (US$23/month)', brand: 'Experiences + Your Logo (US$33/month)', games: 'Logo + Prize Games (US$43/month)', kit: 'Bubble kit + subscription' };
+  document.querySelectorAll('[data-plan]').forEach(a => {
+    const p = a.dataset.plan;
+    a.href = CHECKOUT[p] || 'mailto:dalmeshop@outlook.com?subject=' + encodeURIComponent('Dalme Vision — ' + NAMES[p]) +
+      '&body=' + encodeURIComponent('Hi Dalme Vision team,\n\nI would like the ' + NAMES[p] + ' plan for my venue.\n\nVenue name:\nCity / country:\n\nThank you!');
   });
-</script>
-<script>
-// Binary assets are stored as .b64 text files (GitHub push route is text-only);
-// decode them in the browser to blob URLs.
-document.querySelectorAll('[data-b64]').forEach(async (el) => {
-  try {
-    const res = await fetch(el.dataset.b64);
-    const b64 = (await res.text()).trim();
-    const bin = atob(b64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const url = URL.createObjectURL(new Blob([bytes], {type: el.dataset.mime || 'application/octet-stream'}));
-    el.setAttribute(el.dataset.b64Attr || 'src', url);
-    if (el.dataset.b64Poster) {
-      const pres = await fetch(el.dataset.b64Poster);
-      const pbin = atob((await pres.text()).trim());
-      const pbytes = new Uint8Array(pbin.length);
-      for (let i = 0; i < pbin.length; i++) pbytes[i] = pbin.charCodeAt(i);
-      el.poster = URL.createObjectURL(new Blob([pbytes], {type: 'image/jpeg'}));
-    }
-    if (el.tagName === 'VIDEO') el.play().catch(() => {});
-  } catch (e) { /* asset unavailable */ }
-});
 </script>
 </body>
 </html>
