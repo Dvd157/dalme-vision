@@ -1,6 +1,11 @@
 {
-  "name": "Dalme Demo Bar",
-  "code": "DV",
+  "name": "The Golden Bar",
+  "code": "GB",
+  "active": true,
+  "plan": "brand-games",
+  "logo": "bars/demo-logo.png",
+  "keyHash": "f18a1b64c2e2a44859c6090270513d0f6afbd0b94983186d9cce9329da96e1fa",
+  "contact": "dalmeshop@outlook.com",
   "cooldownHours": 12,
   "prizes": [
     {

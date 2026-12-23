@@ -35,6 +35,8 @@
   #name { width: min(300px, 80vw); box-sizing: border-box; background: #11151c; color: #fff; border: 1px solid #3a3f48; border-radius: 14px;
     padding: 14px 16px; font-size: 17px; text-align: center; outline: none; }
   #name:focus { border-color: #d4af37; }
+  #demo { position: fixed; left: 12px; top: calc(12px + env(safe-area-inset-top)); z-index: 9; display: none; pointer-events: none; background: rgba(0,0,0,.55); color: #ffd65a;
+    border: 1px solid #d4af37; border-radius: 10px; padding: 5px 10px; font: 700 12px -apple-system, system-ui, sans-serif; letter-spacing: 1.5px; }
   #spin { position: fixed; left: 50%; bottom: calc(30px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: none; z-index: 6;
     background: linear-gradient(180deg, #ffe08a, #d4a12a); color: #2a1a00; border: 0; border-radius: 40px; padding: 16px 44px;
     font: 800 22px -apple-system, system-ui, sans-serif; letter-spacing: 2px; box-shadow: 0 6px 24px rgba(212,161,42,.6); animation: bpulse 1.2s ease-in-out infinite; }
@@ -82,6 +84,7 @@
 <button id="shot">📸 Take photo</button>
 <button id="spin">🎡 SPIN</button>
 <div id="rhint"></div>
+<div id="demo">DEMO · DALME VISION</div>
 <div id="prize"></div>
 <div id="bhint">Make a wish &amp; blow! 🎂<small>Blow on the phone, or tap the screen</small><span id="bbar"><i id="bmeter"></i></span></div>
 <div id="photo"><img id="photoImg" alt="Dalme Vision photo"><p>Press and hold the photo to save it</p>
@@ -362,6 +365,11 @@ const STATIC = q.get('img') === '1', cam = $('#cam'), go = $('#go');
 if (NY) { document.title = 'Dalme Vision - Happy New Year'; $('#gate h1').textContent = 'Happy New Year'; }
 if (LOVE) { document.title = 'Dalme Vision - With Love'; $('#gate h1').textContent = 'With Love'; }
 if (BD) { document.title = 'Dalme Vision - Happy Birthday'; $('#gate h1').textContent = 'Happy Birthday'; }
+// ---------- the bar behind this QR code: bars/<id>.json says if it is active, its plan, logo and prizes
+const BARID = (q.get('bar') || '').replace(/[^a-z0-9_-]/gi, '').toLowerCase();
+const BARP = BARID ? fetch(`./bars/${BARID}.json`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
+let BARCFG = null;
+const planHas = f => !BARID || (BARCFG && (BARCFG.plan || '').includes(f));   // links without a bar are the demo: everything on, with a DEMO badge
 if (RAS) { document.title = 'Dalme Vision - Scratch & Win'; $('#gate h1').textContent = PT ? 'Raspe e Ganhe' : 'Scratch & Win'; }
 if (ROL) { document.title = 'Dalme Vision - Spin & Win'; $('#gate h1').textContent = PT ? 'Gire e Ganhe' : 'Spin & Win'; }
 if (q.get('diag') !== '1') $('#diag').style.display = 'none';
@@ -429,7 +437,15 @@ try {
     if (!GAME) await new Promise((ok, no) => { media.oncanplay = ok; media.onerror = () => no(new Error('video')); media.src = url; media.load(); setTimeout(() => no(new Error('video timeout')), 20000); });
     media.width = media.videoWidth || 2; media.height = media.videoHeight || 2;
   }
-  go.disabled = false; go.textContent = 'Open camera';
+  BARCFG = await BARP;
+  if (BARID && (!BARCFG || BARCFG.active === false || (GAME && !planHas('games')))) {
+    $('#gate h1').textContent = BARCFG && BARCFG.name ? BARCFG.name : 'Dalme Vision';
+    const gp = $('#gate p'); if (gp) gp.textContent = 'This experience is not active right now. Please ask the staff.';
+    go.textContent = 'Not available'; $('#name').style.display = 'none';
+  } else {
+    if (!BARID) $('#demo').style.display = 'block';
+    go.disabled = false; go.textContent = 'Open camera';
+  }
 } catch (e) { console.error(e); fail('Could not load. Check your connection and try again.'); }
 
 // ---------- scene: camera picture + animation in a single canvas
@@ -600,6 +616,29 @@ if (false && LOVE) {   // code-drawn heart, kept for reference; Love now plays l
 }
 
 // ---------- intro sparkle (first ~0.8 s after a fresh scan)
+// ---------- the bar's logo spins first, as a gold coin, then the theme begins (plans with the logo)
+const LOGO_T = 2.3; let coin = null, logoAt = -1;
+BARP.then(cfg => {
+  const src = cfg && cfg.logo && planHas('brand') ? cfg.logo : (!BARID && q.get('logo') ? q.get('logo') : null);
+  if (!src) return;
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
+    let g = x.createRadialGradient(256, 200, 40, 256, 256, 256); g.addColorStop(0, '#fff0b8'); g.addColorStop(0.7, '#d4a12a'); g.addColorStop(1, '#8a5a10');
+    x.beginPath(); x.arc(256, 256, 254, 0, 7); x.fillStyle = g; x.fill();
+    x.beginPath(); x.arc(256, 256, 226, 0, 7); x.fillStyle = cfg && cfg.logoBg || '#16110c'; x.fill();
+    for (let k = 0; k < 36; k++) { const a = k / 36 * 6.283; x.beginPath(); x.arc(256 + Math.cos(a) * 240, 256 + Math.sin(a) * 240, 4, 0, 7); x.fillStyle = '#ffe9a8'; x.fill(); }
+    const sc = Math.min(330 / img.width, 330 / img.height); x.save(); x.beginPath(); x.arc(256, 256, 222, 0, 7); x.clip();
+    x.drawImage(img, 256 - img.width * sc / 2, 256 - img.height * sc / 2, img.width * sc, img.height * sc); x.restore();
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    tex.center.set(0.5, 0.5); tex.rotation = Math.PI / 2;   // the cylinder cap maps the image a quarter turn off
+    const face = new THREE.MeshBasicMaterial({ map: tex, transparent: true }), side = new THREE.MeshStandardMaterial({ color: 0xffd27a, metalness: 1, roughness: 0.25, emissive: 0x6a4a10, emissiveIntensity: 0.6, transparent: true });
+    import('three/addons/environments/RoomEnvironment.js').then(({ RoomEnvironment }) => { side.envMap = new THREE.PMREMGenerator(gl).fromScene(new RoomEnvironment(), 0.03).texture; side.needsUpdate = true; });
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.06, 96), [side, face, face]); m.rotation.x = Math.PI / 2;
+    coin = new THREE.Group(); coin.add(m); coin.position.set(0, CC, 0.25); coin.visible = false; coin.userData.mats = [face, side]; scene3d.add(coin);
+  };
+  img.src = src;
+});
 const INTRO = 0.8, IN = { time: { value: 99 }, o: { value: 0 }, px: { value: 1 } };
 {
   const g = new THREE.BufferGeometry(), N = 26, p = new Float32Array(N * 3), sd = new Float32Array(N);
@@ -813,7 +852,7 @@ const ROL_DEFAULT = { name: 'Dalme Vision', code: 'DV', cooldownHours: 12, prize
   { en: '50% OFF', pt: '50% OFF', icon: '💰', weight: 0, win: true }, { en: '10% OFF', pt: '10% OFF', icon: '⭐', weight: 5.75, win: true },
   { en: 'FREE DESSERT', pt: 'SOBREMESA GRÁTIS', icon: '🍰', weight: 5.75, win: true }, { en: 'TRY AGAIN', pt: 'TENTE DE NOVO', icon: '🍀', weight: 35, win: false }] };
 let ROLCFG = ROL_DEFAULT;
-const BAR = (q.get('bar') || 'demo').replace(/[^a-z0-9_-]/gi, '').toLowerCase(), ROLKEY = (RAS ? 'dv-rasp-' : 'dv-roleta-') + BAR;
+const BAR = BARID || 'demo', ROLKEY = (RAS ? 'dv-rasp-' : 'dv-roleta-') + BAR;
 function rolStore(v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(ROLKEY) || 'null'); if (v === null) localStorage.removeItem(ROLKEY); else localStorage.setItem(ROLKEY, JSON.stringify(v)); } catch (e) { return null; } }
 if (GAME && q.get('reset') === 'dalme') rolStore(null);   // for testing only
 function buildWheel() {
@@ -895,8 +934,7 @@ function rolSpin() {
   $('#spin').style.display = 'none';
 }
 if (ROL) {
-  const b = q.get('bar') ? fetch(`./bars/${BAR}.json`).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
-  b.then(cfg => { if (cfg && Array.isArray(cfg.prizes) && cfg.prizes.length >= 2) ROLCFG = cfg; wheel = buildWheel(); });
+  BARP.then(cfg => { if (cfg && Array.isArray(cfg.prizes) && cfg.prizes.length >= 2) ROLCFG = cfg; wheel = buildWheel(); });
   $('#spin').textContent = RT.spin;
   $('#spin').addEventListener('pointerdown', e => { e.stopPropagation(); rolSpin(); });
   art.visible = false;
@@ -981,8 +1019,7 @@ function revealCard(now) {
   setTimeout(() => showPrize(rec, false), 1000);
 }
 if (RAS) {
-  const b = q.get('bar') ? fetch(`./bars/${BAR}.json`).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
-  b.then(cfg => { if (cfg && Array.isArray(cfg.prizes) && cfg.prizes.length >= 2) ROLCFG = cfg; card = buildCard(); });
+  BARP.then(cfg => { if (cfg && Array.isArray(cfg.prizes) && cfg.prizes.length >= 2) ROLCFG = cfg; card = buildCard(); });
   let down = false;
   addEventListener('pointerdown', e => { if (e.target.closest('button, input, #gate, #photo, #prize')) return; down = scratchAt(e.clientX, e.clientY); holdPose = down; });
   addEventListener('pointermove', e => { if (down) scratchAt(e.clientX, e.clientY); });
@@ -1041,7 +1078,7 @@ function frame(now) {
     if (r && r.ncc > TAKE) {
       pose = r; prev = null; misses = 0; ncc = r.ncc; smoother.reset(); shown = smoother.step(r, dt, tk);
       if ((NY || LOVE) && (!nyStart || now - lostAt > 2000)) nyStart = now;
-      if (now - lostAt > 2000 || introAt < 0) { introAt = now; if (!STATIC) { media.pause(); media.currentTime = 0; } }   // fresh scan: start with the intro sparkle
+      if (now - lostAt > 2000 || introAt < 0) { const lg = coin ? LOGO_T * 1000 : 0; logoAt = coin ? now : -1; introAt = now + lg; if (!STATIC) { media.pause(); media.currentTime = 0; } }   // fresh scan: start with the intro sparkle
       else if (!STATIC && !media.ended && now - introAt > INTRO * 1000) media.play().catch(() => {});
     }
   }
@@ -1052,6 +1089,17 @@ function frame(now) {
   const it = (now - introAt) / 1000, grow = Math.max(0, Math.min(1, (it - INTRO + 0.25) / 0.45));
   if (pose && !STATIC && media.paused && !media.ended && it > INTRO) media.play().catch(() => {});
   IN.time.value = it; IN.o.value = fade;
+  if (coin) {
+    const lt = logoAt < 0 ? -1 : (now - logoAt) / 1000; coin.visible = lt >= 0 && lt < LOGO_T + 0.05 && !!pose;
+    if (coin.visible) {
+      if (!coin.userData.chime || coin.userData.chime !== logoAt) { coin.userData.chime = logoAt; Music.pop(THEME === 'none' ? 'newyear' : THEME); }
+      const k = Math.min(1, lt / 0.55), pop = k >= 1 ? 1 : Math.pow(2, -10 * k) * Math.sin((k * 10 - 0.75) * 2.0944) + 1;
+      const out = 1 - Math.max(0, Math.min(1, (lt - 1.9) / (LOGO_T - 1.9)));
+      coin.scale.setScalar(Math.max(0.001, (0.2 + 0.8 * pop) * (0.3 + 0.7 * out)));
+      coin.rotation.y = (1 - (1 - Math.pow(1 - Math.min(1, lt / 1.6), 3))) * 4 * Math.PI;   // spins twice, slowing to face the guest
+      for (const mt of coin.userData.mats) mt.opacity = fade * out;
+    }
+  }
   if (!BD && !GAME && pose && !STATIC && media.ended && burstAt < introAt) { burstAt = now; Music.pop(THEME); }
   if (RAS && card) {
     card.grp.scale.setScalar(Math.max(0.001, (0.55 + 0.45 * (1 - Math.pow(1 - grow, 3))) * (grow > 0 ? 1 : 0)));
@@ -1173,7 +1221,7 @@ function placeAt(cx, cy) {   // cx, cy in screen pixels
   placeArt(); userScale = 1;
   pose = p0; prev = null; misses = 0; ncc = 1; smoother.reset(); shown = smoother.step(p0, 0.033); tsm = null;
   const now = performance.now();
-  if (introAt < 0) { introAt = now; nyStart = now; if (!STATIC) { media.pause(); media.currentTime = 0; } }   // first tap: intro sparkle, then the art
+  if (introAt < 0) { const lg = coin ? LOGO_T * 1000 : 0; logoAt = coin ? now : -1; introAt = now + lg; nyStart = now + lg; if (!STATIC) { media.pause(); media.currentTime = 0; } }   // first tap: intro sparkle, then the art
   const fx = $('#tapfx'); fx.style.left = cx + 'px'; fx.style.top = cy + 'px';
   fx.animate([{ opacity: 1, transform: 'scale(.4)' }, { opacity: 0, transform: 'scale(2.2)' }], { duration: 600, easing: 'ease-out' });
 }
