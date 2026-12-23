@@ -1,0 +1,63 @@
+{
+  "name": "Dalme Demo Bar",
+  "code": "DV",
+  "cooldownHours": 12,
+  "prizes": [
+    {
+      "en": "FREE DRINK",
+      "pt": "DRINK GRÁTIS",
+      "icon": "🍸",
+      "weight": 7,
+      "win": true
+    },
+    {
+      "en": "10% OFF",
+      "pt": "10% OFF",
+      "icon": "⭐",
+      "weight": 5.75,
+      "win": true
+    },
+    {
+      "en": "FREE SHOT",
+      "pt": "SHOT GRÁTIS",
+      "icon": "🥃",
+      "weight": 5.75,
+      "win": true
+    },
+    {
+      "en": "TRY AGAIN",
+      "pt": "TENTE DE NOVO",
+      "icon": "🍀",
+      "weight": 35,
+      "win": false
+    },
+    {
+      "en": "50% OFF",
+      "pt": "50% OFF",
+      "icon": "💰",
+      "weight": 0,
+      "win": true
+    },
+    {
+      "en": "10% OFF",
+      "pt": "10% OFF",
+      "icon": "⭐",
+      "weight": 5.75,
+      "win": true
+    },
+    {
+      "en": "FREE DESSERT",
+      "pt": "SOBREMESA GRÁTIS",
+      "icon": "🍰",
+      "weight": 5.75,
+      "win": true
+    },
+    {
+      "en": "TRY AGAIN",
+      "pt": "TENTE DE NOVO",
+      "icon": "🍀",
+      "weight": 35,
+      "win": false
+    }
+  ]
+}

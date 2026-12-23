@@ -35,6 +35,18 @@
   #name { width: min(300px, 80vw); box-sizing: border-box; background: #11151c; color: #fff; border: 1px solid #3a3f48; border-radius: 14px;
     padding: 14px 16px; font-size: 17px; text-align: center; outline: none; }
   #name:focus { border-color: #d4af37; }
+  #spin { position: fixed; left: 50%; bottom: calc(30px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: none; z-index: 6;
+    background: linear-gradient(180deg, #ffe08a, #d4a12a); color: #2a1a00; border: 0; border-radius: 40px; padding: 16px 44px;
+    font: 800 22px -apple-system, system-ui, sans-serif; letter-spacing: 2px; box-shadow: 0 6px 24px rgba(212,161,42,.6); animation: bpulse 1.2s ease-in-out infinite; }
+  #prize { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(340px, 90vw); display: none; z-index: 7;
+    background: rgba(12,10,8,.88); color: #fff; border: 2px solid #d4af37; border-radius: 22px; padding: 18px 18px 16px; text-align: center; font-family: -apple-system, system-ui, sans-serif; }
+  #prize .big { font-size: 26px; font-weight: 800; color: #ffd65a; margin: 2px 0 4px; }
+  #prize .sub { font-size: 14px; opacity: .85; }
+  #prize .code { font: 700 22px ui-monospace, Menlo, monospace; letter-spacing: 3px; margin: 10px 0 2px; }
+  #prize .clock { font: 600 15px ui-monospace, Menlo, monospace; color: #9fe39f; }
+  #redeem { margin-top: 12px; width: 100%; border: 0; border-radius: 14px; padding: 13px; font: 700 16px -apple-system, system-ui, sans-serif; color: #fff;
+    background: linear-gradient(90deg, #2f8f4f var(--p, 0%), #444 var(--p, 0%)); }
+  #redeem.done { background: #2f8f4f; }
   #bhint { position: fixed; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: none; z-index: 5;
     background: rgba(0,0,0,.55); color: #fff; border-radius: 18px; padding: 12px 22px; font: 600 19px -apple-system, system-ui, sans-serif; text-align: center;
     pointer-events: none; animation: bpulse 1.4s ease-in-out infinite; }
@@ -64,6 +76,8 @@
 <div id="diag"></div>
 <button id="sound" aria-label="Sound on or off">🔊</button>
 <button id="shot">📸 Take photo</button>
+<button id="spin">🎡 SPIN</button>
+<div id="prize"></div>
 <div id="bhint">Make a wish &amp; blow! 🎂<small>Blow on the phone, or tap the screen</small><span id="bbar"><i id="bmeter"></i></span></div>
 <div id="photo"><img id="photoImg" alt="Dalme Vision photo"><p>Press and hold the photo to save it</p>
   <div class="row"><button id="share">Share</button><button id="close">Back</button></div></div>
@@ -332,6 +346,8 @@ import * as THREE from 'three';
 import { Controller } from 'https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js';
 
 const $ = s => document.querySelector(s), q = new URLSearchParams(location.search);
+const ROL = ['roleta', 'roulette', 'wheel', 'spin'].includes((q.get('tema') || '').toLowerCase());   // Spin & Win prize wheel, all in code
+const PT = (q.get('lang') || '').toLowerCase().startsWith('pt');
 const NY = (q.get('tema') || '').toLowerCase() === 'anonovo';          // New Year: everything drawn in code
 const LOVE = ['amor', 'namorados', 'love'].includes((q.get('tema') || '').toLowerCase());   // Love: 3D heart that opens to "I love you"
 const BD = ['aniversario', 'aniversário', 'birthday', 'bday'].includes((q.get('tema') || '').toLowerCase());   // Birthday: blow out the candles
@@ -339,6 +355,7 @@ const STATIC = q.get('img') === '1', cam = $('#cam'), go = $('#go');
 if (NY) { document.title = 'Dalme Vision - Happy New Year'; $('#gate h1').textContent = 'Happy New Year'; }
 if (LOVE) { document.title = 'Dalme Vision - With Love'; $('#gate h1').textContent = 'With Love'; }
 if (BD) { document.title = 'Dalme Vision - Happy Birthday'; $('#gate h1').textContent = 'Happy Birthday'; }
+if (ROL) { document.title = 'Dalme Vision - Spin & Win'; $('#gate h1').textContent = PT ? 'Gire e Ganhe' : 'Spin & Win'; }
 if (q.get('diag') !== '1') $('#diag').style.display = 'none';
 const fail = m => { $('#err').textContent = m; go.disabled = false; go.textContent = 'Try again'; go.onclick = () => location.reload(); };
 
@@ -389,7 +406,7 @@ const DET = 736, DETH = 752, DETCROP = 512;  // MindAR looks at the central 512 
 let finder, tpl, media, NEWV = false;
 try {
   // v8 video: packed RGB + solid mask, plain .mp4; falls back to the v6 video if it is not on the server yet
-  const v8 = STATIC ? null : await fetch(BD ? './birthday-v3.mp4' : LOVE ? './love-v4.mp4' : NY ? './newyear-v3.mp4' : './christmas-v12.mp4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+  const v8 = STATIC || ROL ? null : await fetch(BD ? './birthday-v3.mp4' : LOVE ? './love-v4.mp4' : NY ? './newyear-v3.mp4' : './christmas-v12.mp4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
   NEWV = !!v8;
   const [mind, art] = await Promise.all([b64(['branca', 'white', 'w'].includes((q.get('ancora') || '').toLowerCase()) ? './ancora-branca.mind.b64' : './ancora-dalme-vision.mind.b64'), v8 ? new Uint8Array(v8) : b64(STATIC ? './test1-image.png.b64' : './christmas-video-alpha.mp4.b64')]);
   finder = new Controller({ inputWidth: DET, inputHeight: DETH, maxTrack: 1 });
@@ -401,8 +418,8 @@ try {
     media = document.createElement('video');
     media.muted = true; media.playsInline = true; media.preload = 'auto';
     media.setAttribute('muted', ''); media.setAttribute('playsinline', '');
-    await new Promise((ok, no) => { media.oncanplay = ok; media.onerror = () => no(new Error('video')); media.src = url; media.load(); setTimeout(() => no(new Error('video timeout')), 20000); });
-    media.width = media.videoWidth; media.height = media.videoHeight;
+    if (!ROL) await new Promise((ok, no) => { media.oncanplay = ok; media.onerror = () => no(new Error('video')); media.src = url; media.load(); setTimeout(() => no(new Error('video timeout')), 20000); });
+    media.width = media.videoWidth || 2; media.height = media.videoHeight || 2;
   }
   go.disabled = false; go.textContent = 'Open camera';
 } catch (e) { console.error(e); fail('Could not load. Check your connection and try again.'); }
@@ -625,6 +642,7 @@ const BU = { time: { value: 99 }, o: { value: 0 }, px: { value: 1 } };
 let burstAt = -1e9;
 {
   const PAL = LOVE ? [[1, .12, .25], [1, .35, .55], [1, .78, .45], [.9, .05, .15], [1, .5, .65]]
+            : ROL ? [[1, .84, .4], [1, .95, .75], [.95, .2, .3], [1, .7, .25], [1, 1, 1]]
             : BD ? [[1, .84, .4], [1, .45, .65], [.55, .78, 1], [1, .95, .85], [.8, .6, 1]]
             : NY ? [[1, .84, .4], [1, .95, .75], [.85, .88, 1], [1, .7, .25], [1, 1, 1]]
                  : [[1, .2, .2], [1, .84, .4], [.3, .9, .4], [1, 1, 1], [1, .6, .2]];
@@ -778,13 +796,110 @@ if (BD) addEventListener('pointerdown', e => {
   if (pose && (STATIC || media.currentTime > LIGHT_AT + 0.4)) doBlow(performance.now());
 });
 
+// ---------- Spin & Win: a 3D prize wheel in the bubble; the result is drawn by weight before the wheel spins
+let wheel = null, spinState = null;
+const ROLB = { time: { value: 0 }, o: { value: 0 }, px: { value: 1 } };
+const ROL_DEFAULT = { name: 'Dalme Vision', code: 'DV', cooldownHours: 12, prizes: [
+  { en: 'FREE DRINK', pt: 'DRINK GRÁTIS', icon: '🍸', weight: 7, win: true }, { en: '10% OFF', pt: '10% OFF', icon: '⭐', weight: 5.75, win: true },
+  { en: 'FREE SHOT', pt: 'SHOT GRÁTIS', icon: '🥃', weight: 5.75, win: true }, { en: 'TRY AGAIN', pt: 'TENTE DE NOVO', icon: '🍀', weight: 35, win: false },
+  { en: '50% OFF', pt: '50% OFF', icon: '💰', weight: 0, win: true }, { en: '10% OFF', pt: '10% OFF', icon: '⭐', weight: 5.75, win: true },
+  { en: 'FREE DESSERT', pt: 'SOBREMESA GRÁTIS', icon: '🍰', weight: 5.75, win: true }, { en: 'TRY AGAIN', pt: 'TENTE DE NOVO', icon: '🍀', weight: 35, win: false }] };
+let ROLCFG = ROL_DEFAULT;
+const BAR = (q.get('bar') || 'demo').replace(/[^a-z0-9_-]/gi, '').toLowerCase(), ROLKEY = 'dv-roleta-' + BAR;
+function rolStore(v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(ROLKEY) || 'null'); if (v === null) localStorage.removeItem(ROLKEY); else localStorage.setItem(ROLKEY, JSON.stringify(v)); } catch (e) { return null; } }
+if (ROL && q.get('reset') === 'dalme') rolStore(null);   // for testing only
+function buildWheel() {
+  const P = ROLCFG.prizes, N = P.length, seg = 2 * Math.PI / N;
+  const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'), R = 500;
+  const fills = [['#c21a3a', '#7a0c20'], ['#fff4d6', '#e9d3a0'], ['#2a2220', '#0d0a09'], ['#f2c14e', '#b8821e']], ink = ['#fff', '#7a0c20', '#ffd65a', '#3a1d00'];
+  x.translate(512, 512);
+  for (let i = 0; i < N; i++) {   // segment i is centred at the top when the wheel angle is i * seg
+    const a0 = -Math.PI / 2 + (i - 0.5) * seg, a1 = a0 + seg, k = i % 4, g = x.createRadialGradient(0, 0, 60, 0, 0, R);
+    g.addColorStop(0, fills[k][0]); g.addColorStop(1, fills[k][1]);
+    x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R, a0, a1); x.closePath(); x.fillStyle = g; x.fill();
+    x.lineWidth = 6; x.strokeStyle = '#e8c15a'; x.stroke();
+    x.save(); x.rotate(-Math.PI / 2 + i * seg); x.textAlign = 'right'; x.textBaseline = 'middle';
+    const label = (PT ? P[i].pt : P[i].en) || P[i].en; let fs = 54;
+    x.font = `900 ${fs}px -apple-system, "Helvetica Neue", Arial, sans-serif`; while (x.measureText(label).width > 300 && fs > 26) x.font = `900 ${fs -= 2}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.fillText(label, 452 + 3, 3); x.fillStyle = ink[k]; x.fillText(label, 452, 0);
+    x.font = '64px "Apple Color Emoji", "Noto Color Emoji", sans-serif'; x.textAlign = 'center'; x.fillText(P[i].icon || '', 120, 0);
+    x.restore();
+  }
+  x.beginPath(); x.arc(0, 0, R, 0, 2 * Math.PI); x.lineWidth = 18; x.strokeStyle = '#d4a12a'; x.stroke();
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const pm = new THREE.PMREMGenerator(gl);
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffd27a, metalness: 1, roughness: 0.25, envMapIntensity: 1.4, emissive: 0x5a3a08, emissiveIntensity: 0.5 });
+  import('three/addons/environments/RoomEnvironment.js').then(({ RoomEnvironment }) => { gold.envMap = pm.fromScene(new RoomEnvironment(), 0.03).texture; gold.needsUpdate = true; });
+  const g = new THREE.Group();
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.05, 96), [gold, new THREE.MeshBasicMaterial({ map: tex }), gold]);
+  disc.rotation.x = Math.PI / 2;   // the textured cap faces the camera
+  const spinner = new THREE.Group(); spinner.add(disc); g.add(spinner);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.73, 0.04, 16, 96), gold); g.add(rim);
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(0.1, 32, 16), gold); hub.scale.z = 0.5; hub.position.z = 0.04; g.add(hub);
+  const ptr = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.17, 24), new THREE.MeshStandardMaterial({ color: 0xd11a3a, metalness: 0.4, roughness: 0.3, emissive: 0x3a0008 }));
+  ptr.rotation.z = Math.PI; ptr.position.set(0, 0.76, 0.06); g.add(ptr);
+  const NB = 28, bg = new THREE.BufferGeometry(), bp = new Float32Array(NB * 3), bs = new Float32Array(NB);
+  for (let i = 0; i < NB; i++) { const a = i / NB * 2 * Math.PI; bp.set([Math.cos(a) * 0.73, Math.sin(a) * 0.73, 0.045], i * 3); bs[i] = i; }
+  bg.setAttribute('position', new THREE.BufferAttribute(bp, 3)); bg.setAttribute('seed', new THREE.BufferAttribute(bs, 1));
+  const bulbs = new THREE.Points(bg, new THREE.ShaderMaterial({ uniforms: ROLB, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float seed; uniform float time, px; varying float L; void main(){ float chase = fract(seed / 4.0 - time * 1.6); L = 0.35 + 0.65 * smoothstep(0.75, 1.0, chase);
+      vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = px * 0.07 / -mv.z; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float o; varying float L; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float v = pow(max(0.0, 1.0 - r), 2.0) + max(0.0, 1.0 - r * 3.0);
+      gl_FragColor = vec4(vec3(1.0, 0.85, 0.5) * v * L * o, 1.0); }` }));
+  bulbs.frustumCulled = false; bulbs.renderOrder = 6; g.add(bulbs);
+  g.position.set(0, CC, 0.15); g.rotation.x = -0.12; g.userData = { spinner, ptr, seg, N, ang: 0 };
+  scene3d.add(g); return g;
+}
+function rolPick() { const P = ROLCFG.prizes, tot = P.reduce((s, p) => s + (p.weight || 0), 0); let r = Math.random() * tot;
+  for (let i = 0; i < P.length; i++) { r -= P[i].weight || 0; if (r < 0) return i; } return P.length - 1; }
+function rolCode() { const d = new Date(), A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < 3; i++) r += A[Math.floor(Math.random() * A.length)];
+  return `${(ROLCFG.code || 'DV').toUpperCase()}-${String(d.getDate()).padStart(2, '0')}${String(d.getMonth() + 1).padStart(2, '0')}-${r}`; }
+const RT = PT ? { spin: '🎡 GIRAR', won: 'VOCÊ GANHOU!', lost: 'Não foi dessa vez!', again: 'Tente de novo na próxima visita 🍀', show: 'Mostre esta tela ao garçom', hold: 'Garçom: segure para resgatar', done: 'RESGATADO ✓', played: 'Você já jogou hoje' }
+  : { spin: '🎡 SPIN', won: 'YOU WON!', lost: 'Not this time!', again: 'Try again on your next visit 🍀', show: 'Show this screen to your waiter', hold: 'Waiter: hold to redeem', done: 'REDEEMED ✓', played: 'You already played today' };
+let clockTimer = 0;
+function showPrize(rec, already) {
+  const p = ROLCFG.prizes[rec.i], el = $('#prize'), label = (PT ? p.pt : p.en) || p.en;
+  if (!p.win) el.innerHTML = `<div class="big">${RT.lost}</div><div class="sub">${already ? RT.played + ' · ' : ''}${RT.again}</div>`;
+  else el.innerHTML = `<div class="sub">${already ? RT.played : ''}</div><div style="font-size:40px">${p.icon || '🎉'}</div><div class="big">${RT.won}</div>
+    <div class="big" style="color:#fff">${label}</div><div class="code">${rec.code}</div><div class="clock" id="pclock"></div>
+    <div class="sub" style="margin-top:6px">${RT.show}</div><button id="redeem">${RT.hold}</button>`;
+  el.style.display = 'block'; $('#spin').style.display = 'none';
+  clearInterval(clockTimer);
+  if (p.win) {
+    const tick = () => { const c = $('#pclock'); if (c) c.textContent = new Date().toLocaleString(PT ? 'pt-BR' : 'en-US', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }); };
+    tick(); clockTimer = setInterval(tick, 250);
+    const b = $('#redeem'); if (rec.red) { b.classList.add('done'); b.textContent = RT.done + ' ' + new Date(rec.red).toLocaleTimeString(PT ? 'pt-BR' : 'en-US', { hour: '2-digit', minute: '2-digit' }); return; }
+    let h = 0, t0 = 0; const stop = () => { cancelAnimationFrame(h); b.style.setProperty('--p', '0%'); };
+    const step = () => { const k = Math.min(1, (performance.now() - t0) / 2000); b.style.setProperty('--p', (k * 100) + '%');
+      if (k < 1) h = requestAnimationFrame(step); else { rec.red = Date.now(); rolStore(rec); b.classList.add('done'); b.textContent = RT.done; Music.pop('newyear'); } };
+    b.addEventListener('pointerdown', e => { e.stopPropagation(); if (rec.red) return; t0 = performance.now(); step(); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { if (!rec.red) stop(); }));
+  }
+}
+function rolSpin() {
+  if (!wheel || spinState) return;
+  const prev = rolStore(), cd = (ROLCFG.cooldownHours || 12) * 3600e3;
+  if (prev && Date.now() - prev.t < cd && prev.i < ROLCFG.prizes.length) { showPrize(prev, true); return; }
+  const i = rolPick(), u = wheel.userData, start = u.ang, base = start - (start % (2 * Math.PI));
+  const jitter = (Math.random() - 0.5) * u.seg * 0.6, target = base + 6 * 2 * Math.PI + i * u.seg + Math.PI / 2 + jitter;   // slice i under the arrow
+  spinState = { i, start, target, t0: performance.now(), dur: q.get('fast') ? 1500 : 5600, last: Math.floor((start + u.seg / 2) / u.seg) };
+  $('#spin').style.display = 'none';
+}
+if (ROL) {
+  const b = q.get('bar') ? fetch(`./bars/${BAR}.json`).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
+  b.then(cfg => { if (cfg && Array.isArray(cfg.prizes) && cfg.prizes.length >= 2) ROLCFG = cfg; wheel = buildWheel(); });
+  $('#spin').textContent = RT.spin;
+  $('#spin').addEventListener('pointerdown', e => { e.stopPropagation(); rolSpin(); });
+  art.visible = false;
+}
+
 let VW = 0, VH = 0, F = 1, tk, smoother;
 function layout() {
   const w = innerWidth, h = innerHeight; gl.setSize(w, h, false);
   if (!VW) return;
   const s = Math.max(w / VW, h / VH), vw = w / s, vh = h / s;      // visible part of the camera picture
   bgMat.uniforms.k.value.set(vw / VW, vh / VH);
-  eye.fov = 2 * Math.atan(vh / 2 / F) * 180 / Math.PI; spMat.uniforms.px.value = FW.px.value = LV.px.value = IN.px.value = BU.px.value = RG.px.value = SM.px.value = h * gl.getPixelRatio() / (2 * Math.tan(eye.fov * Math.PI / 360)); eye.aspect = w / h; eye.updateProjectionMatrix();
+  eye.fov = 2 * Math.atan(vh / 2 / F) * 180 / Math.PI; spMat.uniforms.px.value = FW.px.value = LV.px.value = IN.px.value = BU.px.value = RG.px.value = SM.px.value = ROLB.px.value = h * gl.getPixelRatio() / (2 * Math.tan(eye.fov * Math.PI / 360)); eye.aspect = w / h; eye.updateProjectionMatrix();
 }
 addEventListener('resize', layout);
 function setup() {
@@ -839,7 +954,23 @@ function frame(now) {
   const it = (now - introAt) / 1000, grow = Math.max(0, Math.min(1, (it - INTRO + 0.25) / 0.45));
   if (pose && !STATIC && media.paused && !media.ended && it > INTRO) media.play().catch(() => {});
   IN.time.value = it; IN.o.value = fade;
-  if (!BD && pose && !STATIC && media.ended && burstAt < introAt) { burstAt = now; Music.pop(THEME); }
+  if (!BD && !ROL && pose && !STATIC && media.ended && burstAt < introAt) { burstAt = now; Music.pop(THEME); }
+  if (ROL && wheel) {
+    const u = wheel.userData; wheel.scale.setScalar(Math.max(0.001, 0.92 * (0.55 + 0.45 * (1 - Math.pow(1 - grow, 3))) * (grow > 0 ? 1 : 0)));
+    ROLB.time.value = now / 1000 * (spinState ? 2.5 : 1); ROLB.o.value = fade * grow;
+    if (spinState) {
+      const k = Math.min(1, (now - spinState.t0) / spinState.dur), e = 1 - Math.pow(1 - k, 4);
+      u.ang = spinState.start + (spinState.target - spinState.start) * e;
+      const idx = Math.floor((u.ang + u.seg / 2) / u.seg);
+      if (idx !== spinState.last) { spinState.last = idx; Music.tick(); u.ptr.rotation.x = 0; u.kick = now; }
+      if (k >= 1) { const rec = { t: Date.now(), i: spinState.i, code: rolCode(), red: 0 }; rolStore(rec); spinState = null;
+        if (ROLCFG.prizes[rec.i].win) { burstAt = now; Music.pop('newyear'); } else Music.lose();
+        setTimeout(() => showPrize(rec, false), 600); }
+    }
+    u.spinner.rotation.z = u.ang;
+    const kk = u.kick ? Math.max(0, 1 - (now - u.kick) / 140) : 0; u.ptr.rotation.z = Math.PI - 0.35 * kk;
+    $('#spin').style.display = pose && grow >= 1 && !spinState && $('#prize').style.display !== 'block' ? 'block' : 'none';
+  }
   if (BD) {
     const vt = STATIC ? 99 : media.currentTime, T = now / 1000, lit = vt > LIGHT_AT && blowAt < 0;
     if (lit && pose && micBlow(dt)) doBlow(now);
@@ -1085,6 +1216,12 @@ const Music = (() => {
       out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(0, ac.currentTime, 0.25);
       const g = out; setTimeout(() => { if (!on) { try { g.disconnect(); } catch (e) {} out = ac.createGain(); out.gain.value = 0; const comp = ac.createDynamicsCompressor(); out.connect(comp); comp.connect(ac.destination); } }, 900);
     },
+    tick() { if (!ac || muted) return; const t = ac.currentTime, b = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.02), ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 2600; g.gain.value = 0.6;
+      s.connect(f); f.connect(g); g.connect(ac.destination); s.start(t); },
+    lose() { if (!ac || muted) return; const t = ac.currentTime; [[392, 0], [311, 0.22]].forEach(([fq, d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = fq;
+      o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(0.18, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.5); o.start(t + d); o.stop(t + d + 0.55); }); },
     pop(theme) {   // a soft pop, then a sparkle of chimes
       if (!ac || muted) return; ac.resume(); const t = ac.currentTime + 0.02, dst = ac.createGain(); dst.gain.value = 0.9; dst.connect(ac.destination);
       const len = Math.floor(ac.sampleRate * 0.5), b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
@@ -1101,13 +1238,14 @@ const Music = (() => {
   };
 })();
 window.DALME_MUSIC = Music;
-const THEME = BD ? 'birthday' : NY ? 'newyear' : LOVE ? 'love' : 'christmas';
-setInterval(() => { if (BD && (blowAt < 0 || performance.now() - blowAt < (CELEBRATE + 0.3) * 1000)) return Music.stop(); if (STATIC && !NY && !LOVE) return; if (pose && fade > 0) Music.start(THEME); else if (!pose && fade === 0) Music.stop(); }, 150);
+const THEME = ROL ? 'none' : BD ? 'birthday' : NY ? 'newyear' : LOVE ? 'love' : 'christmas';
+setInterval(() => { if (ROL) return; if (BD && (blowAt < 0 || performance.now() - blowAt < (CELEBRATE + 0.3) * 1000)) return Music.stop(); if (STATIC && !NY && !LOVE) return; if (pose && fade > 0) Music.start(THEME); else if (!pose && fade === 0) Music.stop(); }, 150);
 $('#sound').onclick = () => { const m = Music.toggle(THEME); $('#sound').textContent = m ? '🔇' : '🔊'; };
 
 // ---------- photo of the final frame (Santa frozen on "Merry Christmas")
 let photoFile = null;
-setInterval(() => { $('#shot').style.display = pose && (STATIC || (BD ? blowAt > 0 && performance.now() - blowAt > (CELEBRATE + 1.8) * 1000 : media.ended)) && $('#photo').style.display !== 'flex' ? 'block' : 'none'; }, 200);
+setInterval(() => { if (ROL) $('#shot').style.bottom = $('#prize').style.display === 'block' ? ($('#prize').offsetHeight + 30) + 'px' : '';
+  $('#shot').style.display = pose && (STATIC || (ROL ? $('#prize').style.display === 'block' : BD ? blowAt > 0 && performance.now() - blowAt > (CELEBRATE + 1.8) * 1000 : media.ended)) && $('#photo').style.display !== 'flex' ? 'block' : 'none'; }, 200);
 $('#shot').onclick = () => {
   const url = $('#view').toDataURL('image/jpeg', 0.92), bin = atob(url.split(',')[1]), b = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
