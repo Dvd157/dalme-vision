@@ -105,7 +105,7 @@
     <div class="wrap">
       <div class="eyebrow">Prize games</div>
       <h2>Your prizes</h2>
-      <p class="muted">These are the prizes on your scratch card (and on your prize wheel, if your plan has it), and how often each comes up. Each phone can play once every <span id="cool">12</span> hours.</p>
+      <p class="muted">These are the prizes on your prize wheel and scratch card, and how often each comes up. Each phone can play once every <span id="cool">12</span> hours.</p>
       <table><thead><tr><th>Prize</th><th>Chance</th></tr></thead><tbody id="ptable"></tbody></table>
       <p class="muted" style="margin-top:14px">Want to change a prize or its chance? Email us and we update it — your QR codes stay the same.</p>
     </div>
@@ -137,9 +137,9 @@
   const hash = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
   if (!cfg || !cfg.keyHash || (await hash(key)) !== cfg.keyHash) return lock('This link is not valid. Please use the link from your email.');
   document.getElementById('main').style.display = 'block';
-  const plan = cfg.plan || 'themes', brand = plan.includes('brand'), games = plan.includes('games');
+  const plan = cfg.plan || 'themes', brand = plan.includes('brand');
   document.getElementById('barname').textContent = cfg.name || 'Your venue';
-  const planName = games ? 'Logo + Prize Wheel' : brand ? 'Experiences + Your Logo' : 'Experiences';
+  const planName = brand ? 'Experiences + Your Logo' : 'Experiences';
   document.getElementById('badges').innerHTML = `<span class="badge">${planName.toUpperCase()}</span>` + (cfg.active === false ? '<span class="badge off">NOT ACTIVE</span>' : '<span class="badge">ACTIVE</span>');
   // every plan has the scratch card, so the redeem guide and the prize table always show
 
@@ -147,7 +147,7 @@
     { t: 'aniversario', en: 'Happy Birthday', pt: 'Feliz Aniversário', note: 'Blow out the candles' },
     { t: 'amor', en: 'I Love You', pt: 'Eu Te Amo', note: 'Couples & dates' },
     { t: 'raspadinha', en: 'Scratch & Win', pt: 'Raspe e Ganhe', note: 'Scratch card' },
-    ...(games ? [{ t: 'roleta', en: 'Spin & Win', pt: 'Gire e Ganhe', note: 'Prize wheel' }] : []),
+    { t: 'roleta', en: 'Spin & Win', pt: 'Gire e Ganhe', note: 'Prize wheel' },
     { t: 'natal', en: 'Merry Christmas', pt: 'Feliz Natal', note: 'Seasonal · Dec' },
     { t: 'anonovo', en: 'Happy New Year', pt: 'Feliz Ano Novo', note: 'Seasonal · Dec/Jan' }
   ];

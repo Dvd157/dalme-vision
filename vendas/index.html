@@ -71,7 +71,7 @@
   .duo{display:grid;gap:16px;grid-template-columns:1fr 1fr;max-width:460px;margin:0 auto}
   .duo img{border-radius:16px;border:1px solid var(--line)}
   .plans{display:grid;gap:18px;margin-top:30px}
-  @media(min-width:900px){.plans{grid-template-columns:repeat(3,1fr)}}
+  @media(min-width:760px){.plans{grid-template-columns:repeat(2,1fr);max-width:820px;margin-left:auto;margin-right:auto}}
   .plan{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px;display:flex;flex-direction:column}
   .plan.featured{border-color:var(--gold);box-shadow:0 18px 44px rgba(0,0,0,.45);position:relative}
   .plan .badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(180deg,var(--gold2),var(--gold));color:#171106;font-size:12px;font-weight:800;letter-spacing:.1em;border-radius:999px;padding:5px 14px;white-space:nowrap}
@@ -206,7 +206,7 @@ Square 1:1, 6–12 s loop, filmed on a real drink"></figure><div class="meta"><b
         <li><b>Your odds:</b> show “50% OFF” on the wheel and decide it never comes up. The result is decided before the wheel spins.</li>
         <li><b>Easy to redeem:</b> the winner shows a screen with a code and a live clock; the waiter holds a button to mark it redeemed.</li>
         <li><b>One play per phone</b> every 12 hours.</li>
-        <li><b>Scratch &amp; Win comes with every plan.</b> The Spin &amp; Win prize wheel is on the US$43 plan.</li>
+        <li><b>Both games come with every plan</b> — the wheel and the scratch card, from US$23/month.</li>
       </ul>
       <p class="note" style="margin-top:14px">Prizes are free gifts from your venue — no betting, no money. Each venue is responsible for following the promotion rules of its country.</p>
     </div>
@@ -238,7 +238,8 @@ Square 1:1, 6–12 s loop, filmed on a real drink"></figure><div class="meta"><b
         <div class="price">US$23<small>/month</small></div>
         <ul>
           <li>Birthday, I Love You and every seasonal experience</li>
-          <li>Scratch &amp; Win scratch card with your prizes</li>
+          <li>Spin &amp; Win prize wheel and Scratch &amp; Win card</li>
+          <li>Your prizes and your odds, waiter redeem screen</li>
           <li>New experiences every month</li>
           <li>Guest name in gold, photo button</li>
           <li>Your QR codes, ready to print</li>
@@ -246,7 +247,8 @@ Square 1:1, 6–12 s loop, filmed on a real drink"></figure><div class="meta"><b
         </ul>
         <a class="btn ghost" data-plan="experiences" href="#">Subscribe</a>
       </div>
-      <div class="plan">
+      <div class="plan featured">
+        <div class="badge">MOST POPULAR</div>
         <h3>Experiences + Your Logo</h3>
         <div class="price">US$33<small>/month</small></div>
         <ul>
@@ -255,19 +257,7 @@ Square 1:1, 6–12 s loop, filmed on a real drink"></figure><div class="meta"><b
           <li>Your brand in every guest video</li>
           <li>Setup by our team</li>
         </ul>
-        <a class="btn ghost" data-plan="brand" href="#">Subscribe</a>
-      </div>
-      <div class="plan featured">
-        <div class="badge">MOST COMPLETE</div>
-        <h3>Logo + Prize Wheel</h3>
-        <div class="price">US$43<small>/month</small></div>
-        <ul>
-          <li>Everything in Experiences + Your Logo</li>
-          <li>Spin &amp; Win 3D prize wheel</li>
-          <li>Your prizes and your odds on the wheel</li>
-          <li>Waiter redeem screen</li>
-        </ul>
-        <a class="btn" data-plan="games" href="#">Subscribe</a>
+        <a class="btn" data-plan="brand" href="#">Subscribe</a>
       </div>
     </div>
     <div class="kit">
@@ -286,8 +276,8 @@ Square 1:1, 6–12 s loop, filmed on a real drink"></figure><div class="meta"><b
     <details><summary>Does the guest need to download an app?</summary><p>No. They scan the QR code with the phone camera, the experience opens in the browser, and they tap the bubble on the drink.</p></details>
     <details><summary>Do I need to stick anything on the glass?</summary><p>No. The guest simply taps the center of the bubble. Nothing goes on the glass, and any glass works.</p></details>
     <details><summary>Does it work on iPhone and Android?</summary><p>Yes — in Safari on iPhone and Chrome on Android, with the phone's normal camera.</p></details>
-    <details><summary>How do the prize games work?</summary><p>You tell us your prizes and how often each one should come up. The guest spins the wheel or scratches the card; winners show a screen with a code and a live clock, and the waiter holds a button to redeem it. Each phone can play once every 12 hours. The scratch card comes with every plan; the prize wheel is on the US$43 plan.</p></details>
-    <details><summary>How do I get my logo in?</summary><p>On the logo plans, reply to your welcome email with your logo — a PNG with a transparent background is best — and we set it up for you.</p></details>
+    <details><summary>How do the prize games work?</summary><p>You tell us your prizes and how often each one should come up. The guest spins the wheel or scratches the card; winners show a screen with a code and a live clock, and the waiter holds a button to redeem it. Each phone can play once every 12 hours. Both games are included in every plan.</p></details>
+    <details><summary>How do I get my logo in?</summary><p>On the US$33 plan, reply to your welcome email with your logo — a PNG with a transparent background is best — and we set it up for you.</p></details>
     <details><summary>What do I need to print?</summary><p>Only the QR codes, from your members area. Put them on the menu, table or counter.</p></details>
     <details><summary>Can I cancel?</summary><p>Yes, anytime. Your QR codes stop working at the end of the paid period.</p></details>
   </div>
@@ -296,7 +286,7 @@ Square 1:1, 6–12 s loop, filmed on a real drink"></figure><div class="meta"><b
 <section class="final">
   <div class="wrap">
     <h2>Ready for guests to <em>film your drinks?</em></h2>
-    <p class="lead" style="margin:0 auto 26px">Start from US$23/month with the experiences and the scratch card, add your spinning logo, or go all in with the prize wheel.</p>
+    <p class="lead" style="margin:0 auto 26px">Everything — experiences, the prize wheel and the scratch card — from US$23/month. Add your spinning logo for US$33/month.</p>
     <a class="btn" href="#pricing">See plans</a>
   </div>
 </section>
@@ -310,10 +300,9 @@ Square 1:1, 6–12 s loop, filmed on a real drink"></figure><div class="meta"><b
   const CHECKOUT = {
     experiences: '',   // e.g. 'https://www.paypal.com/webapps/billing/plans/subscribe?plan_id=...'
     brand: '',
-    games: '',
     kit: ''
   };
-  const NAMES = { experiences: 'Experiences (US$23/month)', brand: 'Experiences + Your Logo (US$33/month)', games: 'Logo + Prize Wheel (US$43/month)', kit: 'Bubble kit + subscription' };
+  const NAMES = { experiences: 'Experiences (US$23/month)', brand: 'Experiences + Your Logo (US$33/month)', kit: 'Bubble kit + subscription' };
   document.querySelectorAll('[data-plan]').forEach(a => {
     const p = a.dataset.plan;
     a.href = CHECKOUT[p] || 'mailto:dalmeshop@outlook.com?subject=' + encodeURIComponent('Dalme Vision — ' + NAMES[p]) +

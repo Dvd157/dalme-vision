@@ -438,7 +438,7 @@ try {
     media.width = media.videoWidth || 2; media.height = media.videoHeight || 2;
   }
   BARCFG = await BARP;
-  if (BARID && (!BARCFG || BARCFG.active === false || (ROL && !planHas('games')))) {   // Scratch & Win is on every plan; Spin & Win needs the games plan
+  if (BARID && (!BARCFG || BARCFG.active === false)) {   // both prize games are on every plan; the logo needs the brand plan
     $('#gate h1').textContent = BARCFG && BARCFG.name ? BARCFG.name : 'Dalme Vision';
     document.body.dataset.off = '1'; const gp = $('#gate p'); if (gp) gp.textContent = 'This experience is not active right now. Please ask the staff.';
     go.textContent = 'Not available'; $('#name').style.display = 'none';
