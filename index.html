@@ -922,30 +922,30 @@ function buildCard() {
   for (let k = 0; k < 56; k++) { const a = Math.random() * 6.283, r = 300 + Math.random() * 170; x.fillStyle = `rgba(255,215,120,${0.15 + 0.35 * Math.random()})`;
     x.beginPath(); x.arc(C + Math.cos(a) * r, C + Math.sin(a) * r, 2 + Math.random() * 4, 0, 7); x.fill(); }
   for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283; x.fillStyle = '#ffd65a'; x.beginPath(); x.arc(C + Math.cos(a) * 493, C + Math.sin(a) * 493, 7, 0, 7); x.fill(); }
-  arcText(x, PT ? 'RASPE E GANHE' : 'SCRATCH & WIN', 400, -Math.PI / 2, 70, '#ffd65a', false);
-  arcText(x, (ROLCFG.name || 'Dalme Vision').toUpperCase(), 412, Math.PI / 2, 36, 'rgba(255,240,200,.85)', true);
-  const WR = 290;   // the round prize window
+  arcText(x, PT ? 'RASPE E GANHE' : 'SCRATCH & WIN', 428, -Math.PI / 2, 56, '#ffd65a', false);
+  arcText(x, (ROLCFG.name || 'Dalme Vision').toUpperCase(), 436, Math.PI / 2, 30, 'rgba(255,240,200,.85)', true);
+  const WR = 385;   // the round prize window: most of the medal is scratchable
   disc(x, WR); x.fillStyle = '#fff6dc'; x.fill(); x.lineWidth = 8; x.strokeStyle = '#d4a12a'; x.stroke();
   x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.font = '120px "Apple Color Emoji", "Noto Color Emoji", sans-serif'; x.fillText(P.icon || (P.win ? '🎉' : '🍀'), C, C - 70);
-  const label = (PT ? P.pt : P.en) || P.en; let fs = 78; x.font = `900 ${fs}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+  x.font = '170px "Apple Color Emoji", "Noto Color Emoji", sans-serif'; x.fillText(P.icon || (P.win ? '🎉' : '🍀'), C, C - 95);
+  const label = (PT ? P.pt : P.en) || P.en; let fs = 104; x.font = `900 ${fs}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
   while (x.measureText(label).width > 2 * WR - 90 && fs > 36) x.font = `900 ${fs -= 4}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
-  x.fillStyle = P.win ? '#a3122a' : '#5a4a3a'; x.fillText(label, C, C + 80);
+  x.fillStyle = P.win ? '#a3122a' : '#5a4a3a'; x.fillText(label, C, C + 110);
   const base = new THREE.CanvasTexture(c); base.colorSpace = THREE.SRGBColorSpace; base.anisotropy = 8;
   const sc = document.createElement('canvas'); sc.width = W; sc.height = H; const sx = sc.getContext('2d');
   g = sx.createLinearGradient(C - WR, C - WR, C + WR, C + WR); g.addColorStop(0, '#eef0f2'); g.addColorStop(0.5, '#a7adb3'); g.addColorStop(1, '#dfe3e6');
   disc(sx, WR + 2); sx.fillStyle = g; sx.fill();
   sx.save(); disc(sx, WR); sx.clip();
   for (let k = 0; k < 3000; k++) { sx.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '90,95,100'},${0.15 * Math.random()})`; sx.fillRect(C - WR + Math.random() * 2 * WR, C - WR + Math.random() * 2 * WR, 2, 2); }
-  sx.textAlign = 'center'; sx.textBaseline = 'middle'; sx.fillStyle = 'rgba(80,85,92,.55)'; sx.font = '900 60px -apple-system, "Helvetica Neue", Arial, sans-serif';
-  sx.fillText(PT ? '✦ RASPE ✦' : '✦ SCRATCH ✦', C, C - 30); sx.font = '700 40px -apple-system, "Helvetica Neue", Arial, sans-serif'; sx.fillText(PT ? 'AQUI' : 'HERE', C, C + 40);
+  sx.textAlign = 'center'; sx.textBaseline = 'middle'; sx.fillStyle = 'rgba(80,85,92,.55)'; sx.font = '900 84px -apple-system, "Helvetica Neue", Arial, sans-serif';
+  sx.fillText(PT ? '✦ RASPE ✦' : '✦ SCRATCH ✦', C, C - 40); sx.font = '700 56px -apple-system, "Helvetica Neue", Arial, sans-serif'; sx.fillText(PT ? 'AQUI' : 'HERE', C, C + 50);
   sx.restore();
   const silver = new THREE.CanvasTexture(sc); silver.colorSpace = THREE.SRGBColorSpace;
   const MW = 256, MH = 256, mc = document.createElement('canvas'); mc.width = MW; mc.height = MH; const mx = mc.getContext('2d', { willReadFrequently: true });
   mx.fillStyle = '#000'; mx.fillRect(0, 0, MW, MH); if (already) { mx.fillStyle = '#fff'; mx.fillRect(0, 0, MW, MH); }
   const mask = new THREE.CanvasTexture(mc);
   const wx = C - WR, wy = C - WR, ww = 2 * WR, wh = 2 * WR;
-  const grp = new THREE.Group(), w3 = 1.45, h3 = w3 * H / W;
+  const grp = new THREE.Group(), w3 = 2.1, h3 = w3 * H / W;
   const back = new THREE.Mesh(new THREE.PlaneGeometry(w3, h3), new THREE.MeshBasicMaterial({ map: base, transparent: true }));
   const top = new THREE.Mesh(new THREE.PlaneGeometry(w3, h3), new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
     uniforms: { s: { value: silver }, m: { value: mask }, o: { value: 1 } },
@@ -963,15 +963,15 @@ function scratchAt(cx, cy) {
   ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); ray.setFromCamera(ndc, eye);
   const hit = ray.intersectObject(card.top, false)[0]; if (!hit) { card.last = null; return false; }
   const u = hit.uv.x * card.MW, v = (1 - hit.uv.y) * card.MH, m = card.mx;
-  m.strokeStyle = m.fillStyle = '#fff'; m.lineWidth = 26; m.lineCap = 'round';
-  m.beginPath(); if (card.last) { m.moveTo(card.last[0], card.last[1]); m.lineTo(u, v); m.stroke(); } else { m.arc(u, v, 13, 0, 7); m.fill(); }
+  m.strokeStyle = m.fillStyle = '#fff'; m.lineWidth = 36; m.lineCap = 'round';
+  m.beginPath(); if (card.last) { m.moveTo(card.last[0], card.last[1]); m.lineTo(u, v); m.stroke(); } else { m.arc(u, v, 18, 0, 7); m.fill(); }
   card.last = [u, v]; card.mask.needsUpdate = true;
   const now = performance.now(); if (!card.snd || now - card.snd > 70) { card.snd = now; Music.scratch(); }
   if (!card.chk || now - card.chk > 250) { card.chk = now;   // how much of the prize window is uncovered
     const w = card.win, X0 = Math.floor(w.x0 * card.MW), Y0 = Math.floor(w.y0 * card.MH), X1 = Math.ceil(w.x1 * card.MW), Y1 = Math.ceil(w.y1 * card.MH);
     const ww = X1 - X0, hh = Y1 - Y0, d = m.getImageData(X0, Y0, ww, hh).data; let n = 0, tot = 0;
     for (let yy = 0; yy < hh; yy += 2) for (let xx = 0; xx < ww; xx += 2) { const dx = (xx - ww / 2) / (ww / 2), dy = (yy - hh / 2) / (hh / 2); if (dx * dx + dy * dy > 0.92) continue; tot++; if (d[(yy * ww + xx) * 4] > 128) n++; }
-    if (n / tot > 0.55) revealCard(now); }
+    if (n / tot > 0.45) revealCard(now); }
   return true;
 }
 function revealCard(now) {
@@ -984,10 +984,10 @@ if (RAS) {
   const b = q.get('bar') ? fetch(`./bars/${BAR}.json`).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
   b.then(cfg => { if (cfg && Array.isArray(cfg.prizes) && cfg.prizes.length >= 2) ROLCFG = cfg; card = buildCard(); });
   let down = false;
-  addEventListener('pointerdown', e => { if (e.target.closest('button, input, #gate, #photo, #prize')) return; down = scratchAt(e.clientX, e.clientY); });
+  addEventListener('pointerdown', e => { if (e.target.closest('button, input, #gate, #photo, #prize')) return; down = scratchAt(e.clientX, e.clientY); holdPose = down; });
   addEventListener('pointermove', e => { if (down) scratchAt(e.clientX, e.clientY); });
-  addEventListener('pointerup', () => { down = false; if (card) card.last = null; });
-  addEventListener('pointercancel', () => { down = false; if (card) card.last = null; });
+  addEventListener('pointerup', () => { down = false; holdPose = false; if (card) card.last = null; });
+  addEventListener('pointercancel', () => { down = false; holdPose = false; if (card) card.last = null; });
   art.visible = false;
 }
 
@@ -1122,13 +1122,15 @@ function frame(now) {
 
 // ---------- tap to place
 const I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-let tsm = null, tsmT = 0;
+let tsm = null, tsmT = 0, holdPose = false;
 function tapSmooth(t, now) {   // small jitter is filtered hard, real moves are followed quickly
   const dt = Math.min(0.1, Math.max(0.001, (now - tsmT) / 1000)); tsmT = now;
   if (!tsm) return (tsm = t.slice());
-  const d = Math.hypot(t[0] - tsm[0], t[1] - tsm[1], (t[2] - tsm[2]) * 0.35) / Math.max(1e-6, Math.abs(t[2]));
-  const cutoff = 0.9 + 30 * d / dt, a = 1 - Math.exp(-2 * Math.PI * cutoff * dt);
-  for (let k = 0; k < 3; k++) tsm[k] += a * (t[k] - tsm[k]);
+  if (holdPose) return tsm;   // the guest is scratching: keep the card perfectly still
+  const z = Math.max(1e-6, Math.abs(t[2])), base = GAME ? 0.5 : 0.9;
+  const dxy = Math.hypot(t[0] - tsm[0], t[1] - tsm[1]) / z, dz = Math.abs(t[2] - tsm[2]) / z;
+  const a = 1 - Math.exp(-2 * Math.PI * (base + 30 * dxy / dt) * dt), az = 1 - Math.exp(-2 * Math.PI * (base * 0.5 + 6 * dz / dt) * dt);   // distance (size) is filtered harder
+  tsm[0] += a * (t[0] - tsm[0]); tsm[1] += a * (t[1] - tsm[1]); tsm[2] += az * (t[2] - tsm[2]);
   return tsm;
 }
 const BIG = 256, bc = document.createElement('canvas'); bc.width = bc.height = BIG;
