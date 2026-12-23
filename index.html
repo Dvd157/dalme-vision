@@ -440,7 +440,7 @@ try {
   BARCFG = await BARP;
   if (BARID && (!BARCFG || BARCFG.active === false || (GAME && !planHas('games')))) {
     $('#gate h1').textContent = BARCFG && BARCFG.name ? BARCFG.name : 'Dalme Vision';
-    const gp = $('#gate p'); if (gp) gp.textContent = 'This experience is not active right now. Please ask the staff.';
+    document.body.dataset.off = '1'; const gp = $('#gate p'); if (gp) gp.textContent = 'This experience is not active right now. Please ask the staff.';
     go.textContent = 'Not available'; $('#name').style.display = 'none';
   } else {
     if (!BARID) $('#demo').style.display = 'block';
@@ -467,7 +467,7 @@ const anchor = new THREE.Group(); anchor.matrixAutoUpdate = false; anchor.visibl
 // TAP mode (default): no printed anchor. The guest taps the centre of the bubble; the patch of scene around the tap
 // becomes a virtual anchor that the same photometric tracker follows. ?modo=ancora brings back the printed anchor.
 const TAP = (q.get('modo') || '').toLowerCase() !== 'ancora';
-if (TAP) { const gp = $('#gate p'); if (gp) gp.textContent = 'Tap below and allow the camera. Then point at the bubble on your drink and tap its center.'; }
+if (TAP && !document.body.dataset.off) { const gp = $('#gate p'); if (gp) gp.textContent = 'Tap below and allow the camera. Then point at the bubble on your drink and tap its center.'; }
 const HCM = Math.max(2, Math.min(20, parseFloat(q.get('h')) || 8.4)), SIZE = Math.max(0.5, Math.min(3, parseFloat(q.get('size')) || 1.7));
 const scene3d = new THREE.Group(); anchor.add(scene3d);
 // content centre of each video, in scene units (the art plane is centred at 1.6)
