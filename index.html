@@ -906,37 +906,46 @@ let card = null;
 function buildCard() {
   const prev = rolStore(), cd = (ROLCFG.cooldownHours || 12) * 3600e3, already = prev && Date.now() - prev.t < cd && prev.i < ROLCFG.prizes.length;
   const i = already ? prev.i : rolPick(), P = ROLCFG.prizes[i];
-  const W = 1024, H = 640, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  const rrOn = (k, X, Y, w, h, r) => { k.beginPath(); k.moveTo(X + r, Y); k.arcTo(X + w, Y, X + w, Y + h, r); k.arcTo(X + w, Y + h, X, Y + h, r); k.arcTo(X, Y + h, X, Y, r); k.arcTo(X, Y, X + w, Y, r); k.closePath(); };
-  const rr = (X, Y, w, h, r) => rrOn(x, X, Y, w, h, r);
+  const W = 1024, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), C = 512;
+  const disc = (k, r) => { k.beginPath(); k.arc(C, C, r, 0, 2 * Math.PI); k.closePath(); };
+  const arcText = (k, txt, r, mid, size, color, bottom) => {   // letters along a circle, reading left to right
+    k.save(); k.font = `900 ${size}px -apple-system, "Helvetica Neue", Arial, sans-serif`; k.fillStyle = color; k.textAlign = 'center'; k.textBaseline = 'middle';
+    const ws = [...txt].map(ch => k.measureText(ch).width + size * 0.06), tot = ws.reduce((p, q) => p + q, 0); let a = mid - (bottom ? -1 : 1) * tot / r / 2;
+    [...txt].forEach((ch, n) => { const da = ws[n] / r; a += (bottom ? -1 : 1) * da / 2;
+      k.save(); k.translate(C + Math.cos(a) * r, C + Math.sin(a) * r); k.rotate(a + (bottom ? -Math.PI / 2 : Math.PI / 2)); k.fillText(ch, 0, 0); k.restore();
+      a += (bottom ? -1 : 1) * da / 2; });
+    k.restore(); };
   let g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#ffe7a0'); g.addColorStop(0.5, '#d4a12a'); g.addColorStop(1, '#ffd97a');
-  rr(4, 4, W - 8, H - 8, 46); x.fillStyle = g; x.fill();
-  g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#8e0f26'); g.addColorStop(1, '#4a0612');
-  rr(26, 26, W - 52, H - 52, 32); x.fillStyle = g; x.fill();
-  for (let k = 0; k < 40; k++) { x.fillStyle = `rgba(255,215,120,${0.15 + 0.35 * Math.random()})`; const sx = 40 + Math.random() * (W - 80), sy = 40 + Math.random() * (H - 80), r = 2 + Math.random() * 4;
-    x.beginPath(); x.arc(sx, sy, r, 0, 7); x.fill(); }
-  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#ffd65a'; x.font = '900 76px -apple-system, "Helvetica Neue", Arial, sans-serif';
-  x.fillText(PT ? 'RASPE E GANHE' : 'SCRATCH & WIN', W / 2, 108);
-  x.font = '600 30px -apple-system, "Helvetica Neue", Arial, sans-serif'; x.fillStyle = 'rgba(255,240,200,.8)'; x.fillText(ROLCFG.name || 'Dalme Vision', W / 2, H - 62);
-  const wx = 120, wy = 175, ww = W - 240, wh = 330;   // the prize window
-  rr(wx, wy, ww, wh, 26); x.fillStyle = '#fff6dc'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#d4a12a'; x.stroke();
-  x.font = '110px "Apple Color Emoji", "Noto Color Emoji", sans-serif'; x.fillText(P.icon || (P.win ? '🎉' : '🍀'), W / 2, wy + 110);
-  const label = (PT ? P.pt : P.en) || P.en; let fs = 84; x.font = `900 ${fs}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
-  while (x.measureText(label).width > ww - 60 && fs > 40) x.font = `900 ${fs -= 4}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
-  x.fillStyle = P.win ? '#a3122a' : '#5a4a3a'; x.fillText(label, W / 2, wy + 250);
+  disc(x, 508); x.fillStyle = g; x.fill();
+  g = x.createRadialGradient(C, C - 120, 60, C, C, 480); g.addColorStop(0, '#a8132e'); g.addColorStop(1, '#4a0612');
+  disc(x, 478); x.fillStyle = g; x.fill();
+  for (let k = 0; k < 56; k++) { const a = Math.random() * 6.283, r = 300 + Math.random() * 170; x.fillStyle = `rgba(255,215,120,${0.15 + 0.35 * Math.random()})`;
+    x.beginPath(); x.arc(C + Math.cos(a) * r, C + Math.sin(a) * r, 2 + Math.random() * 4, 0, 7); x.fill(); }
+  for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283; x.fillStyle = '#ffd65a'; x.beginPath(); x.arc(C + Math.cos(a) * 493, C + Math.sin(a) * 493, 7, 0, 7); x.fill(); }
+  arcText(x, PT ? 'RASPE E GANHE' : 'SCRATCH & WIN', 400, -Math.PI / 2, 70, '#ffd65a', false);
+  arcText(x, (ROLCFG.name || 'Dalme Vision').toUpperCase(), 412, Math.PI / 2, 36, 'rgba(255,240,200,.85)', true);
+  const WR = 290;   // the round prize window
+  disc(x, WR); x.fillStyle = '#fff6dc'; x.fill(); x.lineWidth = 8; x.strokeStyle = '#d4a12a'; x.stroke();
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '120px "Apple Color Emoji", "Noto Color Emoji", sans-serif'; x.fillText(P.icon || (P.win ? '🎉' : '🍀'), C, C - 70);
+  const label = (PT ? P.pt : P.en) || P.en; let fs = 78; x.font = `900 ${fs}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+  while (x.measureText(label).width > 2 * WR - 90 && fs > 36) x.font = `900 ${fs -= 4}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+  x.fillStyle = P.win ? '#a3122a' : '#5a4a3a'; x.fillText(label, C, C + 80);
   const base = new THREE.CanvasTexture(c); base.colorSpace = THREE.SRGBColorSpace; base.anisotropy = 8;
-  // silver layer + the scratch mask (white = scratched away)
   const sc = document.createElement('canvas'); sc.width = W; sc.height = H; const sx = sc.getContext('2d');
-  g = sx.createLinearGradient(wx, wy, wx + ww, wy + wh); g.addColorStop(0, '#e9ecef'); g.addColorStop(0.5, '#a7adb3'); g.addColorStop(1, '#dfe3e6');
-  rrOn(sx, wx, wy, ww, wh, 26); sx.fillStyle = g; sx.fill();
-  for (let k = 0; k < 2500; k++) { sx.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '90,95,100'},${0.15 * Math.random()})`; sx.fillRect(wx + Math.random() * ww, wy + Math.random() * wh, 2, 2); }
-  sx.save(); rrOn(sx, wx, wy, ww, wh, 26); sx.clip(); sx.textAlign = 'center'; sx.textBaseline = 'middle'; sx.fillStyle = 'rgba(80,85,92,.55)'; sx.font = '900 64px -apple-system, "Helvetica Neue", Arial, sans-serif';
-  sx.fillText(PT ? '✦ RASPE AQUI ✦' : '✦ SCRATCH HERE ✦', W / 2, wy + wh / 2); sx.restore();
+  g = sx.createLinearGradient(C - WR, C - WR, C + WR, C + WR); g.addColorStop(0, '#eef0f2'); g.addColorStop(0.5, '#a7adb3'); g.addColorStop(1, '#dfe3e6');
+  disc(sx, WR + 2); sx.fillStyle = g; sx.fill();
+  sx.save(); disc(sx, WR); sx.clip();
+  for (let k = 0; k < 3000; k++) { sx.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '90,95,100'},${0.15 * Math.random()})`; sx.fillRect(C - WR + Math.random() * 2 * WR, C - WR + Math.random() * 2 * WR, 2, 2); }
+  sx.textAlign = 'center'; sx.textBaseline = 'middle'; sx.fillStyle = 'rgba(80,85,92,.55)'; sx.font = '900 60px -apple-system, "Helvetica Neue", Arial, sans-serif';
+  sx.fillText(PT ? '✦ RASPE ✦' : '✦ SCRATCH ✦', C, C - 30); sx.font = '700 40px -apple-system, "Helvetica Neue", Arial, sans-serif'; sx.fillText(PT ? 'AQUI' : 'HERE', C, C + 40);
+  sx.restore();
   const silver = new THREE.CanvasTexture(sc); silver.colorSpace = THREE.SRGBColorSpace;
-  const MW = 256, MH = 160, mc = document.createElement('canvas'); mc.width = MW; mc.height = MH; const mx = mc.getContext('2d', { willReadFrequently: true });
+  const MW = 256, MH = 256, mc = document.createElement('canvas'); mc.width = MW; mc.height = MH; const mx = mc.getContext('2d', { willReadFrequently: true });
   mx.fillStyle = '#000'; mx.fillRect(0, 0, MW, MH); if (already) { mx.fillStyle = '#fff'; mx.fillRect(0, 0, MW, MH); }
   const mask = new THREE.CanvasTexture(mc);
-  const grp = new THREE.Group(), w3 = 1.3, h3 = w3 * H / W;
+  const wx = C - WR, wy = C - WR, ww = 2 * WR, wh = 2 * WR;
+  const grp = new THREE.Group(), w3 = 1.45, h3 = w3 * H / W;
   const back = new THREE.Mesh(new THREE.PlaneGeometry(w3, h3), new THREE.MeshBasicMaterial({ map: base, transparent: true }));
   const top = new THREE.Mesh(new THREE.PlaneGeometry(w3, h3), new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
     uniforms: { s: { value: silver }, m: { value: mask }, o: { value: 1 } },
@@ -944,7 +953,7 @@ function buildCard() {
     fragmentShader: 'uniform sampler2D s, m; uniform float o; varying vec2 vUv; void main(){ vec4 c = texture2D(s, vUv); float k = texture2D(m, vUv).r; gl_FragColor = vec4(c.rgb, c.a * (1.0 - k) * o); }' }));
   top.position.z = 0.003; back.renderOrder = 4; top.renderOrder = 5; grp.add(back, top);
   // a thin gold edge so the ticket has some thickness
-  const edge = new THREE.Mesh(new THREE.BoxGeometry(w3, h3, 0.02), new THREE.MeshBasicMaterial({ color: 0xb8821e })); edge.position.z = -0.012; grp.add(edge);
+  const edge = new THREE.Mesh(new THREE.CylinderGeometry(w3 * 0.496, w3 * 0.496, 0.02, 96), new THREE.MeshBasicMaterial({ color: 0xb8821e })); edge.rotation.x = Math.PI / 2; edge.position.z = -0.012; grp.add(edge);
   grp.position.set(0, CC, 0.15); grp.rotation.x = -0.1; scene3d.add(grp);
   return { grp, top, mask, mx, mc, MW, MH, i, done: !!already, already, win: { x0: wx / W, y0: wy / H, x1: (wx + ww) / W, y1: (wy + wh) / H }, rec: already ? prev : null, last: null, fadeAt: 0 };
 }
@@ -960,7 +969,8 @@ function scratchAt(cx, cy) {
   const now = performance.now(); if (!card.snd || now - card.snd > 70) { card.snd = now; Music.scratch(); }
   if (!card.chk || now - card.chk > 250) { card.chk = now;   // how much of the prize window is uncovered
     const w = card.win, X0 = Math.floor(w.x0 * card.MW), Y0 = Math.floor(w.y0 * card.MH), X1 = Math.ceil(w.x1 * card.MW), Y1 = Math.ceil(w.y1 * card.MH);
-    const d = m.getImageData(X0, Y0, X1 - X0, Y1 - Y0).data; let n = 0, tot = 0; for (let k = 0; k < d.length; k += 16) { tot++; if (d[k] > 128) n++; }
+    const ww = X1 - X0, hh = Y1 - Y0, d = m.getImageData(X0, Y0, ww, hh).data; let n = 0, tot = 0;
+    for (let yy = 0; yy < hh; yy += 2) for (let xx = 0; xx < ww; xx += 2) { const dx = (xx - ww / 2) / (ww / 2), dy = (yy - hh / 2) / (hh / 2); if (dx * dx + dy * dy > 0.92) continue; tot++; if (d[(yy * ww + xx) * 4] > 128) n++; }
     if (n / tot > 0.55) revealCard(now); }
   return true;
 }
