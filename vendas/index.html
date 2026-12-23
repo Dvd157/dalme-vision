@@ -32,6 +32,14 @@
   .hero-ctas{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 14px}
   .phone{max-width:300px;margin:0 auto;border:1px solid var(--line);border-radius:34px;overflow:hidden;background:#000;box-shadow:0 24px 60px rgba(0,0,0,.55);position:relative}
   .phone img{width:100%}
+  .slot{position:relative;margin:0;overflow:hidden;background:#000}
+  .slot>video,.slot>img{width:100%;height:100%;object-fit:cover;display:block}
+  .slot.empty{display:none}
+  .slots .slot.empty{display:flex;align-items:center;justify-content:center;border:2px dashed rgba(212,175,55,.7);background:repeating-linear-gradient(45deg,#15120c,#15120c 12px,#1b170f 12px,#1b170f 24px);min-height:120px}
+  .slots .slot::after{content:attr(data-label);position:absolute;left:8px;right:8px;bottom:8px;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.78);color:#ffd65a;font:600 11px/1.35 ui-monospace,Menlo,monospace;text-align:left;white-space:pre-line;z-index:2}
+  .steps .slot{border-radius:14px;margin:-4px -4px 14px}
+  .gallery{display:grid;gap:14px;margin-top:24px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .gallery .slot{border-radius:18px}
   .phone .cap{position:absolute;left:0;right:0;bottom:0;padding:12px 16px;font-size:13px;color:var(--muted);text-align:center;background:linear-gradient(0deg,rgba(11,10,8,.95),rgba(11,10,8,0))}
   .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
   .pill{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--muted)}
@@ -107,7 +115,9 @@
       <div class="pills"><span class="pill">No app to download</span><span class="pill">Any glass</span><span class="pill">Nothing stuck on the glass</span><span class="pill">English &amp; Portuguese</span></div>
     </div>
     <div class="phone">
-      <img src="img/hero-phone.jpg" alt="Guest's phone showing a 3D ruby heart and I LOVE YOU inside the bubble" width="450" height="974">
+      <figure class="slot" data-ratio="450/974" data-video="video/hero.mp4" data-img="img/hero-phone.jpg" data-alt="Guest's phone showing a 3D ruby heart and I LOVE YOU inside the bubble" data-label="video/hero.mp4  (or img/hero-phone.jpg)
+Vertical 9:16, 10–20 s, no sound needed:
+bubble on the drink → tap → art appears"></figure>
       <div class="cap">What your guest sees on their phone</div>
     </div>
   </div>
@@ -118,9 +128,12 @@
     <div class="eyebrow">How it works</div>
     <h2>Three seconds, at the guest's table</h2>
     <div class="steps">
-      <div class="card"><div class="num">1</div><h3>Top the drink with a bubble</h3><p>Your bartender serves the drink with an aromatic smoke bubble — the moment everyone at the table turns to look.</p></div>
-      <div class="card"><div class="num">2</div><h3>Scan the QR code</h3><p>The QR goes on the menu, the table or the counter. It opens in the phone's browser — nothing to install.</p></div>
-      <div class="card"><div class="num">3</div><h3>Tap the bubble</h3><p>The guest points the phone at the drink and taps the center of the bubble. The experience appears right inside it, ready to film and post.</p></div>
+      <div class="card"><figure class="slot" data-ratio="4/3" data-video="video/step-1.mp4" data-img="img/step-1.jpg" data-alt="Bartender topping a drink with an aromatic bubble" data-label="img/step-1.jpg or video/step-1.mp4
+4:3 · bartender making the bubble on the drink"></figure><div class="num">1</div><h3>Top the drink with a bubble</h3><p>Your bartender serves the drink with an aromatic smoke bubble — the moment everyone at the table turns to look.</p></div>
+      <div class="card"><figure class="slot" data-ratio="4/3" data-video="video/step-2.mp4" data-img="img/step-2.jpg" data-alt="Guest scanning the QR code" data-label="img/step-2.jpg or video/step-2.mp4
+4:3 · guest scanning the QR on the menu/table"></figure><div class="num">2</div><h3>Scan the QR code</h3><p>The QR goes on the menu, the table or the counter. It opens in the phone's browser — nothing to install.</p></div>
+      <div class="card"><figure class="slot" data-ratio="4/3" data-video="video/step-3.mp4" data-img="img/step-3.jpg" data-alt="Guest tapping the bubble on the phone" data-label="img/step-3.jpg or video/step-3.mp4
+4:3 · finger tapping the bubble on the screen"></figure><div class="num">3</div><h3>Tap the bubble</h3><p>The guest points the phone at the drink and taps the center of the bubble. The experience appears right inside it, ready to film and post.</p></div>
     </div>
   </div>
 </section>
@@ -131,10 +144,14 @@
     <h2>Something to celebrate, <em>every night</em></h2>
     <p class="lead">Each experience has its own QR code. Use the right one for each table — a birthday, a couple, a group of friends.</p>
     <div class="gallery">
-      <div class="exp"><img src="img/birthday.jpg" alt="3D birthday cake with lit candles inside the bubble" loading="lazy"><div class="meta"><b>Happy Birthday</b><span>The guest blows on the phone and the candles go out — then confetti and “HAPPY BIRTHDAY”.</span><div class="tag">INTERACTIVE</div></div></div>
-      <div class="exp"><img src="img/love.jpg" alt="Ruby heart with golden I LOVE YOU and the guest's name" loading="lazy"><div class="meta"><b>I Love You</b><span>A ruby heart opens to a golden I LOVE YOU — with their partner's name.</span><div class="tag">VALENTINE'S &amp; DATES</div></div></div>
-      <div class="exp"><img src="img/spin.jpg" alt="Golden prize wheel inside the bubble" loading="lazy"><div class="meta"><b>Spin &amp; Win</b><span>A 3D prize wheel. You choose the prizes and how often each one comes up.</span><div class="tag">PRIZE GAME</div></div></div>
-      <div class="exp"><img src="img/scratch.jpg" alt="Round gold scratch card inside the bubble" loading="lazy"><div class="meta"><b>Scratch &amp; Win</b><span>A round gold scratch card the guest scratches with a finger to reveal the prize.</span><div class="tag">PRIZE GAME</div></div></div>
+      <div class="exp"><figure class="slot" data-ratio="1/1" data-video="video/birthday.mp4" data-img="img/birthday.jpg" data-alt="3D birthday cake with lit candles inside the bubble" data-label="video/birthday.mp4  (now: img/birthday.jpg)
+Square 1:1, 6–12 s loop, filmed on a real drink"></figure><div class="meta"><b>Happy Birthday</b><span>The guest blows on the phone and the candles go out — then confetti and “HAPPY BIRTHDAY”.</span><div class="tag">INTERACTIVE</div></div></div>
+      <div class="exp"><figure class="slot" data-ratio="1/1" data-video="video/love.mp4" data-img="img/love.jpg" data-alt="Ruby heart with golden I LOVE YOU and the guest's name" data-label="video/love.mp4  (now: img/love.jpg)
+Square 1:1, 6–12 s loop, filmed on a real drink"></figure><div class="meta"><b>I Love You</b><span>A ruby heart opens to a golden I LOVE YOU — with their partner's name.</span><div class="tag">VALENTINE'S &amp; DATES</div></div></div>
+      <div class="exp"><figure class="slot" data-ratio="1/1" data-video="video/spin.mp4" data-img="img/spin.jpg" data-alt="Golden prize wheel inside the bubble" data-label="video/spin.mp4  (now: img/spin.jpg)
+Square 1:1, 6–12 s loop, filmed on a real drink"></figure><div class="meta"><b>Spin &amp; Win</b><span>A 3D prize wheel. You choose the prizes and how often each one comes up.</span><div class="tag">PRIZE GAME</div></div></div>
+      <div class="exp"><figure class="slot" data-ratio="1/1" data-video="video/scratch.mp4" data-img="img/scratch.jpg" data-alt="Round gold scratch card inside the bubble" data-label="video/scratch.mp4  (now: img/scratch.jpg)
+Square 1:1, 6–12 s loop, filmed on a real drink"></figure><div class="meta"><b>Scratch &amp; Win</b><span>A round gold scratch card the guest scratches with a finger to reveal the prize.</span><div class="tag">PRIZE GAME</div></div></div>
     </div>
     <div class="card" style="margin-top:16px">
       <h3>Seasonal &amp; new every month</h3>
@@ -157,15 +174,19 @@
       </ul>
     </div>
     <div class="duo">
-      <img src="img/birthday-party.jpg" alt="Confetti burst after the candles are blown out">
-      <img src="img/scratch-result.jpg" alt="Scratch card result with photo button">
+      <figure class="slot" data-ratio="9/16" data-video="video/reaction.mp4" data-img="img/birthday-party.jpg" data-alt="Confetti burst after the candles are blown out" data-label="video/reaction.mp4  (now: img/birthday-party.jpg)
+9:16 · guests reacting / filming at the table"></figure>
+      <figure class="slot" data-ratio="9/16" data-video="video/scratch-win.mp4" data-img="img/scratch-result.jpg" data-alt="Scratch card result with photo button" data-label="video/scratch-win.mp4  (now: img/scratch-result.jpg)
+9:16 · guest scratching and winning"></figure>
     </div>
   </div>
 </section>
 
 <section class="band">
   <div class="wrap split">
-    <div class="coin" aria-hidden="true"><div>YOUR<br>LOGO<small>SPINS FIRST</small></div></div>
+    <div><figure class="slot" data-ratio="1/1" data-video="video/logo.mp4" data-img="img/logo.jpg" data-alt="A bar logo spinning as a gold coin inside the bubble" data-fallback="coin" data-label="video/logo.mp4  (now: drawn coin)
+1:1 · a real bar logo spinning in the bubble" style="max-width:300px;margin:0 auto;border-radius:50%"></figure>
+    <div class="coin" id="coinfallback" aria-hidden="true"><div>YOUR<br>LOGO<small>SPINS FIRST</small></div></div></div>
     <div>
       <div class="eyebrow">Brand plan</div>
       <h2>Your logo is the <em>opening scene</em></h2>
@@ -189,7 +210,20 @@
       </ul>
       <p class="note" style="margin-top:14px">Prizes are free gifts from your venue — no betting, no money. Each venue is responsible for following the promotion rules of its country.</p>
     </div>
-    <div class="phone" style="max-width:260px"><img src="img/spin.jpg" alt="Prize wheel" loading="lazy"></div>
+    <div class="phone" style="max-width:260px"><figure class="slot" data-ratio="450/974" data-video="video/spin-demo.mp4" data-img="img/spin.jpg" data-alt="Prize wheel" data-label="video/spin-demo.mp4  (now: img/spin.jpg)
+9:16 · wheel spinning and a prize"></figure></div>
+  </div>
+</section>
+
+<section id="real">
+  <div class="wrap">
+    <div class="eyebrow">In real bars</div>
+    <h2>Guests film it. <em>Bars post it.</em></h2>
+    <div class="gallery">
+      <figure class="slot" data-ratio="4/5" data-video="video/real-1.mp4" data-img="img/real-1.jpg" data-alt="Dalme Vision in a bar" data-label="img/real-1.jpg or video/real-1.mp4\n4:5 · a real bar, guests and the bubble"></figure>
+      <figure class="slot" data-ratio="4/5" data-video="video/real-2.mp4" data-img="img/real-2.jpg" data-alt="Dalme Vision in a restaurant" data-label="img/real-2.jpg or video/real-2.mp4\n4:5 · close-up phone + drink"></figure>
+      <figure class="slot" data-ratio="4/5" data-video="video/real-3.mp4" data-img="img/real-3.jpg" data-alt="Guest posting the experience" data-label="img/real-3.jpg or video/real-3.mp4\n4:5 · a guest's post / story"></figure>
+    </div>
   </div>
 </section>
 
@@ -237,6 +271,8 @@
       </div>
     </div>
     <div class="kit">
+      <figure class="slot" data-ratio="16/9" data-video="video/kit.mp4" data-img="img/kit.jpg" data-alt="Dalme aromatic bubble kit" data-label="img/kit.jpg or video/kit.mp4
+16:9 · the bubble machine kit" style="border-radius:14px;margin-bottom:14px"></figure>
       <p><b>Don't have the bubble machine yet?</b> Get the Dalme aromatic bubble kit together with your subscription — the bubble is what makes the moment.</p>
       <a class="btn ghost" data-plan="kit" href="#">Get the kit</a>
     </div>
@@ -283,6 +319,26 @@
     a.href = CHECKOUT[p] || 'mailto:dalmeshop@outlook.com?subject=' + encodeURIComponent('Dalme Vision — ' + NAMES[p]) +
       '&body=' + encodeURIComponent('Hi Dalme Vision team,\n\nI would like the ' + NAMES[p] + ' plan for my venue.\n\nVenue name:\nCity / country:\n\nThank you!');
   });
+</script>
+<script>
+// Media slots: each <figure class="slot"> shows video/<name>.mp4 if it exists, else img/<name>.jpg, else hides itself.
+// Open the page with ?slots=1 to see every slot with its file name and format.
+(() => {
+  const SHOW = new URLSearchParams(location.search).has('slots'); if (SHOW) document.body.classList.add('slots');
+  const exists = u => fetch(u, { method: 'HEAD', cache: 'no-store' }).then(r => r.ok).catch(() => false);
+  document.querySelectorAll('.slot').forEach(async el => {
+    el.style.aspectRatio = el.dataset.ratio || '1/1';
+    const v = el.dataset.video, i = el.dataset.img;
+    if (v && await exists(v)) {
+      const vid = document.createElement('video'); Object.assign(vid, { muted: true, loop: true, autoplay: true, playsInline: true, preload: 'metadata' });
+      vid.setAttribute('muted', ''); vid.setAttribute('playsinline', ''); if (i) vid.poster = i; vid.src = v; el.appendChild(vid); vid.play().catch(() => {});
+    } else if (i && await exists(i)) {
+      const img = new Image(); img.src = i; img.alt = el.dataset.alt || ''; img.loading = 'lazy'; el.appendChild(img);
+    } else el.classList.add('empty');
+    if (el.dataset.fallback === 'coin') { const c = document.getElementById('coinfallback'); if (c) c.style.display = el.classList.contains('empty') ? '' : 'none'; if (!el.classList.contains('empty') || SHOW) {} }
+    if (el.closest('#real') && !SHOW) setTimeout(() => { const g = document.getElementById('real'); if (g && !g.querySelector('.slot:not(.empty)')) g.style.display = 'none'; }, 1500);
+  });
+})();
 </script>
 </body>
 </html>
