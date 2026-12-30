@@ -273,7 +273,7 @@ h1{font-size:clamp(58px,9.6vw,124px);line-height:.88}
   <div class="kit" id="kit">
     <img class="kimg" src="media/kit.jpg" alt="Dalme Drink Essential kit: the bubble machine, its box, a bottle of bubble fluid and three aroma capsules" loading="lazy">
     <div class="kt"><h3>Dalme Drink Essential<br>+ subscription</h3>
-      <p>The aromatic bubble gun that turns an ordinary drink into the one everybody films, with the augmented reality plan already included.</p></div>
+      <p>The aromatic bubble gun that turns an ordinary drink into the one everybody films, with our complete augmented reality plan and your own logo in the bubble.</p></div>
     <ol class="four">
       <li><b>Aromatic bubble</b>It rests on the glass and bursts with scent at the first sip.</li>
       <li><b>Dense smoke</b>The dry-ice look on drinks and dishes, with no dry ice to buy or store.</li>
@@ -283,8 +283,8 @@ h1{font-size:clamp(58px,9.6vw,124px);line-height:.88}
       <ul><li>Dalme Drink bubble gun, USB rechargeable</li><li>Bubble fluid, 500 ml</li><li>3 aroma capsules, you choose from 20+ aromas</li><li>LED glow effect</li><li>USB cable</li><li>Tutorial video for your team</li></ul>
       <p class="rf"><b>Refills when you need them.</b> Aroma capsule US$17, about 2,000 bubbles. Bubble fluid US$7 per 100 ml, about 900 bubbles.</p></div>
     <dl class="nums"><div><dt>5,000</dt><dd>bubbles with the fluid in the box</dd></div><div><dt>Under 2¢</dt><dd>of refills per aromatic bubble</dd></div><div><dt>145 drinks</dt><dd>pay for the machine, at US$2 extra each</dd></div></dl>
-    <div class="inc"><img src="media/plan-cake.jpg" alt="Pink cocktail with a birthday cake inside the bubble" loading="lazy"><div><h4>Plus the US$23 plan</h4><p>Every experience and both prize games, with QR codes ready to print.</p></div></div>
-    <div class="kp"><strong>US$289</strong><span>once for the machine,<br>then US$23 a month</span><b>First payment: US$312</b><p class="fs"><b>Free shipping worldwide</b>By DHL, in about 7 days</p><a class="btn" data-plan="kit" href="#plans">Get machine + plan</a></div>
+    <div class="inc"><img src="media/plan-logo.jpg" alt="Beer with a bar's logo inside the bubble" loading="lazy"><div><h4>With the complete US$33 plan</h4><p>Every experience, both prize games and your logo spinning inside the bubble. QR codes ready to print.</p></div></div>
+    <div class="kp"><strong>US$289</strong><span>once for the machine,<br>plus US$33 a month</span><b>First payment: US$322</b><p class="fs"><b>Free shipping worldwide</b>By DHL, in about 7 days</p><a class="btn" data-plan="kit" href="#plans">Get machine + plan</a></div>
   </div>
   <h3 class="who">Already have a bubble machine?</h3>
   <div class="pg">
@@ -314,7 +314,7 @@ h1{font-size:clamp(58px,9.6vw,124px);line-height:.88}
   <details><summary>Why does the birthday cake ask for the microphone?</summary><p>Only to notice the guest blowing on the candles. If they prefer not to allow it, a tap on the screen blows them out too.</p></details>
   <details><summary>Can people see it without a phone?</summary><p>They see the bubble. The augmented reality appears only on the phone screen, which is why guests film it.</p></details>
   <details><summary>Do I need a bubble machine?</summary><p>Yes. Dalme Vision is made for drinks served with the aromatic bubble, and we sell the subscription alone only to venues that already have a bubble machine. If you don't have one yet, order the machine and the subscription together.</p></details>
-  <details><summary>How do I get my logo in?</summary><p>On the US$33 plan, reply to your welcome email with your logo. A PNG with a transparent background works best.</p></details>
+  <details><summary>How do I get my logo in?</summary><p>On the US$33 plan, which also comes with the machine, choose your logo in your members area. A PNG with a transparent background works best.</p></details>
   <details><summary>Can I cancel?</summary><p>Yes, anytime. Your QR codes keep working until the end of the period you paid for.</p></details>
 </div></div></section>
 
@@ -335,7 +335,7 @@ footer{background:var(--deep);padding:30px 20px 110px;text-align:center;font-siz
 {
   // Paste each PayPal subscription link here. While one is empty, its button opens an email.
   const CHECKOUT = { experiences: 'https://www.paypal.com/webapps/billing/plans/subscribe?plan_id=P-7KJ122885L522423FNM2TMKI', brand: 'https://www.paypal.com/webapps/billing/plans/subscribe?plan_id=P-11545218PX4469849NM2TPXY', kit: 'https://www.paypal.com/webapps/billing/plans/subscribe?plan_id=P-6CN60935L3221704SNM2X7YY' };
-  const NAMES = { experiences: 'Experiences, US$23 a month', brand: 'Experiences + logo, US$33 a month', kit: 'Machine + US$23 plan' };
+  const NAMES = { experiences: 'Experiences, US$23 a month', brand: 'Experiences + logo, US$33 a month', kit: 'Machine + US$33 plan with logo' };
   for (const a of document.querySelectorAll('[data-plan]')) {
     const p = a.dataset.plan;
     a.href = CHECKOUT[p] || 'mailto:dalmeshop@outlook.com?subject=' + encodeURIComponent('Dalme Vision: ' + NAMES[p]) + '&body=' + encodeURIComponent('Hi Dalme team,\n\nI am interested in: ' + NAMES[p] + '\n\nVenue name:\nCity and country:\n');
