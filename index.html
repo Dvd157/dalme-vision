@@ -376,11 +376,11 @@ if (BD) { document.title = 'Dalme Vision - Happy Birthday'; $('#gate h1').textCo
 const BARID = (q.get('bar') || '').replace(/[^a-z0-9_-]/gi, '').toLowerCase();
 // Venues created by a subscription (v + 10 hex) are read from the server; if it cannot be reached the QR still opens, so an outage never stops a paying bar.
 const SERVER = 'https://dalme-vision.dalmeprint.workers.dev', SUBBAR = /^v[0-9a-f]{10}$/.test(BARID);
-const BARP = !BARID ? Promise.resolve(null) : SUBBAR
-  ? fetch(`${SERVER}/bar/${BARID}`, { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined }).then(r => r.ok ? r.json() : r.status === 404 ? null : Promise.reject()).catch(() => ({ name: 'Dalme Vision', active: true, plan: 'themes-games' }))
-  : fetch(`./bars/${BARID}.json`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+// Only subscription venues open. Links without a venue, and the old bars/<id>.json ones, are closed (Dec 30, 2026).
+const BARP = !SUBBAR ? Promise.resolve(null)
+  : fetch(`${SERVER}/bar/${BARID}`, { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined }).then(r => r.ok ? r.json() : r.status === 404 ? null : Promise.reject()).catch(() => ({ name: 'Dalme Vision', active: true, plan: 'themes-games' }));
 let BARCFG = null;
-const planHas = f => !BARID || (BARCFG && (BARCFG.plan || '').includes(f));   // links without a bar are the demo: everything on, with a DEMO badge
+const planHas = f => !!BARCFG && (BARCFG.plan || '').includes(f);
 if (NAM) { document.title = 'Dalme Vision - Will You Be Mine?'; $('#gate h1').textContent = PT ? 'Uma pergunta especial' : 'A special question'; }
 if (RAS) { document.title = 'Dalme Vision - Scratch & Win'; $('#gate h1').textContent = PT ? 'Raspe e Ganhe' : 'Scratch & Win'; }
 if (ROL) { document.title = 'Dalme Vision - Spin & Win'; $('#gate h1').textContent = PT ? 'Gire e Ganhe' : 'Spin & Win'; }
@@ -450,12 +450,11 @@ try {
     media.width = media.videoWidth || 2; media.height = media.videoHeight || 2;
   }
   BARCFG = await BARP;
-  if (BARID && (!BARCFG || BARCFG.active === false)) {   // both prize games are on every plan; the logo needs the brand plan
+  if (!BARCFG || BARCFG.active === false) {   // both prize games are on every plan; the logo needs the brand plan
     $('#gate h1').textContent = BARCFG && BARCFG.name ? BARCFG.name : 'Dalme Vision';
     document.body.dataset.off = '1'; const gp = $('#gate p'); if (gp) gp.textContent = 'This experience is not active right now. Please ask the staff.';
     go.textContent = 'Not available'; $('#name').style.display = 'none';
   } else {
-    if (!BARID) $('#demo').style.display = 'block';
     go.disabled = false; go.textContent = 'Open camera';
   }
 } catch (e) { console.error(e); fail('Could not load. Check your connection and try again.'); }
@@ -631,7 +630,7 @@ if (false && LOVE) {   // code-drawn heart, kept for reference; Love now plays l
 // ---------- the bar's logo spins first, as a gold coin, then the theme begins (plans with the logo)
 const LOGO_T = 2.3; let coin = null, logoAt = -1;
 BARP.then(cfg => {
-  const src = cfg && cfg.logo && planHas('brand') ? cfg.logo : (!BARID && q.get('logo') ? q.get('logo') : null);
+  const src = cfg && cfg.logo && planHas('brand') ? cfg.logo : null;
   if (!src) return;
   const img = new Image(); img.crossOrigin = 'anonymous';
   img.onload = () => {

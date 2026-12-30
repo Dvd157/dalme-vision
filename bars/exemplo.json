@@ -1,7 +1,7 @@
 {
   "name": "Dalme Demo Bar",
   "code": "DD",
-  "active": true,
+  "active": false,
   "plan": "brand-games",
   "logo": "bars/demo-logo.png",
   "keyHash": "b919d32f78307498a984e7f52942ac5aca623903b62c5ff561dd2a9dfe9910ac",
