@@ -171,7 +171,7 @@ async function save(env, req, id) {
 async function all(env) { const o = []; let cursor; do { const l = await env.DB.list({ prefix: 'bar:', cursor }); o.push(...await Promise.all(l.keys.map(k => env.DB.get(k.name, 'json')))); cursor = l.list_complete ? null : l.cursor; } while (cursor); return o.filter(Boolean).sort((a, b) => b.created - a.created); }
 async function admin(env, req, url) {
   const pw = (() => { try { return atob((req.headers.get('authorization') || '').replace(/^Basic /, '')).split(':').slice(1).join(':'); } catch { return ''; } })();
-  if (!env.ADMIN_PASSWORD || !(await same(pw, env.ADMIN_PASSWORD))) return new Response('Senha necessária', { status: 401, headers: { 'www-authenticate': 'Basic realm="Dalme Vision", charset="UTF-8"' } });
+  if (!env.ADMIN_PASSWORD || !(await same(pw, unescape(encodeURIComponent(env.ADMIN_PASSWORD.trim()))))) return new Response('Senha necessária', { status: 401, headers: { 'www-authenticate': 'Basic realm="Dalme Vision", charset="UTF-8"' } });
   if (req.method === 'POST') {
     if (req.headers.get('x-admin') !== '1') return json({ error: 'pedido inválido' }, 403);
     const d = await req.json();
