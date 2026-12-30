@@ -47,7 +47,7 @@
   footer a,.card a{color:var(--gold2)}
   .pr{display:grid;grid-template-columns:64px minmax(0,1fr) 84px auto;gap:8px;align-items:center;margin-top:8px}.pr input{width:100%}
   .pr label{display:flex;gap:6px;align-items:center;font-size:14px;min-height:44px}.pr input[type=checkbox]{width:20px;height:20px}
-  @media(max-width:520px){.pr{grid-template-columns:52px minmax(0,1fr) 68px}.pr label{grid-column:2/4;min-height:32px}}
+  @media(max-width:520px){.pr{grid-template-columns:52px minmax(0,1fr) 82px}#vname{margin-bottom:10px}.pr input{padding-inline:12px}.pr label{grid-column:2/4;min-height:32px}}
   .logo img{width:80%}[hidden]{display:none!important}
   @media print{
     body{background:#fff;color:#000} header,section:not(#codes),footer,.lang,.qr .row,#codes .muted.top,#codes h2,#codes .eyebrow{display:none!important}
@@ -164,8 +164,8 @@
     { t: 'namoro', en: 'Will You Be Mine?', pt: 'Quer Namorar Comigo?', note: 'Yes / No question' },
     { t: 'raspadinha', en: 'Scratch & Win', pt: 'Raspe e Ganhe', note: 'Scratch card' },
     { t: 'roleta', en: 'Spin & Win', pt: 'Gire e Ganhe', note: 'Prize wheel' },
-    { t: 'natal', en: 'Merry Christmas', pt: 'Feliz Natal', note: 'Seasonal · Dec' },
-    { t: 'anonovo', en: 'Happy New Year', pt: 'Feliz Ano Novo', note: 'Seasonal · Dec/Jan' }
+    // hidden until November 2027: { t: 'natal', en: 'Merry Christmas', pt: 'Feliz Natal', note: 'Seasonal · Dec' },
+    // hidden until November 2027: { t: 'anonovo', en: 'Happy New Year', pt: 'Feliz Ano Novo', note: 'Seasonal · Dec/Jan' }
   ];
   let lang = 'en';
   function draw() {
