@@ -27,7 +27,7 @@ const sha = async s => hex(await crypto.subtle.digest('SHA-256', new TextEncoder
 const same = async (a, b) => (await sha(String(a))) === (await sha(String(b)));
 const addMonth = t => { const d = new Date(t); d.setUTCMonth(d.getUTCMonth() + 1); return d.getTime(); };
 const api = env => env.PAYPAL_API || 'https://api-m.paypal.com';
-const planOf = (env, id) => CFG.plans[id] || (env.PLAN_KIT && id === env.PLAN_KIT ? { plan: 'themes-games', label: 'Machine + Experiences', price: 'US$289 + US$23', kit: true } : null);
+const planOf = (env, id) => CFG.plans[id] || (env.PLAN_KIT && id === env.PLAN_KIT ? { plan: 'brand-games', label: 'Machine + Experiences + Your Logo', price: 'US$289 + US$33', kit: true } : null);
 const getBar = (env, id) => env.DB.get('bar:' + id, 'json');
 const putBar = (env, b) => env.DB.put('bar:' + b.id, JSON.stringify(b));
 const linkOf = b => `${CFG.members}?bar=${b.id}&k=${b.key}`;
