@@ -72,6 +72,26 @@ h1{font-size:clamp(58px,9.6vw,124px);line-height:.88}
 </div></section>
 
 <style>
+.drag{background:var(--deep)}
+.dg{display:grid;gap:32px;align-items:center}
+.cmp{position:relative;width:min(100%,430px);margin:auto;aspect-ratio:720/940;border-radius:20px;overflow:hidden;background:#000;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none;--x:50%}
+.cmp img,.cmp video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 58%;pointer-events:none}
+.cmp img{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.cmp .ln{position:absolute;top:0;bottom:0;left:var(--x);width:3px;margin-left:-1.5px;background:var(--gold);pointer-events:none}
+.cmp .kn{position:absolute;top:50%;left:var(--x);width:56px;height:56px;margin:-28px;border:0;padding:0;border-radius:50%;background:var(--gold);color:var(--ink);display:grid;place-items:center;cursor:ew-resize;box-shadow:0 4px 18px #0008;touch-action:none}
+.cmp .kn svg{width:30px;height:30px}
+.cmp span{position:absolute;top:14px;padding:6px 12px;border-radius:16px;background:#000b;color:#fff;font-weight:600;font-size:15px;pointer-events:none;transition:opacity .2s}
+.cmp .a{left:14px}.cmp .b{right:14px}
+@media(min-width:820px){.dg{grid-template-columns:1fr 1fr;gap:64px}}
+</style>
+<section class="drag" id="compare"><div class="w dg">
+  <div><h2>Same beer. Which one gets filmed?</h2>
+  <p class="lead">Drag to the right and it is a beer like any other. Drag to the left and the bubble comes alive on your guest's phone, with the brand spinning inside. On the US$33 plan, that brand is yours.</p></div>
+  <div class="cmp" id="cmp"><video id="cv" src="media/bubble.mp4" poster="media/bubble.jpg" muted loop playsinline preload="none" aria-label="The same beer with a bubble on top and a beer brand logo spinning inside it, seen on a phone"></video><img src="media/plain.jpg" alt="A plain mug of beer seen on a phone, with no bubble" draggable="false"><i class="ln"></i><span class="a">Regular beer</span><span class="b">Dalme Vision</span>
+  <button class="kn" id="kn" type="button" role="slider" aria-label="Compare the regular beer with Dalme Vision" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg></button></div>
+</div></section>
+
+<style>
 .try{background:var(--cream);color:var(--ink)}
 .tg{display:grid;gap:32px;align-items:center}
 .pick{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
@@ -219,30 +239,59 @@ h1{font-size:clamp(58px,9.6vw,124px);line-height:.88}
 .p strong{font:400 clamp(72px,8vw,104px)/.9 "Bebas Neue",Impact,sans-serif;margin:16px 0 2px}
 .p ul{padding-left:20px;margin:20px 0 28px;display:grid;gap:8px;flex:1;align-content:start}
 .p .btn{background:var(--ruby);color:#fff}.p .btn:hover{background:#a50e26}
-.kit{margin-top:20px;border-radius:16px;background:var(--ruby);padding:28px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}
-.kit{align-items:stretch}.kit>div:first-child{flex:1 1 420px}.kit h3{font-size:44px;margin-bottom:8px}.kit p{max-width:60ch}
-.kit ul{padding-left:20px;margin:18px 0;display:grid;gap:6px}.kit .ship{font-size:15px}.kit .ship+.ship{margin-top:8px}
-.kp{flex:0 1 330px;background:var(--cream);color:var(--ink);border-radius:12px;padding:28px;display:flex;flex-direction:column;justify-content:center}
+.ph{margin:-32px -28px 26px;border-radius:16px 16px 0 0;overflow:hidden;display:grid}
+.two2{grid-template-columns:1fr 1fr;gap:3px}
+.ph figure{position:relative;margin:0}.ph img,.ph video{height:100%;aspect-ratio:4/5;object-fit:cover;background:#000}
+.ph:not(.two2) img{aspect-ratio:8/5;object-position:50% 50%}.two2 img,.two2 video{aspect-ratio:4/5}
+.ph figcaption{position:absolute;left:10px;bottom:10px;padding:5px 12px;border-radius:15px;background:#000b;color:#fff;font-weight:600;font-size:15px}
+.kit{margin-top:20px;border-radius:16px;background:var(--ruby);overflow:hidden;display:grid;gap:30px;padding-bottom:30px}
+.kit>*:not(.kimg){margin-inline:24px}.kimg{aspect-ratio:742/830;object-fit:cover;object-position:50% 0}
+.kit h3{font-size:clamp(44px,6vw,64px);margin-bottom:10px}.kit h4{font:400 30px/1 "Bebas Neue",Impact,sans-serif;margin:0 0 12px}
+.four{list-style:none;padding:0;counter-reset:n;display:grid;gap:18px}
+.four li{counter-increment:n;padding-left:62px;position:relative;min-height:46px}
+.four li::before{content:counter(n);position:absolute;left:0;top:0;width:46px;height:46px;border-radius:50%;background:var(--gold);color:var(--ink);display:grid;place-items:center;font:400 28px/1 "Bebas Neue",Impact,sans-serif}
+.four b{display:block;font:400 28px/1.05 "Bebas Neue",Impact,sans-serif}
+.box ul{list-style:none;padding:0;display:grid;gap:9px}.box li{padding-left:30px;position:relative}
+.box li::before{content:"";position:absolute;left:4px;top:.32em;width:14px;height:7px;border-left:3px solid var(--gold);border-bottom:3px solid var(--gold);transform:rotate(-45deg)}
+.rf{margin-top:18px;font-size:15px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-block:2px solid #ffffff38;padding-block:20px}
+.nums dt{font:400 clamp(27px,3.4vw,46px)/1 "Bebas Neue",Impact,sans-serif;color:var(--gold)}.nums dd{margin:6px 0 0;font-size:15px;line-height:1.3}
+.kp .fs{border-top:2px solid #2a091222;padding-top:14px;margin:-4px 0 20px;font-size:16px}.kp .fs b{display:block;margin:0;font-size:20px;color:var(--ruby)}
+.inc{display:grid;grid-template-columns:clamp(92px,30%,130px) 1fr;gap:16px;align-items:center;background:#0003;border-radius:12px;padding:14px}.inc img{border-radius:8px;aspect-ratio:4/5;object-fit:cover}.inc h4{margin-bottom:6px}
+.kp{background:var(--cream);color:var(--ink);border-radius:12px;padding:28px;display:flex;flex-direction:column;justify-content:center}
 .kp strong{font:400 84px/.9 "Bebas Neue",Impact,sans-serif}.kp b{margin:14px 0 20px}
-@media(max-width:759px){.kp{flex-basis:100%}.kp strong{font-size:68px}}
+@media(max-width:759px){.kp strong{font-size:68px}}
+@media(min-width:900px){.kit{grid-template-columns:1.05fr .95fr;gap:36px 44px;padding-bottom:40px}.kit>*:not(.kimg){margin-inline:0 40px}.kit>.box{margin-inline:40px 0}
+.kimg{grid-area:1/1/3/2;height:100%;}.kt{grid-area:1/2;margin-top:40px}.four{grid-area:2/2}.box{grid-area:3/1/5/2;align-self:start}.inc{grid-area:3/2}.kp{grid-area:4/2}.kit>.nums{grid-column:1/-1;margin-inline:40px}}
+@media(min-width:760px){.ph{margin:-40px -40px 30px}}
 @media(min-width:760px){.pg{grid-template-columns:1fr 1fr}.p{padding:40px}}
 </style>
 <section class="plans" id="plans"><div class="w">
   <h2>Pick your plan</h2>
   <p class="lead">Pay monthly, cancel anytime. After you subscribe, the link to your members area arrives by email with your QR codes ready to print.</p>
   <h3 class="who">No bubble machine yet?</h3>
-  <div class="kit" id="kit"><div><h3>Machine + subscription</h3>
-    <p>Everything to serve your first bubble drink, in one order. The US$23 plan starts together with the machine.</p>
-    <ul><li>Dalme Drink bubble machine, USB rechargeable</li><li>500 ml of bubble fluid, about 5,000 bubbles</li><li>3 aroma capsules of your choice</li><li>FoodBubble attachment for bubbles on plates</li><li>LED effect for colored bubbles</li><li>Tutorial video for your team</li></ul>
-    <p class="ship"><b>Free worldwide shipping</b>, except to the countries below. Import taxes, if any, are set by your country.</p>
-    <p class="ship">Write to <a href="mailto:dalmeshop@outlook.com?subject=Shipping%20quote">dalmeshop@outlook.com</a> before you order from Australia, Hong Kong, India, Israel, Japan, Kuwait, Malaysia, New Zealand, Oman, Qatar, Saudi Arabia, Singapore, South Africa, Switzerland, the United Arab Emirates or Vietnam.</p></div>
-    <div class="kp"><strong>US$369</strong><span>once for the machine,<br>then US$23 a month</span><b>First payment: US$392</b><a class="btn" data-plan="kit" href="#plans">Get the machine + plan</a></div></div>
+  <div class="kit" id="kit">
+    <img class="kimg" src="media/kit.jpg" alt="Dalme Drink Essential kit: the bubble machine, its box, a bottle of bubble fluid and three aroma capsules" loading="lazy">
+    <div class="kt"><h3>Dalme Drink Essential<br>+ subscription</h3>
+      <p>The aromatic bubble gun that turns an ordinary drink into the one everybody films, with the augmented reality plan already included.</p></div>
+    <ol class="four">
+      <li><b>Aromatic bubble</b>It rests on the glass and bursts with scent at the first sip.</li>
+      <li><b>Dense smoke</b>The dry-ice look on drinks and dishes, with no dry ice to buy or store.</li>
+      <li><b>LED glow</b>Light inside the bubble, so it stands out in a dark bar.</li>
+    </ol>
+    <div class="box"><h4>Everything in the box</h4>
+      <ul><li>Dalme Drink bubble gun, USB rechargeable</li><li>Bubble fluid, 500 ml</li><li>3 aroma capsules, you choose from 20+ aromas</li><li>LED glow effect</li><li>USB cable</li><li>Tutorial video for your team</li></ul>
+      <p class="rf"><b>Refills when you need them.</b> Aroma capsule US$17, about 2,000 bubbles. Bubble fluid US$7 per 100 ml, about 900 bubbles.</p></div>
+    <dl class="nums"><div><dt>5,000</dt><dd>bubbles with the fluid in the box</dd></div><div><dt>Under 2¢</dt><dd>of refills per aromatic bubble</dd></div><div><dt>145 drinks</dt><dd>pay for the machine, at US$2 extra each</dd></div></dl>
+    <div class="inc"><img src="media/plan-cake.jpg" alt="Pink cocktail with a birthday cake inside the bubble" loading="lazy"><div><h4>Plus the US$23 plan</h4><p>Every experience and both prize games, with QR codes ready to print.</p></div></div>
+    <div class="kp"><strong>US$289</strong><span>once for the machine,<br>then US$23 a month</span><b>First payment: US$312</b><p class="fs"><b>Free shipping worldwide</b>By DHL, in about 7 days</p><a class="btn" data-plan="kit" href="#plans">Get machine + plan</a></div>
+  </div>
   <h3 class="who">Already have a bubble machine?</h3>
   <div class="pg">
-    <div class="p"><h3>Experiences</h3><strong>US$23</strong><span>a month</span>
+    <div class="p"><div class="ph"><figure><img src="media/plan-date.jpg" alt="Pink cocktail with Will you be my girlfriend in gold inside the bubble" loading="lazy"><figcaption>A message in the bubble</figcaption></figure></div><h3>Experiences</h3><strong>US$23</strong><span>a month</span>
       <ul><li>Birthday, I Love You, proposals and Happy Hour</li><li>Spin &amp; Win and Scratch &amp; Win</li><li>Your prizes, your odds and the waiter redeem screen</li><li>Seasonal and new experiences every month</li><li>Guest's name in gold and photo button</li><li>English and Portuguese</li></ul>
       <p style="font-size:15px;margin-bottom:14px">For venues that already have a bubble machine.</p><a class="btn" data-plan="experiences" href="#plans">Subscribe for US$23</a></div>
-    <div class="p on"><h3>Experiences + your logo</h3><strong>US$33</strong><span>a month</span>
+    <div class="p on"><div class="ph two2"><figure><video src="media/plan-logo.mp4" poster="media/plan-logo.jpg" muted loop playsinline preload="none" aria-label="Beer with the logo of an invented bar, The Golden Bar, spinning inside the bubble"></video><figcaption>Your logo</figcaption></figure><figure><img src="media/plan-happy.jpg" alt="Beer with Happy Hour in gold inside the bubble" loading="lazy"><figcaption>Every message</figcaption></figure></div><h3>Experiences + your logo</h3><strong>US$33</strong><span>a month</span>
       <ul><li>Everything in Experiences</li><li>Your logo inside the bubble before every experience</li><li>Your brand at the start of every guest video</li><li>Logo setup done by our team</li></ul>
       <p style="font-size:15px;margin-bottom:14px">For venues that already have a bubble machine.</p><a class="btn" data-plan="brand" href="#plans">Subscribe for US$33</a></div>
   </div>
@@ -304,6 +353,13 @@ footer{background:var(--deep);padding:30px 20px 110px;text-align:center;font-siz
   const seen = new IntersectionObserver(es => es.forEach(e => { if (!still) e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause(); }), { threshold: .2 });
   document.querySelectorAll('video:not(#tv)').forEach(v => seen.observe(v));
   snd.onclick = () => { hero.muted = !hero.muted; snd.textContent = hero.muted ? 'Sound on' : 'Sound off'; if (!hero.muted) { hero.currentTime = 0; hero.play().catch(() => {}); } };
+  // Drag to compare: right shows the plain beer, left shows the animated bubble
+  const cmp = document.getElementById('cmp'), kn = document.getElementById('kn'); let cx = 50;
+  const cut = v => { cx = Math.max(0, Math.min(100, v)); cmp.style.setProperty('--x', cx + '%'); kn.setAttribute('aria-valuenow', Math.round(cx)); cmp.querySelector('.a').style.opacity = cx > 34 ? 1 : 0; cmp.querySelector('.b').style.opacity = cx < 66 ? 1 : 0; };
+  const at = e => { const r = cmp.getBoundingClientRect(); cut((e.clientX - r.left) / r.width * 100); };
+  cmp.onpointerdown = e => { if (e.button) return; cmp.setPointerCapture(e.pointerId); at(e); };
+  cmp.onpointermove = e => { if (cmp.hasPointerCapture(e.pointerId)) at(e); };
+  kn.onkeydown = e => { const k = { ArrowLeft: cx - 5, ArrowRight: cx + 5, Home: 0, End: 100 }[e.key]; if (k !== undefined) { e.preventDefault(); cut(k); } };
   // On-screen preview: ready-made clips of this one drink. It never opens the camera.
   const tv = document.getElementById('tv'), stage = document.getElementById('stage'), hint = document.getElementById('hint'), tap = document.getElementById('tap');
   let which = 'cake', wait = false, blown = false, mic = null, held = 0, floor = .01, last = 0;
