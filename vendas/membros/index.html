@@ -45,6 +45,10 @@
   .logo img{max-width:80%;max-height:80%}
   footer{padding:30px 0;color:var(--muted);font-size:13px;text-align:center}
   footer a,.card a{color:var(--gold2)}
+  .pr{display:grid;grid-template-columns:64px minmax(0,1fr) 84px auto;gap:8px;align-items:center;margin-top:8px}.pr input{width:100%}
+  .pr label{display:flex;gap:6px;align-items:center;font-size:14px;min-height:44px}.pr input[type=checkbox]{width:20px;height:20px}
+  @media(max-width:520px){.pr{grid-template-columns:52px minmax(0,1fr) 68px}.pr label{grid-column:2/4;min-height:32px}}
+  .logo img{width:80%}[hidden]{display:none!important}
   @media print{
     body{background:#fff;color:#000} header,section:not(#codes),footer,.lang,.qr .row,#codes .muted.top,#codes h2,#codes .eyebrow{display:none!important}
     #codes{border:0;padding:0} .qrs{grid-template-columns:repeat(3,1fr)} .qr{background:#fff;border:1px dashed #999;break-inside:avoid;color:#000} .qr .muted{color:#333}
@@ -67,6 +71,7 @@
       <div class="eyebrow">Welcome</div>
       <h1 id="barname">Your venue</h1>
       <div id="badges"></div>
+      <div id="nedit" hidden style="margin-top:18px"><label for="vname" style="display:block;margin-bottom:6px">Name of your venue, as guests see it</label><input id="vname" maxlength="28" autocomplete="organization"> <button class="btn" id="nsave">Save name</button> <span class="muted" id="nmsg" role="status"></span></div>
       <p class="muted" style="margin-top:12px">Everything your team needs is here: the QR codes to print, how to serve it, and how prizes are redeemed.</p>
     </div>
   </section>
@@ -107,7 +112,13 @@
       <h2>Your prizes</h2>
       <p class="muted">These are the prizes on your prize wheel and scratch card, and how often each comes up. Each phone can play once every <span id="cool">12</span> hours.</p>
       <table><thead><tr><th>Prize</th><th>Chance</th></tr></thead><tbody id="ptable"></tbody></table>
-      <p class="muted" style="margin-top:14px">Want to change a prize or its chance? Email us and we update it — your QR codes stay the same.</p>
+      <p class="muted" id="pmail" style="margin-top:14px">Want to change a prize or its chance? Email us and we update it — your QR codes stay the same.</p>
+      <div id="pedit" hidden>
+        <h3 style="margin-top:28px">Change your prizes</h3>
+        <p class="muted">Type your prizes and how often each one should come up. A chance of 0 shows on the wheel but never wins. Your QR codes stay the same.</p>
+        <div id="prow"></div>
+        <p style="margin-top:14px"><button class="btn" id="psave">Save prizes</button> <span class="muted" id="pmsg" role="status"></span></p>
+      </div>
     </div>
   </section>
 
@@ -118,7 +129,7 @@
         <div class="eyebrow">Your logo</div>
         <h2 id="logotitle">Your logo spins first</h2>
         <p class="muted" id="logotext">Send us your logo — a PNG with a transparent background is best — and we put it on a 3D gold coin that spins before every experience.</p>
-        <p style="margin-top:14px"><a class="btn ghost" id="logomail" href="#">Email my logo</a></p>
+        <p style="margin-top:14px"><a class="btn ghost" id="logomail" href="#">Email my logo</a><label class="btn" id="logopick" hidden>Choose my logo<input type="file" id="logofile" accept="image/*" style="display:none"></label> <span class="muted" id="lmsg" role="status"></span></p>
       </div>
     </div>
   </section>
@@ -133,19 +144,24 @@
   const AR = new URL('../../', location.href).href;   // the Dalme Vision player
   const lock = m => { document.getElementById('locked').style.display = 'block'; if (m) document.getElementById('lockmsg').textContent = m; };
   if (!id || !key) return lock();
-  let cfg = null; try { const r = await fetch(`${AR}bars/${id}.json`, { cache: 'no-store' }); if (r.ok) cfg = await r.json(); } catch (e) {}
+  const SERVER = 'https://dalme-vision.dalmeprint.workers.dev', live = /^v[0-9a-f]{10}$/.test(id);   // venues created by a subscription live on the server
+  let cfg = null, down = false;
+  try { const r = await (live ? fetch(`${SERVER}/member/${id}`, { cache: 'no-store', headers: { 'x-key': key } }) : fetch(`${AR}bars/${id}.json`, { cache: 'no-store' })); if (r.ok) cfg = await r.json(); else down = r.status >= 500; } catch (e) { down = true; }
+  if (down) return lock('We could not load your members area right now. Please try again in a few minutes.');
   const hash = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
-  if (!cfg || !cfg.keyHash || (await hash(key)) !== cfg.keyHash) return lock('This link is not valid. Please use the link from your email.');
+  if (!cfg || (!live && (!cfg.keyHash || (await hash(key)) !== cfg.keyHash))) return lock('This link is not valid. Please use the link from your email.');
   document.getElementById('main').style.display = 'block';
   const plan = cfg.plan || 'themes', brand = plan.includes('brand');
-  document.getElementById('barname').textContent = cfg.name || 'Your venue';
+  document.getElementById('barname').textContent = cfg.name && !(live && cfg.name === 'Dalme Vision') ? cfg.name : 'Your venue';
   const planName = brand ? 'Experiences + Your Logo' : 'Experiences';
   document.getElementById('badges').innerHTML = `<span class="badge">${planName.toUpperCase()}</span>` + (cfg.active === false ? '<span class="badge off">NOT ACTIVE</span>' : '<span class="badge">ACTIVE</span>');
+  if (live && cfg.active !== false && cfg.status === 'CANCELLED' && cfg.until) { const p = document.createElement('p'); p.className = 'muted'; p.style.marginTop = '12px'; p.textContent = 'Your subscription was cancelled. Your QR codes work until ' + new Date(cfg.until - 864e5).toLocaleDateString('en-US', { dateStyle: 'long' }) + '.'; document.getElementById('badges').after(p); }
   // every plan has the scratch card, so the redeem guide and the prize table always show
 
   const EXP = [
     { t: 'aniversario', en: 'Happy Birthday', pt: 'Feliz Aniversário', note: 'Blow out the candles' },
     { t: 'amor', en: 'I Love You', pt: 'Eu Te Amo', note: 'Couples & dates' },
+    { t: 'namoro', en: 'Will You Be Mine?', pt: 'Quer Namorar Comigo?', note: 'Yes / No question' },
     { t: 'raspadinha', en: 'Scratch & Win', pt: 'Raspe e Ganhe', note: 'Scratch card' },
     { t: 'roleta', en: 'Spin & Win', pt: 'Gire e Ganhe', note: 'Prize wheel' },
     { t: 'natal', en: 'Merry Christmas', pt: 'Feliz Natal', note: 'Seasonal · Dec' },
@@ -179,13 +195,50 @@
     document.getElementById('prizes').style.display = 'block'; document.getElementById('cool').textContent = cfg.cooldownHours || 12;
     const tot = cfg.prizes.reduce((s, p) => s + (p.weight || 0), 0), agg = {};
     cfg.prizes.forEach(p => { const k = (p.icon || '') + ' ' + p.en + (p.pt && p.pt !== p.en ? ' / ' + p.pt : ''); agg[k] = (agg[k] || 0) + (p.weight || 0); });
-    document.getElementById('ptable').innerHTML = Object.entries(agg).map(([k, w]) => `<tr><td>${k}</td><td>${(w / tot * 100).toFixed(w / tot * 100 % 1 ? 1 : 0)}%${w === 0 ? ' (shown, never wins)' : ''}</td></tr>`).join('');
+    document.getElementById('ptable').innerHTML = Object.entries(agg).map(([k, w]) => `<tr><td>${k.replace(/[<>&]/g, '')}</td><td>${(w / tot * 100).toFixed(w / tot * 100 % 1 ? 1 : 0)}%${w === 0 ? ' (shown, never wins)' : ''}</td></tr>`).join('');
   }
 
   const mail = 'mailto:dalmeshop@outlook.com?subject=' + encodeURIComponent('Dalme Vision — logo for ' + (cfg.name || id)) + '&body=' + encodeURIComponent('Hi Dalme Vision team,\n\nAttached is the logo for ' + (cfg.name || id) + ' (venue code: ' + id + ').\n\nThank you!');
   document.getElementById('logomail').href = mail;
   if (!brand) { document.getElementById('logotitle').textContent = 'Want your logo to spin first?'; document.getElementById('logotext').textContent = 'Upgrade to a logo plan and your logo spins as a 3D gold coin before every experience. Email us to upgrade.'; document.getElementById('logomail').textContent = 'Upgrade my plan'; }
-  else if (cfg.logo) { document.getElementById('logobox').innerHTML = `<img src="${AR + cfg.logo}" alt="Your logo">`; document.getElementById('logotitle').textContent = 'Your logo is live'; document.getElementById('logotext').textContent = 'It spins as a 3D gold coin before every experience. Want to change it? Email us the new file.'; document.getElementById('logomail').textContent = 'Send a new logo'; }
+  else if (cfg.logo) { document.getElementById('logobox').innerHTML = `<img src="${new URL(cfg.logo, AR).href}" alt="Your logo">`; document.getElementById('logotitle').textContent = 'Your logo is live'; document.getElementById('logotext').textContent = 'It spins as a 3D gold coin before every experience. Want to change it? Email us the new file.'; document.getElementById('logomail').textContent = 'Send a new logo'; }
+
+  if (!live) return;
+  // ---------- the venue sets itself up
+  const $ = i => document.getElementById(i);
+  const save = async (body, msg, ok) => {
+    $(msg).textContent = 'Saving…';
+    try {
+      const r = await fetch(`${SERVER}/member/${id}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-key': key }, body: JSON.stringify(body) }), d = await r.json();
+      $(msg).textContent = r.ok ? ok : d.error || 'Could not save. Please try again.'; return r.ok ? d : null;
+    } catch (e) { $(msg).textContent = 'No connection. Please try again.'; return null; }
+  };
+  $('nedit').hidden = false; $('vname').value = cfg.name === 'Dalme Vision' ? '' : cfg.name;
+  $('nsave').onclick = async () => { const d = await save({ name: $('vname').value }, 'nmsg', 'Saved.'); if (d) $('barname').textContent = d.name; };
+  $('pmail').hidden = true; $('pedit').hidden = false;
+  cfg.prizes.forEach((p, i) => {
+    const d = document.createElement('div'); d.className = 'pr';
+    d.innerHTML = '<input class="i" aria-label="Icon"><input class="e" maxlength="16" aria-label="Prize"><input class="w" type="number" min="0" max="100" step="any" aria-label="Chance"><label><input class="y" type="checkbox"> wins</label>';
+    d.querySelector('.i').value = p.icon; d.querySelector('.e').value = p.en; d.querySelector('.w').value = p.weight; d.querySelector('.y').checked = p.win; d.dataset.en = p.en; d.dataset.pt = p.pt; $('prow').append(d);
+  });
+  $('psave').onclick = async () => {
+    const prizes = [...document.querySelectorAll('.pr')].map(d => { const en = d.querySelector('.e').value.trim(); return { icon: d.querySelector('.i').value, en, pt: en.toUpperCase() === d.dataset.en ? d.dataset.pt : en, weight: +d.querySelector('.w').value, win: d.querySelector('.y').checked }; });
+    if (await save({ prizes }, 'pmsg', 'Saved. The new prizes appear in about a minute.')) setTimeout(() => location.reload(), 1600);
+  };
+  if (brand) {
+    $('logomail').style.display = 'none'; $('logopick').hidden = false; $('logotext').textContent = 'Choose your logo and it spins as a 3D gold coin before every experience. A PNG with a transparent background looks best.';
+    $('logofile').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return; const img = new Image(), u = URL.createObjectURL(f);
+      img.onerror = () => { $('lmsg').textContent = 'This file did not open. Please choose a PNG or JPG.'; };
+      img.onload = async () => {
+        const w0 = img.width || 512, h0 = img.height || 512; let size = 512, data;   // shrink until it is light enough for a phone
+        do { const k = Math.min(1, size / Math.max(w0, h0)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); data = c.toDataURL('image/png'); size -= 96; } while (data.length > 600000 && size > 120);
+        const d = await save({ logo: data }, 'lmsg', 'Saved. Your logo is live in about a minute.');
+        if (d) { const im = new Image(); im.alt = 'Your logo'; im.src = data; $('logobox').replaceChildren(im); $('logotitle').textContent = 'Your logo is live'; }
+      };
+      img.src = u;
+    };
+  }
 })();
 </script>
 </body>

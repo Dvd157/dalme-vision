@@ -374,7 +374,11 @@ if (LOVE) { document.title = 'Dalme Vision - With Love'; $('#gate h1').textConte
 if (BD) { document.title = 'Dalme Vision - Happy Birthday'; $('#gate h1').textContent = 'Happy Birthday'; }
 // ---------- the bar behind this QR code: bars/<id>.json says if it is active, its plan, logo and prizes
 const BARID = (q.get('bar') || '').replace(/[^a-z0-9_-]/gi, '').toLowerCase();
-const BARP = BARID ? fetch(`./bars/${BARID}.json`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
+// Venues created by a subscription (v + 10 hex) are read from the server; if it cannot be reached the QR still opens, so an outage never stops a paying bar.
+const SERVER = 'https://dalme-vision.dalmeprint.workers.dev', SUBBAR = /^v[0-9a-f]{10}$/.test(BARID);
+const BARP = !BARID ? Promise.resolve(null) : SUBBAR
+  ? fetch(`${SERVER}/bar/${BARID}`, { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined }).then(r => r.ok ? r.json() : r.status === 404 ? null : Promise.reject()).catch(() => ({ name: 'Dalme Vision', active: true, plan: 'themes-games' }))
+  : fetch(`./bars/${BARID}.json`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
 let BARCFG = null;
 const planHas = f => !BARID || (BARCFG && (BARCFG.plan || '').includes(f));   // links without a bar are the demo: everything on, with a DEMO badge
 if (NAM) { document.title = 'Dalme Vision - Will You Be Mine?'; $('#gate h1').textContent = PT ? 'Uma pergunta especial' : 'A special question'; }
