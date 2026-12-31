@@ -241,10 +241,10 @@ h1{font-size:clamp(58px,9.6vw,124px);line-height:.88}
 .p .btn{background:var(--ruby);color:#fff}.p .btn:hover{background:#a50e26}
 .ph{margin:-32px -28px 26px;border-radius:16px 16px 0 0;overflow:hidden;display:grid}
 .two2{grid-template-columns:1fr 1fr;gap:3px}
-.ph figure,.kpics figure{position:relative;margin:0}.ph img{height:100%;aspect-ratio:943/1504;object-fit:cover}
-.ph figcaption,.kpics figcaption{position:absolute;left:10px;bottom:10px;padding:5px 12px;border-radius:15px;background:#000b;color:#fff;font-weight:600;font-size:15px}
+.ph figure{position:relative;margin:0}.ph img{height:100%;aspect-ratio:943/1504;object-fit:cover}
+.ph figcaption{position:absolute;left:10px;bottom:10px;padding:5px 12px;border-radius:15px;background:#000b;color:#fff;font-weight:600;font-size:15px}
 .kit{margin-top:20px;border-radius:16px;background:var(--ruby);overflow:hidden;display:grid;gap:30px;padding-bottom:30px}
-.kit>*:not(.kpics){margin-inline:24px}.kpics{display:grid;gap:3px}.kpics img{height:100%;object-fit:cover;aspect-ratio:742/830}.kpics figure+figure img{aspect-ratio:941/1501}
+.kit>*:not(.kimg){margin-inline:24px}.kimg{aspect-ratio:3/2}
 .kit h3{font-size:clamp(44px,6vw,64px);margin-bottom:10px}.kit h4{font:400 30px/1 "Bebas Neue",Impact,sans-serif;margin:0 0 12px}
 .four{list-style:none;padding:0;counter-reset:n;display:grid;gap:18px}
 .four li{counter-increment:n;padding-left:62px;position:relative;min-height:46px}
@@ -260,8 +260,7 @@ h1{font-size:clamp(58px,9.6vw,124px);line-height:.88}
 .kp{background:var(--cream);color:var(--ink);border-radius:12px;padding:28px;display:flex;flex-direction:column;justify-content:center}
 .kp strong{font:400 84px/.9 "Bebas Neue",Impact,sans-serif}.kp b{margin:14px 0 20px}
 @media(max-width:759px){.kp strong{font-size:68px}}
-@media(min-width:700px){.kpics{grid-template-columns:1.426fr 1fr}}
-@media(min-width:900px){.kit{grid-template-columns:1fr 1fr;gap:40px 48px;padding-bottom:40px}.kit>.kpics,.kit>.nums{grid-column:1/-1}.kit>*:not(.kpics){margin-inline:40px 0}.kit>.four,.kit>.kp{margin-inline:0 40px}.kit>.nums{margin-inline:40px}.kit>.kp{grid-area:3/2;align-self:start}.kit>.box{grid-area:3/1}.four{align-content:start;gap:26px}}
+@media(min-width:900px){.kit{grid-template-columns:1fr 1fr;gap:40px 48px;padding-bottom:40px}.kit>.kimg,.kit>.nums{grid-column:1/-1}.kit>*:not(.kimg){margin-inline:40px 0}.kit>.four,.kit>.kp{margin-inline:0 40px}.kit>.nums{margin-inline:40px}.kit>.kp{grid-area:3/2;align-self:start}.kit>.box{grid-area:3/1}.four{align-content:start;gap:26px}}
 @media(min-width:760px){.ph{margin:-40px -40px 30px}}
 @media(min-width:760px){.pg{grid-template-columns:1fr 2fr}.p.on ul{grid-template-columns:1fr 1fr;gap:12px 40px}.p{padding:40px}}
 </style>
@@ -270,7 +269,7 @@ h1{font-size:clamp(58px,9.6vw,124px);line-height:.88}
   <p class="lead">Pay monthly, cancel anytime. After you subscribe, the link to your members area arrives by email with your QR codes ready to print.</p>
   <h3 class="who">No bubble machine yet?</h3>
   <div class="kit" id="kit">
-    <div class="kpics"><figure><img src="media/kit.jpg" alt="Dalme Drink Essential kit: the bubble machine, its box, a bottle of bubble fluid and three aroma capsules" loading="lazy"><figcaption>The machine</figcaption></figure><figure><img src="media/plan-ocean.jpg" alt="Blue cocktail with the logo of an invented bar, Ocean Bar, glowing in gold inside the bubble" loading="lazy"><figcaption>Your logo in the bubble</figcaption></figure></div>
+    <img class="kimg" src="media/kit-full.jpg" alt="Dalme Drink bubble gun with its box, bubble fluid and three aroma capsules, next to two cocktails with Ocean Bar and I Love glowing inside the bubbles" loading="lazy">
     <div class="kt"><h3>Dalme Drink Essential<br>+ subscription</h3>
       <p>The aromatic bubble gun that turns an ordinary drink into the one everybody films, with our complete augmented reality plan and your own logo in the bubble.</p>
       <div class="inc"><h4>With the complete US$33 plan</h4><p>Every experience, both prize games and your logo inside the bubble. QR codes ready to print.</p></div></div>
