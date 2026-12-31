@@ -51,7 +51,7 @@
   #redeem.done { background: #2f8f4f; }
   #yn { position: fixed; left: 0; right: 0; bottom: calc(34px + env(safe-area-inset-bottom)); display: none; justify-content: center; gap: 22px; z-index: 6; pointer-events: none; }
   #yn button { pointer-events: auto; border: 0; border-radius: 40px; font: 800 22px -apple-system, system-ui, sans-serif; padding: 16px 34px; transition: transform .18s ease, left .22s ease, top .22s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
-  #yes { background: linear-gradient(180deg, #ff5a7a, #c2143a); color: #fff; box-shadow: 0 6px 24px rgba(220,30,70,.55); animation: bpulse 1.2s ease-in-out infinite; }
+  #yes { background: linear-gradient(180deg, #ff5a7a, #c2143a); color: #fff; box-shadow: 0 6px 24px rgba(220,30,70,.55); animation: ypulse 1.2s ease-in-out infinite; }
   #no { background: rgba(255,255,255,.92); color: #333; }
   #no.run { position: fixed; z-index: 7; }
   #rhint { position: fixed; left: 50%; bottom: calc(30px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: none; z-index: 5; pointer-events: none;
@@ -64,6 +64,7 @@
   #bbar { display: block; height: 6px; margin: 8px auto 0; width: 160px; border-radius: 3px; background: rgba(255,255,255,.2); overflow: hidden; }
   #bmeter { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd65a, #ff7a3a); transition: width .08s; }
   #bhint small { display: block; font-weight: 400; font-size: 13px; opacity: .8; margin-top: 3px; }
+  @keyframes ypulse { 50% { scale: 1.05; } }
   @keyframes bpulse { 50% { transform: translateX(-50%) scale(1.05); } }
   #shot { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: none;
     background: #d4af37; color: #111; border: 0; border-radius: 999px; padding: 14px 28px; font-size: 17px; font-weight: 800; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
@@ -363,7 +364,9 @@ const $ = s => document.querySelector(s), q = new URLSearchParams(location.searc
 const ROL = ['roleta', 'roulette', 'wheel', 'spin'].includes((q.get('tema') || '').toLowerCase());
 const RAS = ['raspadinha', 'scratch', 'scratchcard'].includes((q.get('tema') || '').toLowerCase());   // Scratch & Win card, same prize engine
 const GAME = ROL || RAS;
-const NAM = ['namoro', 'pedido', 'girlfriend', 'askout'].includes((q.get('tema') || '').toLowerCase());   // Will you be my girlfriend? with YES / NO   // Spin & Win prize wheel, all in code
+const MAR = ['casamento', 'marry', 'marryme', 'proposal'].includes((q.get('tema') || '').toLowerCase());   // Will you marry me? with a YES button
+const HH = ['happyhour', 'happy-hour'].includes((q.get('tema') || '').toLowerCase());   // Happy Hour in 3D gold
+const NAM = MAR || ['namoro', 'pedido', 'girlfriend', 'askout'].includes((q.get('tema') || '').toLowerCase());   // Will you be my girlfriend? with YES / NO   // Spin & Win prize wheel, all in code
 const PT = (q.get('lang') || '').toLowerCase().startsWith('pt');
 const NY = (q.get('tema') || '').toLowerCase() === 'anonovo';          // New Year: everything drawn in code
 const LOVE = ['amor', 'namorados', 'love'].includes((q.get('tema') || '').toLowerCase());   // Love: 3D heart that opens to "I love you"
@@ -381,7 +384,8 @@ const BARP = !SUBBAR ? Promise.resolve(null)
   : fetch(`${SERVER}/bar/${BARID}`, { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined }).then(r => r.ok ? r.json() : r.status === 404 ? null : Promise.reject()).catch(() => ({ name: 'Dalme Vision', active: true, plan: 'themes-games' }));
 let BARCFG = null;
 const planHas = f => !!BARCFG && (BARCFG.plan || '').includes(f);
-if (NAM) { document.title = 'Dalme Vision - Will You Be Mine?'; $('#gate h1').textContent = PT ? 'Uma pergunta especial' : 'A special question'; }
+if (HH) { document.title = 'Dalme Vision - Happy Hour'; $('#gate h1').textContent = 'Happy Hour'; }
+if (NAM) { document.title = MAR ? 'Dalme Vision - A Special Question' : 'Dalme Vision - Will You Be Mine?'; $('#gate h1').textContent = PT ? 'Uma pergunta especial' : 'A special question'; }
 if (RAS) { document.title = 'Dalme Vision - Scratch & Win'; $('#gate h1').textContent = PT ? 'Raspe e Ganhe' : 'Scratch & Win'; }
 if (ROL) { document.title = 'Dalme Vision - Spin & Win'; $('#gate h1').textContent = PT ? 'Gire e Ganhe' : 'Spin & Win'; }
 if (q.get('diag') !== '1') $('#diag').style.display = 'none';
@@ -434,7 +438,7 @@ const DET = 736, DETH = 752, DETCROP = 512;  // MindAR looks at the central 512 
 let finder, tpl, media, NEWV = false;
 try {
   // v8 video: packed RGB + solid mask, plain .mp4; falls back to the v6 video if it is not on the server yet
-  const v8 = STATIC || GAME ? null : await fetch(NAM ? './namoro-v1.mp4' : BD ? './birthday-v3.mp4' : LOVE ? './love-v4.mp4' : NY ? './newyear-v3.mp4' : './christmas-v12.mp4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+  const v8 = STATIC || GAME ? null : await fetch(MAR ? './marry-v1.mp4' : HH ? './happyhour-v1.mp4' : NAM ? './namoro-v1.mp4' : BD ? './birthday-v3.mp4' : LOVE ? './love-v4.mp4' : NY ? './newyear-v3.mp4' : './christmas-v12.mp4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
   NEWV = !!v8;
   const [mind, art] = await Promise.all([b64(['branca', 'white', 'w'].includes((q.get('ancora') || '').toLowerCase()) ? './ancora-branca.mind.b64' : './ancora-dalme-vision.mind.b64'), v8 ? new Uint8Array(v8) : b64(STATIC ? './test1-image.png.b64' : './christmas-video-alpha.mp4.b64')]);
   finder = new Controller({ inputWidth: DET, inputHeight: DETH, maxTrack: 1 });
@@ -482,7 +486,7 @@ if (TAP && !document.body.dataset.off) { const gp = $('#gate p'); if (gp) gp.tex
 const HCM = Math.max(2, Math.min(20, parseFloat(q.get('h')) || 8.4)), SIZE = Math.max(0.5, Math.min(3, parseFloat(q.get('size')) || 1.7));
 const scene3d = new THREE.Group(); anchor.add(scene3d);
 // content centre of each video, in scene units (the art plane is centred at 1.6)
-const CC = 1.6 + (LOVE ? 0 : NY ? -0.05 : -0.087);
+const CC = 1.6 + (LOVE || MAR || HH ? 0 : NY ? -0.05 : -0.087);
 scene3d.scale.setScalar(SIZE);
 scene3d.position.y = HCM / 3 - SIZE * CC;
 // tap mode: the virtual anchor is a square PATCH x the bubble, centred on the tap; the bubble is ~1.67 scene units wide
@@ -508,7 +512,7 @@ const artMat = new THREE.ShaderMaterial({
     : 'uniform sampler2D map; uniform float o; varying vec2 v; void main(){ vec2 p = v * 0.96 + 0.02; gl_FragColor = vec4(texture2D(map, vec2(p.x * 0.6667, p.y)).rgb, o * texture2D(map, vec2(0.6667 + p.x * 0.3333, p.y)).r); }' });
 if (NEWV) { artMat.blending = THREE.CustomBlending; artMat.blendSrc = THREE.OneFactor; artMat.blendDst = THREE.OneMinusSrcAlphaFactor; artMat.blendSrcAlpha = THREE.OneFactor; artMat.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; }
 if (false && NY) { artMat.fragmentShader = 'uniform sampler2D map; uniform float o; varying vec2 v; void main(){ vec4 t = texture2D(map, v); gl_FragColor = vec4(t.rgb, t.a * o); }'; }
-const art = new THREE.Mesh(NY ? curved(1.5, 1.125, 1.4) : LOVE ? curved(1.5, 1.125, 1.4) : curved(1.4, 1.05, 1.4), artMat); art.position.set(0, 1.6, 0.12); art.frustumCulled = false; scene3d.add(art);
+const art = new THREE.Mesh(NY ? curved(1.5, 1.125, 1.4) : LOVE || MAR || HH ? curved(1.5, 1.125, 1.4) : curved(1.4, 1.05, 1.4), artMat); art.position.set(0, 1.6, 0.12); art.frustumCulled = false; scene3d.add(art);
 
 // Golden sparkles made in code: real transparency, additive light, in 3D around the scene
 const NS = 70, sp = new Float32Array(NS * 3), sd = new Float32Array(NS * 2);
@@ -677,7 +681,7 @@ $('#name').value = (q.get('name') || q.get('nome') || '').slice(0, 16);
 $('#name').onkeydown = e => { if (e.key === 'Enter' && !go.disabled) { $('#name').blur(); go.click(); } };
 function makeName(raw) {
   const nm = raw.trim().replace(/\s+/g, ' ').slice(0, 16); if (!nm) return;
-  const text = NAM ? 'for ' + nm + ' \u2665' : BD ? 'for ' + nm : LOVE ? 'for ' + nm + ' \u2665' : NY ? 'Cheers, ' + nm + '!' : 'Dear ' + nm;
+  const text = NAM ? 'for ' + nm + ' \u2665' : BD ? 'for ' + nm : LOVE ? 'for ' + nm + ' \u2665' : NY || HH ? 'Cheers, ' + nm + '!' : 'Dear ' + nm;
   const c = document.createElement('canvas'); c.width = 1024; c.height = 232; const x = c.getContext('2d');
   let fs = 150; const font = n => `italic 700 ${n}px Georgia, "Times New Roman", serif`;
   x.font = font(fs); while (x.measureText(text).width > 940 && fs > 40) x.font = font(fs -= 4);
@@ -703,7 +707,7 @@ let burstAt = -1e9;
             : NAM ? [[1, .12, .25], [1, .35, .55], [1, .78, .45], [.9, .05, .15], [1, .5, .65]]
             : GAME ? [[1, .84, .4], [1, .95, .75], [.95, .2, .3], [1, .7, .25], [1, 1, 1]]
             : BD ? [[1, .84, .4], [1, .45, .65], [.55, .78, 1], [1, .95, .85], [.8, .6, 1]]
-            : NY ? [[1, .84, .4], [1, .95, .75], [.85, .88, 1], [1, .7, .25], [1, 1, 1]]
+            : NY || HH ? [[1, .84, .4], [1, .95, .75], [.85, .88, 1], [1, .7, .25], [1, 1, 1]]
                  : [[1, .2, .2], [1, .84, .4], [.3, .9, .4], [1, 1, 1], [1, .6, .2]];
   const N = 460, g = new THREE.BufferGeometry(), p = new Float32Array(N * 3), dir = new Float32Array(N * 3), col = new Float32Array(N * 3), sd = new Float32Array(N);
   for (let i = 0; i < N; i++) {
@@ -733,7 +737,7 @@ let burstAt = -1e9;
 }
 
 // ---------- Love: real 3D gold "I LOVE YOU" that springs out when the heart splits open (~7 s), with a ring of twinkles
-const TX = NAM ? { t0: 0, x: 0, y: -0.66, rx: 0.6, ry: 0.1, lines: [[PT ? 'ELA DISSE SIM!' : 'SHE SAID YES!', 0, 0.13, 0]] }
+const TX = NAM ? { t0: 0, x: 0, y: -0.66, rx: 0.6, ry: 0.1, lines: [[MAR ? (PT ? 'EU DISSE SIM!' : 'I SAID YES!') : PT ? 'ELA DISSE SIM!' : 'SHE SAID YES!', 0, 0.13, 0]] }
   : BD ? { t0: 0, x: 0, y: 0.18, rx: 0.5, ry: 0.09, lines: [['HAPPY BIRTHDAY', 0, 0.08, 0]] }
   : LOVE ? { t0: 7.0, x: 0, y: -0.07, rx: 0.55, ry: 0.36, lines: [['I LOVE', 0.135, 0.19, 0], ['YOU', -0.135, 0.19, 0]] }
   : { t0: 7.0, x: 0.015, y: -0.155, rx: 0.3, ry: 0.3, lines: [['HAPPY', 0.108, 0.06, 0], ['NEW YEAR', 0.032, 0.06, 0.12], ['2027', -0.085, 0.11, 0.4]] };
@@ -1045,7 +1049,7 @@ if (RAS) {
 let yesAt = -1, dodges = 0;
 const NO_LINES = PT ? ['NÃO', 'Tem certeza? 🥺', 'Pensa bem…', 'Última chance!', 'Nem pensar 😅'] : ['NO', 'Are you sure? 🥺', 'Think again…', 'Last chance!', 'Nope 😅'];
 if (NAM) {
-  $('#yes').textContent = PT ? 'SIM 💖' : 'YES 💖'; $('#no').textContent = NO_LINES[0];
+  $('#yes').textContent = MAR ? (PT ? 'SIM! 💍' : 'YES! 💍') : PT ? 'SIM 💖' : 'YES 💖'; $('#no').textContent = NO_LINES[0]; if (MAR) $('#no').style.display = 'none';
   const dodge = e => {
     e.preventDefault(); e.stopPropagation(); if (yesAt > 0) return;
     const b = $('#no'), w = b.offsetWidth, h = b.offsetHeight; dodges++;
@@ -1134,7 +1138,7 @@ function frame(now) {
     }
   }
   if (!BD && !GAME && !NAM && pose && !STATIC && media.ended && burstAt < introAt) { burstAt = now; Music.pop(THEME); }
-  if (NAM) $('#yn').style.display = pose && yesAt < 0 && (STATIC || media.currentTime > 4.3 || media.ended) ? 'flex' : 'none';
+  if (NAM) $('#yn').style.display = pose && yesAt < 0 && (STATIC || media.currentTime > (MAR ? 6.5 : 4.3) || media.ended) ? 'flex' : 'none';
   if (RAS && card) {
     card.grp.scale.setScalar(Math.max(0.001, (0.55 + 0.45 * (1 - Math.pow(1 - grow, 3))) * (grow > 0 ? 1 : 0)));
     card.grp.rotation.y = 0.06 * Math.sin(now / 1000 * 0.8); card.ready = grow >= 1;
@@ -1353,7 +1357,13 @@ const Music = (() => {
         G4:0.75 G4:0.25 G5:1 E5:1 C5:1 B4:1 A4:2 F5:0.75 F5:0.25 E5:1 C5:1 D5:1 C5:3`),
       bass: seq(`R:1 C3:3 G3:3 G3:3 C3:3 C3:3 F3:3 C3:2 G3:2 C3:3`) },
     love: { bpm: 72, voice: 'piano', mel: seq(`E5:2 D5:1 C5:1 E5:3 G4:1 A4:2 C5:1 E5:1 D5:4 F5:2 E5:1 D5:1 C5:2 A4:2 B4:2 C5:1 D5:1 C5:4`),
-      bass: seq(`C3:4 A2:4 F2:4 G2:4 F2:4 A2:4 G2:4 C3:4`), arp: true }
+      bass: seq(`C3:4 A2:4 F2:4 G2:4 F2:4 A2:4 G2:4 C3:4`), arp: true },
+    // Pachelbel's Canon (public domain), in C
+    wedding: { bpm: 76, voice: 'piano', mel: seq(`E5:2 D5:2 C5:2 B4:2 A4:2 G4:2 A4:2 B4:2 C5:1 E5:1 G5:1 F5:1 E5:1 C5:1 E5:1 D5:1 C5:1 A4:1 C5:1 G4:1 F4:1 A4:1 G4:1 B4:1 C5:4`),
+      bass: seq(`C3:2 G2:2 A2:2 E3:2 F2:2 C3:2 F2:2 G2:2 C3:2 G2:2 A2:2 E3:2 F2:2 C3:2 F2:2 G2:2 C3:4`), arp: true },
+    // original lounge melody
+    happyhour: { bpm: 126, voice: 'piano', mel: seq(`E5:1.5 G5:0.5 R:0.5 A5:1 G5:0.5 E5:1.5 D5:1.5 R:1 D5:1.5 F5:0.5 R:0.5 G5:1 F5:0.5 D5:1.5 B4:1.5 R:1 C5:1.5 E5:0.5 R:0.5 G5:1 A5:0.5 G5:1.5 E5:1.5 R:1 F5:1 E5:1 D5:1 B4:1 C5:3 R:1`),
+      bass: seq(`C3:2 G2:2 A2:2 E2:2 D3:2 A2:2 G2:2 D3:2 A2:2 E3:2 C3:2 G2:2 F2:2 G2:2 C3:4`) }
   };
   function tone(f, t, d, voice, vol) {
     const g = ac.createGain(); g.connect(out);
@@ -1432,7 +1442,7 @@ const Music = (() => {
   };
 })();
 window.DALME_MUSIC = Music;
-const THEME = GAME ? 'none' : NAM ? 'love' : BD ? 'birthday' : NY ? 'newyear' : LOVE ? 'love' : 'christmas';
+const THEME = GAME ? 'none' : MAR ? 'wedding' : HH ? 'happyhour' : NAM ? 'love' : BD ? 'birthday' : NY ? 'newyear' : LOVE ? 'love' : 'christmas';
 setInterval(() => { if (GAME) return; if (BD && (blowAt < 0 || performance.now() - blowAt < (CELEBRATE + 0.3) * 1000)) return Music.stop(); if (STATIC && !NY && !LOVE) return; if (pose && fade > 0) Music.start(THEME); else if (!pose && fade === 0) Music.stop(); }, 150);
 $('#sound').onclick = () => { const m = Music.toggle(THEME); $('#sound').textContent = m ? '🔇' : '🔊'; };
 
@@ -1443,7 +1453,7 @@ setInterval(() => { if (GAME) $('#shot').style.bottom = $('#prize').style.displa
 $('#shot').onclick = () => {
   const url = $('#view').toDataURL('image/jpeg', 0.92), bin = atob(url.split(',')[1]), b = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
-  photoFile = new File([b], LOVE ? 'dalme-vision-i-love-you.jpg' : NY ? 'dalme-vision-new-year.jpg' : 'dalme-vision-christmas.jpg', { type: 'image/jpeg' });
+  photoFile = new File([b], LOVE ? 'dalme-vision-i-love-you.jpg' : MAR ? 'dalme-vision-i-said-yes.jpg' : NAM ? 'dalme-vision-yes.jpg' : BD ? 'dalme-vision-happy-birthday.jpg' : HH ? 'dalme-vision-happy-hour.jpg' : GAME ? 'dalme-vision-prize.jpg' : NY ? 'dalme-vision-new-year.jpg' : 'dalme-vision-christmas.jpg', { type: 'image/jpeg' });
   $('#photoImg').src = url; $('#photo').style.display = 'flex';
   $('#share').style.display = navigator.canShare && navigator.canShare({ files: [photoFile] }) ? '' : 'none';
 };
